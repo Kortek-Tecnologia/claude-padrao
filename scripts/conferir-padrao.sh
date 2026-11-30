@@ -46,6 +46,11 @@
 #    do projeto trazem o carimbo `modelo X` da 1ª linha do arquivo de
 #    skills/aplicar/modelos de onde saíram. Compara só o carimbo, não o texto:
 #    quem grava no projeto é o Claude, e espaço ou CRLF dariam aviso falso.
+# 7. Variáveis que furam a política, no `env` do settings do projeto e do local
+#    e no ambiente do hook: `CLAUDE_CODE_EFFORT_LEVEL` vence o `effort` do frontmatter
+#    e o da chamada; `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` ignora o `model` do
+#    frontmatter e da chamada; com `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` o hook
+#    recebe o nome do teammate no lugar do tipo do agente (a trava não o reconhece).
 #
 # Achou algo: avisa o usuário (systemMessage) e o Claude (additionalContext),
 # apontando o /padrao:aplicar. Sem jq: silêncio.
@@ -84,6 +89,9 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
   --arg proj "$t_proj" --arg local "$t_local" --arg mod "$t_mod" \
   --arg glob "$t_glob" --arg inst "$t_inst" --arg pub "$t_pub" '
   def obj: (try fromjson catch null) | if type == "object" then . else null end;
+  # valor de env presente (qualquer um) / ligado (nao vazio, 0 nem false)
+  def preenchida: . != null and (tostring != "");
+  def ligada: . != null and (tostring | . != "" and . != "0" and . != "false");
   # modelSettings que só guarda effort por modelo (o que o /effort grava)
   def so_effort: type == "object"
     and ([.[] | if type == "object" then keys[] else "?" end] - ["effortLevel"] | length) == 0;
@@ -105,6 +113,16 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
   | ([[$P, ".claude/settings.json"], [$L, ".claude/settings.local.json"]][]
     | select(.[0] != null and (.[0] | has("fallbackModel")))
     | "fallbackModel em \(.[1]) (o padrao e sem fallback: tire a chave)"),
+  # variaveis de env que furam a politica; `env` que nao e objeto vale como vazio
+  ([[$P, ".claude/settings.json"], [$L, ".claude/settings.local.json"]][]
+    | select(.[0] != null) | .[1] as $f
+    | (.[0].env | if type == "object" then . else {} end) as $e
+    | (if ($e.CLAUDE_CODE_EFFORT_LEVEL | preenchida) then
+        "env.CLAUDE_CODE_EFFORT_LEVEL em \($f) vence o effort do projeto e o dos agentes: tire a chave" else empty end),
+      (if ($e.CLAUDE_CODE_SUBAGENT_MODEL_FORCE | ligada) then
+        "env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE em \($f) poe todo subagent num modelo so (coletor e leitor saem do haiku): tire a chave" else empty end),
+      (if ($e.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS | ligada) then
+        "agent teams ligado (env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS em \($f)): subagent com nome vira teammate, que a trava de leitura nao reconhece, e cada um e uma sessao a mais: tire a chave" else empty end)),
   (if ($P.disableClaudeAiConnectors // false) != true then
     "conectores MCP do claude.ai ligados (disableClaudeAiConnectors: true no .claude/settings.json)" else empty end),
   (if ($L.syncClaudeAiPlugins | tostring) != "false" then
@@ -174,6 +192,24 @@ esac
 
 anota() { achados="${achados:+$achados
 }- $1"; }
+
+# Variaveis no ambiente deste processo (export no shell, ou env de um settings): o jq
+# so ve o que esta nos settings do projeto; o que ele ja citou nao se repete.
+case "${CLAUDE_CODE_EFFORT_LEVEL:-}" in
+  "") ;;
+  *) case "$achados" in *CLAUDE_CODE_EFFORT_LEVEL*) ;; *)
+       anota "CLAUDE_CODE_EFFORT_LEVEL no ambiente da sessao (exportada no shell ou no env de um settings) vence o effort do projeto e o dos agentes: tire de onde ela vem" ;; esac ;;
+esac
+case "${CLAUDE_CODE_SUBAGENT_MODEL_FORCE:-}" in
+  ""|0|false) ;;
+  *) case "$achados" in *CLAUDE_CODE_SUBAGENT_MODEL_FORCE*) ;; *)
+       anota "CLAUDE_CODE_SUBAGENT_MODEL_FORCE no ambiente da sessao (exportada no shell ou no env de um settings) poe todo subagent num modelo so (coletor e leitor saem do haiku): tire de onde ela vem" ;; esac ;;
+esac
+case "${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-}" in
+  ""|0|false) ;;
+  *) case "$achados" in *CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS*) ;; *)
+       anota "agent teams ligado (CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS no ambiente da sessao): subagent com nome vira teammate, que a trava de leitura nao reconhece, e cada um e uma sessao a mais: tire de onde ela vem" ;; esac ;;
+esac
 
 orig="$plugin/statusline/statusline.py"
 if [ -r "$orig" ] && ! cmp -s "$orig" "$g/statusline.py"; then

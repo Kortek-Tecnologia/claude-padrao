@@ -59,7 +59,7 @@ Mostre uma tabela item → destino → ação, cobrindo todo o inventário. Mexe
 
 | Item global | Vai para |
 |---|---|
-| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `disableClaudeAiConnectors` (destino `padrao`) | descartados: o `modelos/settings.json` fixa Opus 5.5 1M, effort medium, subagents Sonnet/Haiku 5.5 effort medium, transcripts por 14 dias, conectores do claude.ai desligados, e sem `fallbackModel` (sem a chave, indisponibilidade não troca de modelo) |
+| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` (destino `padrao`) | descartados: o `modelos/settings.json` fixa Opus 5.5 1M, effort medium, subagents Sonnet/Haiku 5.5 effort medium, transcripts por 14 dias, workflow orientado a menos de 10 agentes (`medium`), conectores do claude.ai desligados, e sem `fallbackModel` (sem a chave, indisponibilidade não troca de modelo) |
 | `autoMemoryDirectory`, `autoDreamEnabled` (destino `descartar`) | descartados: auto memory desligado |
 | `env.*` que o modelo já define (destino `padrao`) | descartados: o `modelos/settings.json` fixa |
 | chaves `time` (`env.*` comuns, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces`) | `.claude/settings.json` dos projetos que usam |
@@ -147,7 +147,11 @@ migração.
   desligada (`env.CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"`, que vence `autoMemoryEnabled` nos dois
   sentidos — tire `autoMemoryEnabled` e `autoDreamEnabled` do projeto, se houver), subagent sem
   `model` em sonnet (`env.CLAUDE_CODE_SUBAGENT_MODEL`) e subagent sem abrir subagent
-  (`env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1"`) —, sem
+  (`env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1"`) e o tamanho de workflow orientado a menos de
+  10 agentes (`workflowSizeGuideline: "medium"`, que vence o `/config`) —, sem
+  `env.CLAUDE_CODE_EFFORT_LEVEL`, `env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e
+  `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (tire do `settings.json` e do `settings.local.json`,
+  se houver: o hook de abertura acusa as três), sem
   `env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` (versões antigas do padrão o punham: tire, para o
   `/rewind` voltar), sem
   `fallbackModel` (tire se houver: sem a chave, indisponibilidade não troca de modelo; o `[]`
@@ -176,7 +180,9 @@ migração.
   corta os plugins `@synced` da conta claude.ai (os do app); ele só vale daqui ou do global — o
   `.claude/settings.json` do projeto ignora. Plugin do app que o projeto use: instale-o pelo
   marketplace com `--scope project`.
-- `.gitignore`: `.claude/settings.local.json`, `.claude/backup-global-*/` e `_audit/` (rascunho
+- `.gitignore`: `.claude/settings.local.json`, `.claude/backup-global-*/`, `.claude/worktrees/`
+  (as worktrees do Claude Code; sem a linha, o conteúdo delas aparece como arquivo não
+  versionado) e `_audit/` (rascunho
   do `/padrao:arrumar`; os commits dele não podem levá-lo). `.claude/memoria/` não é mais acrescentado (não remova de
   projeto que já o tenha).
 - Plugin de LSP aprovado no plano: de dentro do projeto,

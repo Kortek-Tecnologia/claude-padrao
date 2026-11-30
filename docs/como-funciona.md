@@ -24,6 +24,7 @@ flowchart LR
   AP -->|"copia para ~/.claude/"| ST["statusline/statusline.py"]
   CP -->|"confere a cópia"| ST
   UI["ui.render: AgentRow"] --> RT["hooks/register.ts<br/>(mod)"]
+  SP["agent.spawn"] --> RT
 ```
 
 | Caminho | Papel |
@@ -34,7 +35,7 @@ flowchart LR
 | `agents/*.md` | os quatro agentes; os que só leem têm `tools` fechado e `disallowedTools`; coletor e leitor, `autoCompactWindow: 100000` — ver [Instrução da compactação](#instrução-da-compactação--instruir-compactacaosh) |
 | `statusline/` | `statusline.py` é de terceiro (Jhonatan de Souza); nossas linhas ficam entre `padrao: início` e `padrao: fim` ou marcadas `# padrao` |
 | `scripts/opcional.py` | liga, desliga e mostra os dois opcionais (Code Mode e Fable como advisor); as skills `code-mode` e `advisor` só o chamam — ver [Os opcionais](#os-opcionais--opcionalpy) |
-| `hooks/register.ts` | o mod da linha dos subagents: hook `ui.render` em `AgentRow`, declarado em `modules` no `hooks.json`; testes em `hooks/register.test.tsx` |
+| `hooks/register.ts` | o mod, declarado em `modules` no `hooks.json`: a linha dos subagents (hook `ui.render` em `AgentRow`) e a política de modelos no `agent.spawn` — ver [Trava de modelo no mod](#trava-de-modelo-no-mod--agentspawn); testes em `hooks/register.test.tsx` |
 | `.claude/CLAUDE.md` | contexto deste repositório para quem o mantém; fica em `.claude/` porque a raiz é a raiz do plugin, e `CLAUDE.md` ali o validador acusa |
 
 ## Hook de abertura — `conferir-padrao.sh`
@@ -50,6 +51,7 @@ que achar vai ao usuário (`systemMessage`) e ao Claude (`additionalContext`), a
 | `permissions.deny` do projeto | cada regra do `modelos/settings.json` (leitura de `.env`) tem de estar lá; as que o projeto tem a mais, e o `allow` dele, não contam |
 | as mesmas chaves no `.claude/settings.local.json` | o local vence o projeto: chave do padrão lá com outro valor é acusada (ausente ou igual, passa) |
 | `fallbackModel` em `settings.json` ou `settings.local.json`; `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` | têm de estar ausentes |
+| `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (2.17.0) | ausentes do `env` do `settings.json` e do `settings.local.json` (as duas últimas passam com `0` ou `false`) e do ambiente do processo do hook, que pega o `export` no shell; o aviso do ambiente só sai se o nome ainda não foi citado. Motivo: a primeira vence o `effort` do frontmatter e o da chamada, a segunda ignora o `model` do frontmatter e da chamada (coletor e leitor sairiam do haiku), e com agent teams o subagent chamado com nome vira teammate, que os hooks recebem pelo nome e não pelo tipo |
 | `disableClaudeAiConnectors` (projeto) e `syncClaudeAiPlugins: false` (local, único lugar em que vale) | `true` / `false` |
 | `~/.claude/settings.json` | só `permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMemoryEnabled`, a status line principal, o effort que o `/effort` salva (o projeto vence) e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code Mode só liga do escopo user); outra variável sai no aviso como `env.NOME`. `subagentStatusLine` ali é chave fora do padrão (obsoleta: a linha dos subagents vem do mod), e `advisorModel` também (o `/advisor` grava lá; o lugar dele é o `settings.local.json` do projeto) |
 | `~/.claude/` | sem `CLAUDE.md`, agents, commands, rules, workflows, skills pessoais (menos `synced/` e ocultas), `statusline.py` diferente da do plugin, `subagent-statusline.py` sobrando |
@@ -121,7 +123,8 @@ pseudo-terminal (ver [Testes](#testes)), ainda com a reserva:
   Code.
 - **A API de mods é de acesso antecipado e muda entre versões.** Hook de mod que falha é
   pulado sozinho, e a linha volta a ser a do Claude Code. O que o módulo usa está em
-  `claude plugin validate .` ("hooks: ui.render{component=AgentRow}; calls: $.clock.now").
+  `claude plugin validate .` ("hooks: ui.render{component=AgentRow}, agent.spawn", "gating hook
+  with .catch: agent.spawn", "calls: $.clock.now").
 - **`subagentStatusLine` no global é sobra:** o padrão a punha em `~/.claude/settings.json` até
   a 2.2.1. O hook de abertura acusa a chave e a cópia antiga do script, e o `aplicar` tira as
   duas.
@@ -158,7 +161,8 @@ flowchart TD
 - **Precedência do modelo** no Claude Code: `model` da chamada > `model:` do frontmatter >
   `CLAUDE_CODE_SUBAGENT_MODEL` > modelo da sessão. Por isso os agentes do plugin sem `model` passam
   (o frontmatter já tem o certo) e o hook só age quando a chamada traz outro.
-- O `Explore` embutido roda no `opus` por padrão: daí a correção sempre.
+- O `Explore` embutido roda no modelo da sessão (e no Opus quando a sessão é Fable), e o
+  `CLAUDE_CODE_SUBAGENT_MODEL` sozinho não o alcança: daí a correção sempre.
 - `fable` e `mythos` seguem recusados em subagent: são o último degrau de escalada da **sessão**
   (`/model` com `s`; amarelo na status line), e o alias `fable` está fixado no Fable 5.2 só para
   não mudar sozinho. O Mythos 5.2 é o mesmo degrau (mesmo preço, só para organização verificada)
@@ -185,6 +189,65 @@ flowchart TD
   em várias linhas, `model` nulo, vazio, com aspas e barra, entrada cortada): mesma saída e
   mesmo código de saída em todas; só o erro do `jq` na entrada inválida deixou de ir para o
   stderr. Não repetido: a sessão real.
+
+### Trava de modelo no mod — `agent.spawn`
+
+O hook em sh só vê a chamada da ferramenta `Agent`. O `agent()` de um workflow não é chamada de
+ferramenta, e o bloco do `padrao-modelos.md` dizia que "não há garantia de que o hook de modelo
+alcance dentro do Workflow". Desde a 2.17.0 o mod ouve o `agent.spawn`, o evento de todo agente
+que vai subir, antes de o modelo ser resolvido: subagent, teammate, agente de workflow e
+retomada. A documentação do Claude Code põe o modelo que um mod dá nesse hook no lugar do
+`model` da chamada, o primeiro da ordem.
+
+| Entrada | Decisão |
+|---|---|
+| `fork` | passa: roda no modelo da sessão e ignora `model` |
+| teammate (`isTeammate`) de `Explore`, coletor, leitor ou revisor | recusa, mandando chamar o `Agent` sem `name` |
+| retomada (`resume`) | passa: o hook só poderia recusar, e o agente segue no modelo em que subiu |
+| papel fixo | sobe no modelo do papel (agente do plugin sem `model` passa: o frontmatter já traz) |
+| sem `model`, ou `haiku`, `sonnet`, `opus` | passa |
+| ID completo de Haiku, Sonnet ou Opus | vira o alias da família |
+| `fable`, `mythos`, `inherit`, outro ID | recusa, com o texto da política |
+
+- **Duas diferenças para o hook em sh.** O ID completo da família vira o alias em vez de ser
+  recusado: num workflow a recusa é o erro que o `agent()` do script lança, e derrubaria a
+  rodada por um detalhe de escrita. E o agente que só lê não sobe como teammate: a trava de
+  leitura reconhece o agente pelo `agent_type`, e os tipos do Claude Code dizem que os eventos
+  de um teammate trazem ali o nome dado na chamada ("A teammate's classic events give its `name`
+  as `agent_type`"). Sem `name` a chamada sobe como subagent comum, e a trava vale.
+- **Falha fechado**, como o hook em sh (`onFailure: "block"`): o hook leva `.catch`, que recusa
+  o agente se a decisão lançar erro. Sem ele o Claude Code pula o hook e o agente sobe sem a
+  trava; o `plugin validate` lista o hook como "gating hook with .catch".
+- **Os dois convivem.** Na chamada do `Agent` o hook em sh decide primeiro e o mod confirma; o
+  sh segue sendo a trava onde o mod não roda (versão anterior à 2.1.326, conta sem a liberação).
+- **Testes** (`hooks/register.test.tsx`): por dentro do Claude Code de teste, com um hook de
+  baixo no lugar dele, papel fixo corrigido, alias e agente do plugin passando, Fable, Mythos e
+  `inherit` recusados sem nada subir; e a função `decidir` direto para o que o `$.agent.spawn`
+  de um teste não monta (teammate, workflow, retomada, fork) e para o que passa como veio — no
+  teste de ponta a ponta esse caso dá o mesmo resultado sem o hook. Com o hook desligado, os
+  testes de papel fixo e de recusa reprovam.
+- **Medido em sessão real** (v2.1.332, Windows, 2026-11-30, HOME real e `--plugin-dir`, numa
+  pasta do scratchpad só com o `modelos/settings.json`; uma rodada por caso):
+  - **Workflow** (`claude -p "/sonda"`, um workflow salvo com cinco `agent()` em série;
+    US$ 0,18). `model: 'fable'` foi recusado com o texto do mod e o script recebeu o erro;
+    `agentType: 'Explore'` com `model: 'opus'` rodou em Haiku 5.5; `model: 'claude-haiku-5-5'`
+    subiu como `haiku`; sem `model`, Sonnet 5.5; `model: 'haiku'`, Haiku. O modelo de cada um
+    saiu do transcript do agente (`<sessão>/subagents/workflows/<run>/agent-*.jsonl` e o
+    `.meta.json` ao lado).
+  - **Teammate** (sessão interativa em pseudo-terminal, com
+    `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` no ambiente). `Agent` com
+    `subagent_type: padrao:coletor` e `name` foi recusado ("Subagent spawn denied by a plugin:
+    padrao: 'padrao:coletor' só lê e não roda como teammate…"). Um `general-purpose` com `name`
+    e `model: haiku` subiu como teammate em Haiku, e um plugin-sonda gravou o que os hooks
+    receberam dentro dele: `PreToolUse` do Bash com `agent_type: "sonda2"` — o nome da chamada,
+    não o tipo — e o mesmo no `SubagentStart` e no `TeammateIdle`. É o que a recusa supõe: a
+    trava de leitura não reconheceria um coletor que subisse como teammate. O hook de abertura
+    acusou a variável vinda do ambiente.
+  - **Não medido:** o `.catch` disparando (não há como fazer o `decidir` falhar de fora) e a
+    conta sem a liberação dos mods.
+- **`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` não serve ao padrão:** ele aplica um modelo só a todo
+  subagent, teammate e agente de workflow e ignora o `model` do frontmatter — coletor e leitor
+  sairiam do haiku. O hook de abertura acusa a variável.
 
 ## Status line principal — o interpretador
 
@@ -798,6 +861,78 @@ Avaliado e não adotado:
   projeto que tem testes, o pre-commit do git já os roda a cada commit; no outro não achei o que
   rodar. Um hook do plugin repetiria o primeiro e não teria o que cobrar no segundo.
 
+## Workflow, agent teams, cache, `/goal` e worktree (2.17.0)
+
+Conferido contra a documentação do Claude Code em 2026-11-30 (páginas de prompt caching, goal,
+worktrees, agent teams, workflows, subagents, advisor e hooks; cada ponto abaixo com a frase da
+página lida literalmente). Passaram por sessão real a trava de modelo no mod e o `/goal`; o
+resto, não.
+
+Adotado:
+
+- **Política de modelos no `agent.spawn` do mod** — ver
+  [Trava de modelo no mod](#trava-de-modelo-no-mod--agentspawn).
+- **Três variáveis de ambiente no hook de abertura** — ver a tabela do
+  [hook de abertura](#hook-de-abertura--conferir-padraosh).
+- **`workflowSizeGuideline: "medium"`** no `modelos/settings.json`. A chave vale em qualquer
+  settings, vence o `/config` (que deixa de mostrar a linha) e é orientação, não teto: "a prompt
+  that calls for a different scale still overrides it". `medium` (menos de 10 agentes) já é o
+  padrão do Claude Code fora do plano Pro, onde é `small`; fixar muda duas coisas — o valor
+  deixa de depender do plano e do `/config`, e o aviso `Large workflow` passa a sair aos 10
+  agentes em vez de 25. O hook de abertura não confere a chave: projeto antigo a recebe no
+  próximo `aplicar`, sem aviso. `disableWorkflows` só vale no settings do usuário e no
+  gerenciado, fora do padrão.
+- **`.claude/worktrees/` no `.gitignore`** (`aplicar`), como a página de worktrees recomenda.
+- **No `padrao-modelos.md`:** mudar o effort não perde o cache na família 5.5 nem no Fable 5.1+
+  (API da Anthropic ou assinatura); a worktree de subagent nasce do branch padrão do remoto, não
+  do HEAD; agent teams desligado.
+
+Conferido e sem mudança:
+
+- **`cobrar-docs.sh` em worktree:** a pasta do `git status` sai do `cwd` da entrada do hook, que
+  acompanha a worktree; o `${CLAUDE_PROJECT_DIR}` fica na raiz em que a sessão abriu.
+- **`atualizar-docs` com `model: sonnet`:** skill com `model` diferente do da sessão é troca de
+  modelo naquele turno e relê a conversa sem cache; com `context: fork`, que ela tem, o valor
+  vai para um subagent de cache próprio.
+- **Advisor:** os subagents herdam o advisor e conferem o par contra o próprio modelo (Sonnet
+  5.5 e Haiku 5.5 aceitam o Fable). A skill e o README já diziam.
+- **O avaliador do `/goal`** é o modelo pequeno, que o `ANTHROPIC_DEFAULT_HAIKU_MODEL` do padrão
+  fixa no Haiku 5.5.
+
+Avaliado e não adotado:
+
+- **`promptCacheTtl` e `subagentPromptCacheTtl` em `1h`.** Em assinatura a conversa principal
+  já grava com uma hora; nos cinco transcripts mais recentes deste repositório, 2.116 gravações
+  de uma hora contra 28 de cinco minutos (2026-11-30). A chave só muda algo para quem usa chave
+  de API, e a gravação de uma hora custa mais: fica para quem medir o próprio uso.
+- **Hook `PreModelSwitch`.** O Claude Code já pede confirmação ao trocar de modelo com o cache
+  quente; um hook nosso repetiria a pergunta e abriria um processo a cada `/model`. A entrada
+  dele não diz se a troca vale só para a sessão (tecla `s`) ou grava no global.
+- **`isolation: worktree` no executor.** A cópia nasce do branch padrão do remoto: o executor
+  não veria o que a sessão ainda não publicou.
+- **`CLAUDE_CODE_SUBAGENT_MODEL_FORCE`** — ver a trava de modelo no mod.
+
+**`/goal` e o lembrete das pendências, medido.** O `/goal` é um hook `Stop` de prompt da
+sessão, e a página diz só que ele e os outros hooks `Stop` "both fire after every turn". A
+entrada do `Stop` não traz campo que indique goal ativo, mas não precisa: a continuação que o
+avaliador manda conta como continuação por hook `Stop`, e do segundo turno em diante a entrada
+chega com `stop_hook_active: true`, que o `cobrar-pergunta.sh` já deixa passar. Medido com um
+goal de três arquivos, um por turno, cada turno fechando com "quer que eu continue?"
+(v2.1.332, 2026-11-30, um plugin-sonda gravando a entrada de cada `Stop`), uma rodada em
+`claude -p "/goal …"` (US$ 0,18) e uma em sessão interativa:
+
+| Fim do turno | `stop_hook_active` | Lembrete |
+|---|---|---|
+| 1º | `false` | sai, junto com o recado do avaliador |
+| 2º e 3º | `true` | calado |
+
+Nas duas o Claude recebeu os dois recados no primeiro turno, seguiu o goal sem abrir o
+`AskUserQuestion` e o objetivo fechou em três turnos (`Goal achieved`). O que fica: o lembrete
+custa um recado a mais no primeiro turno de um goal, e a pendência deixada no último turno
+("os arquivos não foram commitados", no `-p`) não é cobrada. É uma rodada por braço, com uma
+condição que pedia a frase; não medido o caso em que o Claude decide abrir a pergunta no
+primeiro turno.
+
 ## Os opcionais — `opcional.py`
 
 Code Mode e advisor são recursos experimentais do Claude Code. O padrão não liga nenhum dos dois
@@ -941,9 +1076,10 @@ modelos não mudou e o Code Mode segue opcional.
   `autoCompactWindow` do coletor e do leitor, o fork da `atualizar-docs`, o teto de effort e as
   regras de `deny` no hook de abertura, e a verificação declarada no `medir`;
 - que o `--sandbox` do sed e do gawk segura de verdade o que a trava deixa passar;
-- o hook de abertura com HOME e projeto falsos, limpo e sujo;
+- o hook de abertura com HOME e projeto falsos, limpo e sujo, e as três variáveis de ambiente
+  que furam a política (no settings do projeto, no local e no ambiente do processo);
 - que nenhum modelo de `skills/aplicar/modelos/` mudou sem subir o carimbo (soma do texto);
-- a status line principal (a dos subagents é o mod, testado pelo `claude plugin test .`), o inventário (não
+- a status line principal (a dos subagents e a trava de modelo no `agent.spawn` são o mod, testado pelo `claude plugin test .`), o inventário (não
   imprime valor do `env` nem credencial da URL de MCP; lê settings com BOM) e as contas do `medir`
   (inclusive custo, faixas de contexto, Haiku acima de 100K, consulta ao advisor e período sem
   requisição);
@@ -1053,6 +1189,17 @@ Não cobre o texto das skills. Para elas, o **teste de ponta a ponta**:
    `enabledPlugins` e `extraKnownMarketplaces` do settings do projeto de teste, senão o plugin
    instalado carrega junto com o do `--plugin-dir`; os transcripts ficam em
    `~/.claude/projects` até o `cleanupPeriodDays`.
+7. Trava de modelo no mod e `/goal` (rodada da 2.17.0, com o HOME real): um workflow salvo em
+   `.claude/workflows/<nome>.js` do projeto de teste roda por `claude -p "/<nome>"`, com um
+   `agent()` por caso dentro de `try`/`catch` (a recusa do mod chega ao script como erro); o
+   modelo em que cada agente rodou está em `<sessão>/subagents/workflows/<run>/`. O
+   `claude -p "/goal <condição>"` roda o goal até o fim, e com `--output-format stream-json
+   --verbose` a saída traz cada recado de hook `Stop`. Teammate só sobe em sessão interativa:
+   pseudo-terminal, com `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` no ambiente do processo. Com o
+   HOME real o diálogo de confiança da pasta aparece (seta para baixo e Enter) e a resposta
+   fica gravada no `~/.claude.json`. Caminho de `--debug-file` vai no formato do Windows
+   (`cygpath -m`): com `MSYS_NO_PATHCONV=1`, um `/c/Users/...` não é convertido e o log não
+   aparece.
 
 O que só a interface mostra (linha dos subagents, status line, diálogos) não aparece no
 `claude -p`. Para isso, uma sessão interativa num pseudo-terminal: um script Node com

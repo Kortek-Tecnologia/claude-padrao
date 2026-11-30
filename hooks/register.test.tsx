@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
+import { decidir } from './register'
+
 const AGORA = 1_700_000_100_000
 
 const LINHA = {
@@ -83,6 +85,76 @@ test('tokens arredondam o meio para cima; effort nulo não aparece', async ($, o
   expect(semCor(await corpo($, { tokenCount: 1_150_000 }))).toContain('(1.2M)')
   expect(semCor(await corpo($, { tokenCount: 2_000_000 }))).toContain('(2M)')
   expect(semCor(await corpo($, { effort: null }))).toBe('[padrao:coletor · Haiku 5.5 · ctx 4% (42k) · 1m15s · lendo app.py]')
+})
+
+// O hook de baixo faz o papel do Claude Code no `agent.spawn`: guarda a entrada como os hooks
+// do plugin a deixaram e responde com o modelo que chegou.
+function motorSpawn(on: any, vistos: any[]): void {
+  on('agent.spawn', (_$: any, e: any) => {
+    vistos.push(e)
+
+    return { model: e.model ?? 'sem-model', agentId: 'a1' }
+  })
+}
+
+// O teste dá só o `prompt` e o que quer conferir; o resto da entrada o Claude Code preenche
+// (daí o `any`: o tipo do `$` pede a entrada inteira).
+const sobe = ($: any, pedido: object): Promise<any> => $.agent.spawn({ prompt: 'x', ...pedido })
+
+test('agent.spawn: papel fixo sobe no modelo do papel, qualquer que seja o pedido', async ($, on) => {
+  const vistos: any[] = []
+  motorSpawn(on, vistos)
+
+  expect((await sobe($, { subagentType: 'Explore' })).model).toBe('haiku')
+  expect((await sobe($, { subagentType: 'Plan', model: 'sonnet' })).model).toBe('opus')
+  expect((await sobe($, { subagentType: 'padrao:executor', model: 'opus' })).model).toBe('sonnet')
+  expect((await sobe($, { subagentType: 'padrao:coletor', model: 'haiku' })).model).toBe('haiku')
+  expect(vistos.length).toBe(4)
+})
+
+test('agent.spawn: agente do plugin sem model e tipo livre com alias passam como vieram', async ($, on) => {
+  const vistos: any[] = []
+  motorSpawn(on, vistos)
+
+  expect((await sobe($, { subagentType: 'padrao:coletor' })).model).toBe('sem-model')
+  expect((await sobe($, { subagentType: 'general-purpose' })).model).toBe('sem-model')
+  expect((await sobe($, { subagentType: 'general-purpose', model: 'haiku' })).model).toBe('haiku')
+})
+
+test('agent.spawn: Fable, Mythos e inherit são recusados e nada sobe; ID da família vira o alias', async ($, on) => {
+  const vistos: any[] = []
+  motorSpawn(on, vistos)
+
+  for (const model of ['fable', 'claude-fable-5-2', 'claude-mythos-5-2', 'inherit']) {
+    const r = await sobe($, { subagentType: 'general-purpose', model })
+
+    expect(r.deny).toContain(`model='${model}' fora da política`)
+  }
+  expect(vistos.length).toBe(0)
+  expect((await sobe($, { subagentType: 'general-purpose', model: 'claude-haiku-5-5' })).model).toBe('haiku')
+})
+
+// O que o `$.agent.spawn` de um teste não deixa montar (teammate, workflow, retomada, fork).
+test('decidir: fork e retomada passam; agente que só lê não sobe como teammate; no workflow vale a mesma regra', () => {
+  const base = { subagentType: 'general-purpose', fork: false }
+
+  expect(decidir({ ...base, subagentType: 'fork', fork: true, model: 'fable' })).toBe(null)
+  expect(decidir({ ...base, subagentType: 'Explore', model: 'opus', resume: { agentId: 'a1' } })).toBe(null)
+  for (const subagentType of ['Explore', 'padrao:coletor', 'padrao:leitor', 'padrao:revisor']) {
+    const d = decidir({ ...base, subagentType, isTeammate: true })
+
+    expect(d && 'deny' in d ? d.deny : '').toContain('não roda como teammate')
+  }
+  expect(decidir({ ...base, subagentType: 'padrao:executor', isTeammate: true, model: 'opus' })).toEqual({ model: 'sonnet' })
+  expect(decidir({ ...base, subagentType: 'teammate', isTeammate: true })).toBe(null)
+  expect(decidir({ ...base, subagentType: 'Explore', workflow: { runId: 'wf_1', agentIndex: 1 } } as any)).toEqual({ model: 'haiku' })
+  // o que passa como veio (no teste de ponta a ponta, sem o hook o resultado seria o mesmo)
+  expect(decidir({ ...base, subagentType: 'padrao:coletor' })).toBe(null)
+  expect(decidir(base)).toBe(null)
+  expect(decidir({ ...base, model: 'haiku' })).toBe(null)
+  expect(decidir({ ...base, subagentType: 'constructor' })).toBe(null)
+  expect(decidir({ ...base, model: 'claude-sonnet-5-5' })).toEqual({ model: 'sonnet' })
+  expect(decidir({ ...base, model: 'gpt-x' })).not.toBe(null)
 })
 
 test('sem modelo resolvido ainda e sem janela: reticências e só os tokens', async ($, on) => {

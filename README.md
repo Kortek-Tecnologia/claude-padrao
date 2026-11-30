@@ -74,7 +74,7 @@ flowchart TD
 
 | Item do global | Vai para |
 |---|---|
-| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays` | descartados: o padrão fixa |
+| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline` | descartados: o padrão fixa |
 | `env`, `hooks`, `permissions.deny/ask`, `enabledPlugins` | `.claude/settings.json` (time, no git); o `deny` se une às regras do padrão, que negam a leitura de `.env`, `.env.local`, `.env.*.local` e `.env.production` (`.env.example` segue legível) |
 | `env` com nome de segredo (TOKEN, KEY, SECRET, PASS, URL…), idioma, tema | `.claude/settings.local.json` (pessoal, fora do git) |
 | `permissions.allow` | pergunta regra a regra: do time ou pessoal |
@@ -272,8 +272,9 @@ modelos, e cada comando só grava ou tira uma chave. Sem argumento, mostra o est
 
 | Peça | Quando | O que faz |
 |---|---|---|
-| Hook de abertura | toda sessão | avisa (nunca corrige) se algo voltou para o global, se o projeto saiu do padrão (inclusive por chave no `settings.local.json`, que vence a do projeto), se o bloco do `CLAUDE.md` ou os `docs/agente/padrao-*.md` são de outro modelo, ou se há versão nova do plugin |
+| Hook de abertura | toda sessão | avisa (nunca corrige) se algo voltou para o global, se o projeto saiu do padrão (inclusive por chave no `settings.local.json`, que vence a do projeto), se uma variável de ambiente fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, agent teams ligado), se o bloco do `CLAUDE.md` ou os `docs/agente/padrao-*.md` são de outro modelo, ou se há versão nova do plugin |
 | Hook de modelo | toda chamada de subagent | corrige o modelo dos papéis fixos e recusa modelo fora da política |
+| Trava de modelo no mod | todo agente que vai subir, onde os mods rodam (2.1.326+) | a mesma política no `agent()` de um workflow e no teammate, que o hook de modelo não vê; recusa `Explore`, coletor, leitor e revisor como teammate (a trava de leitura não os reconheceria) |
 | Trava de leitura | Bash, MCP e ferramentas que gravam, nos agentes que só leem | deixa `Explore`, coletor, leitor e revisor só lerem: grava, redireciona ou executa → recusa, dizendo o motivo |
 | `atualizar-docs` | antes de cada commit | corrige só a documentação que o diff deixou falsa (porta, comando, variável, caminho); roda num subagent em Sonnet, fora do contexto da sessão |
 | Lembrete da documentação | todo `git commit` que o Claude roda | se a `atualizar-docs` não rodou desde o commit anterior, recusa uma vez e manda rodá-la; a repetição passa; mudança só de documentação (`.md`, `.mdx`, `.rst`, `.adoc`) passa sem lembrete |
@@ -331,6 +332,15 @@ flowchart LR
   sinalizada é refeita num modelo anterior, com aviso no transcript).
 - Subagent sem `model` roda em Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`), não no Opus da sessão;
   subagent não abre subagent (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`).
+- **Workflow e agent teams.** O workflow é orientado a menos de 10 agentes
+  (`workflowSizeGuideline: "medium"` no projeto; é orientação, não teto), e o mod do plugin
+  aplica a política de modelos a cada `agent()` dele. [Agent teams](https://code.claude.com/docs/en/agent-teams)
+  fica desligado: com ele, subagent chamado com nome vira teammate — uma sessão inteira a mais
+  cada um —, e a trava de leitura não o reconhece. O hook de abertura acusa a variável.
+- **`/goal` e o lembrete das pendências.** Num `/goal` o lembrete só pode sair no fim do
+  primeiro turno; nos seguintes o Claude Code já marca o turno como continuação e o lembrete se
+  cala. No teste, o Claude recebeu o lembrete e o recado do goal juntos e seguiu o goal sem
+  parar para perguntar.
 - Agentes do plugin: `padrao:coletor` e `padrao:leitor` (haiku, só leem; o leitor roda sem o
   `CLAUDE.md`, para análise que não pode se contaminar pela documentação), `padrao:executor` e
   `padrao:revisor` (sonnet). Coletor e leitor compactam aos 100K (`autoCompactWindow` no
@@ -371,8 +381,9 @@ auto memory fica desligado e o contexto do projeto vive no `CLAUDE.md`.
 Requisitos:
 
 - Claude Code **v2.1.326+**: a linha dos subagents é um módulo (mod) do plugin e só existe daí
-  em diante, em conta com os mods de plugin liberados; sem isso o resto funciona e a linha fica
-  a do Claude Code. Antes da 2.1.317, subagent herda o effort da sessão em vez do effort do
+  em diante, em conta com os mods de plugin liberados; sem isso o resto funciona, a linha fica
+  a do Claude Code e a trava de modelo no workflow e no teammate não roda (o hook de modelo
+  segue valendo para a ferramenta Agent). Antes da 2.1.317, subagent herda o effort da sessão em vez do effort do
   próprio modelo: é o mínimo que o manifesto declara (`engines`). O Fable 5.2 pede a v2.1.321
   e o Code Mode, a v2.1.323.
 - Windows: **Git Bash** (os hooks rodam em `bash`).
@@ -456,7 +467,7 @@ Depois `/padrao:aplicar` troca o `extraKnownMarketplaces` e o `enabledPlugins`.
 
 ```
 .claude-plugin/   manifesto do plugin e do marketplace (version: semver) e o ícone
-hooks/            hooks.json: abertura, modelo do subagent, trava de leitura, lembrete da doc, lembrete das pendências, instrução da compactação; register.ts: a linha dos subagents (mod)
+hooks/            hooks.json: abertura, modelo do subagent, trava de leitura, lembrete da doc, lembrete das pendências, instrução da compactação; register.ts: o mod (a linha dos subagents e a trava de modelo no agent.spawn)
 scripts/          os hooks em sh (a regra da trava de leitura em awk), py.sh, opcional.py e testar.sh
 agents/           coletor, leitor, revisor, executor
 skills/           aplicar (+ inventário e modelos), arrumar (+ levantamento, regras de documentação, checagens de segurança e CI, e de padronização: estrutura e versões), reorganizar, medir, code-mode, advisor, atualizar-docs

@@ -97,6 +97,11 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Evitar: mandar para segundo plano, sem limite de tempo, um script de shell que só passou pela checagem de sintaxe.
 - Fazer: rodar o script uma vez à mão com `timeout 60` e comparar a saída com a da versão anterior antes da rodada longa; todo comando de segundo plano que chama código novo leva `timeout`.
 
+### "Não existe" concluído de busca cortada (2026-11-30)
+- Erro: disse ao usuário que a skill `advisor` não avisava que os subagents herdam o advisor; o `grep … | head -20` tinha cortado a linha 40, que avisa. O item entrou na lista de melhorias e teve de sair.
+- Evitar: afirmar que um texto falta num arquivo a partir de busca com `head`, ou de resumo de página feito por subagent sem citação literal.
+- Fazer: para dizer "não fala", busca sem corte no arquivo certo (`grep -n -i 'termo' arquivo`) ou leitura do arquivo; de página externa, pedir a frase literal e "NOT ON PAGE" quando não houver.
+
 ### Tempo medido por um caminho que não é o de uso (2026-11-24)
 - Erro: medi a status line por `sh scripts/py.sh statusline.py` (636 a 824 ms) e a dei como a peça mais lenta; a instalada roda por `<PYTHON> -I` direto (175 a 351 ms), e o tempo a mais era do `py.sh`. O usuário escolheu o que fazer com o número errado.
 - Evitar: medir uma peça por um invólucro de teste ou de conveniência e atribuir o tempo a ela.
@@ -106,3 +111,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: medi a trava de leitura em 4 a 6 s por comando com a máquina carregada e, horas depois, a mesma versão levava 1,3 a 1,6 s; quatro sessões pagas em paralelo estouraram os 10 s do hook em 5 de 12.
 - Evitar: concluir sobre o tempo de um hook por uma medição, ou comparar medições de horas diferentes (no Windows abrir um processo varia de 100 a 800 ms).
 - Fazer: medir a versão antiga e a nova lado a lado, na mesma hora, cinco vezes cada, com `sh -c true` como régua do custo de abrir processo; sessão paga em paralelo, no máximo duas enquanto o hook não tiver folga.
+
+### Caminho do Git Bash passado ao `claude` com `MSYS_NO_PATHCONV=1` (2026-11-30)
+- Erro: rodei `claude -p ... --debug-file /c/Users/.../x.debug.log` com `MSYS_NO_PATHCONV=1` (posto por causa do `/sonda` do prompt); o caminho não foi convertido, o log não apareceu e a sessão paga ficou sem ele.
+- Evitar: montar com `pwd` do Git Bash um caminho que vai como argumento a um programa do Windows, quando a conversão de caminho está desligada.
+- Fazer: converter antes com `cygpath -m` (`aqui=$(cygpath -m "$(pwd)")`) e conferir que o arquivo existe depois da primeira rodada, antes de rodar as seguintes.

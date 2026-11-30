@@ -1,5 +1,6 @@
 .claude/settings.local.json
 .claude/backup-global-*/
+.claude/worktrees/
 _audit/
 __pycache__/
 *.py[cod]

@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.16.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.17.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo na família **5.5, com 1M de contexto** (nativo nela), fixado no `.claude/settings.json`:
@@ -26,7 +26,9 @@ própria sessão; a próxima volta ao padrão:
 1. **Verificação que roda** (teste, build, script). Sem ela, mais effort só gasta mais.
 2. **Um nível de effort:** `/effort high` (com `s` no seletor nem grava no global) para bug em
    código antigo ou caso de borda; `ultrathink` no prompt sobe só aquele turno. Mais effort não
-   conserta abordagem errada: aí replaneje.
+   conserta abordagem errada: aí replaneje. Na família 5.5 e no Fable, mudar o effort no meio
+   da sessão não perde o cache (API da Anthropic ou assinatura; em Bedrock, Agent Platform ou
+   gateway, perde); trocar de modelo perde sempre.
 3. **Passou de high, troque de modelo** em vez de ir a xhigh ou max (no Opus, no Sonnet e no
    Haiku o teto é high: `modelSettings["<modelo>"].maxEffortLevel`, e o que pedir mais roda em
    high): abra `/model`, escolha o
@@ -62,7 +64,9 @@ o tamanho da sessão. Em sessão ainda curta, o lote de poucas chamadas você me
 subagent custaria mais que ele. Modelo menor vai para o que tem erro barato de notar (achar
 arquivo, rodar teste, ler log) ou para ficha fechada com verificação. Não delegue mudança
 acoplada ao que acabou de ler nem o que pede decisão no meio. Um subagent basta? Use um; lotes em
-paralelo, só com arquivos disjuntos. Subagent não abre subagent
+paralelo, só com arquivos disjuntos. Worktree por subagent (`isolation: "worktree"` na chamada)
+nasce do branch padrão do remoto, não do seu HEAD: só serve a trabalho já publicado (ou com
+`worktree.baseRef: "head"` no settings). Subagent não abre subagent
 (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`). Gatilhos de delegar:
 
 1. CI reprovou, saída de teste/medição, log longo → `padrao:coletor` devolve a falha com `arquivo:linha`.
@@ -87,6 +91,12 @@ paralelo, só com arquivos disjuntos. Subagent não abre subagent
 - **`fork` herda a conversa inteira:** cada requisição dele relê todo o contexto da sessão, no
   modelo da sessão. Use só quando o subagent precisa da conversa; senão, um agente com ficha.
 - **Workflow:** nomeie o modelo de cada `agent()` (`haiku` na coleta) — sem ele o agente cai no
-  `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet), e não há garantia de que o hook de modelo alcance dentro
-  do Workflow.
+  `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet). O hook de modelo em sh não vê o `agent()`; o mod do
+  plugin vê, onde os mods rodam: corrige o papel fixo e recusa Fable e Mythos (a recusa derruba
+  aquele `agent()` do script). O tamanho é orientado pelo `workflowSizeGuideline` do projeto
+  (`medium`: menos de 10 agentes).
+- **Agent teams fica desligado** (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`, experimental): com
+  ele, subagent chamado com `name` vira teammate — uma sessão inteira a mais cada um — e a trava
+  de leitura não o reconhece (o hook recebe o nome, não o tipo). O hook de abertura acusa a
+  variável, e o mod recusa `Explore`, coletor, leitor e revisor como teammate.
 - **Medir:** `/padrao:medir` (haiku em zero = coleta não delegada).

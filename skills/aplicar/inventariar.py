@@ -36,6 +36,7 @@ DESTINO = {
     "autoMemoryDirectory": "descartar",  # auto memory desligado
     "autoDreamEnabled": "descartar",  # idem
     "cleanupPeriodDays": "padrao",
+    "workflowSizeGuideline": "padrao",  # o `/config` grava no global; o projeto fixa `medium`
     "env": "time",
     "hooks": "time",
     "enabledPlugins": "time",

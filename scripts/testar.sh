@@ -559,12 +559,40 @@ mkdir -p "$CASA/.claude/skills/synced/x" "$CASA/.claude/skills/.trash/1-x/mornin
 # o effort que o /effort salva no global não conta: o projeto vence ao abrir; a variável do
 # Code Mode também não (o Claude Code a descarta dos settings de projeto: só liga do global)
 jq '. + {effortLevel: "high", modelSettings: {"claude-opus-5-5": {effortLevel: "xhigh"}}, env: {CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1"}}' "$CASA/.claude/settings.json" >"$CASA/s" && mv "$CASA/s" "$CASA/.claude/settings.json"
+# o hook acusa estas três no ambiente do processo: quem as tem exportadas no shell veria
+# "acusou um ambiente limpo" em todo teste daqui para baixo (os casos que as querem passam inline)
+unset CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
 conferir() { printf '{}' | HOME="$CASA" CLAUDE_PROJECT_DIR="$PROJ" sh "$D/conferir-padrao.sh"; }
 # modelo ou campo de modelSettings que só o projeto tem não conta
 jq '.modelSettings["claude-opus-5-5"].extra = 1 | .modelSettings["outro-modelo"] = {effortLevel: "high"}' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"
 # chave do padrão repetida no settings.local.json com o MESMO valor não conta
 jq '.model = "claude-opus-5-5[1m]" | .env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"' "$PROJ/.claude/settings.local.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.local.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou um ambiente limpo: $(conferir)"; FALHAS=$((FALHAS + 1)); }
+# variaveis de env que furam a politica: nos settings (arquivo nomeado), no ambiente do
+# processo, nos dois (uma linha so) e com `env` que nao e objeto; o projeto volta ao estado anterior
+cp "$PROJ/.claude/settings.json" "$PROJ/bak.json"; cp "$PROJ/.claude/settings.local.json" "$PROJ/bak-local.json"
+jq '.env.CLAUDE_CODE_EFFORT_LEVEL = "high" | .env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE = "1"' "$PROJ/bak.json" >"$PROJ/.claude/settings.json"
+saida=$(conferir | jq -r .systemMessage)
+case "$saida" in *"env.CLAUDE_CODE_EFFORT_LEVEL em .claude/settings.json vence o effort"*) ;; *) echo "divergiu: conferir-padrao nao acusou CLAUDE_CODE_EFFORT_LEVEL no settings do projeto"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$saida" in *"env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE em .claude/settings.json poe todo subagent"*) ;; *) echo "divergiu: conferir-padrao nao acusou CLAUDE_CODE_SUBAGENT_MODEL_FORCE no settings do projeto"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE = "0"' "$PROJ/bak.json" >"$PROJ/.claude/settings.json"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou CLAUDE_CODE_SUBAGENT_MODEL_FORCE=0"; FALHAS=$((FALHAS + 1)); }
+cp "$PROJ/bak.json" "$PROJ/.claude/settings.json"
+jq '.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"' "$PROJ/bak-local.json" >"$PROJ/.claude/settings.local.json"
+case "$(conferir | jq -r .systemMessage)" in *"agent teams ligado (env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS em .claude/settings.local.json)"*) ;; *) echo "divergiu: conferir-padrao nao acusou os agent teams no settings.local.json"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "0"' "$PROJ/bak-local.json" >"$PROJ/.claude/settings.local.json"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou agent teams com valor 0"; FALHAS=$((FALHAS + 1)); }
+cp "$PROJ/bak-local.json" "$PROJ/.claude/settings.local.json"
+saida=$(printf '{}' | CLAUDE_CODE_EFFORT_LEVEL=high HOME="$CASA" CLAUDE_PROJECT_DIR="$PROJ" sh "$D/conferir-padrao.sh" | jq -r .systemMessage)
+case "$saida" in *"CLAUDE_CODE_EFFORT_LEVEL no ambiente da sessao"*) ;; *) echo "divergiu: conferir-padrao nao acusou CLAUDE_CODE_EFFORT_LEVEL no ambiente"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.env.CLAUDE_CODE_EFFORT_LEVEL = "high"' "$PROJ/bak.json" >"$PROJ/.claude/settings.json"
+saida=$(printf '{}' | CLAUDE_CODE_EFFORT_LEVEL=high HOME="$CASA" CLAUDE_PROJECT_DIR="$PROJ" sh "$D/conferir-padrao.sh" | jq -r .systemMessage)
+case "$saida" in *"env.CLAUDE_CODE_EFFORT_LEVEL em .claude/settings.json"*) ;; *) echo "divergiu: conferir-padrao nao acusou CLAUDE_CODE_EFFORT_LEVEL no settings com a variavel no ambiente"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$saida" in *"no ambiente da sessao"*) echo "divergiu: conferir-padrao repetiu CLAUDE_CODE_EFFORT_LEVEL que o settings ja acusou"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.env = "x" | .fallbackModel = []' "$PROJ/bak.json" >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"fallbackModel em .claude/settings.json"*) ;; *) echo "divergiu: env que nao e objeto calou o hook"; FALHAS=$((FALHAS + 1)) ;; esac
+cp "$PROJ/bak.json" "$PROJ/.claude/settings.json"; rm "$PROJ/bak.json" "$PROJ/bak-local.json"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ambiente limpo depois dos casos de env: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 jq '.fallbackModel = [] | .modelSettings["claude-sonnet-5-5"].effortLevel = "high" | .modelSettings["claude-opus-5-5"].autoCompactWindow = 200000 | del(.env.ANTHROPIC_DEFAULT_HAIKU_MODEL) | del(.extraKnownMarketplaces["claude-padrao"].autoUpdate) | del(.disableClaudeAiConnectors) | del(.env.CLAUDE_CODE_SUBAGENT_MODEL) | .env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING = "1"' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"
 # modelSettings com mais que effort já é configuração no global; outra variável de env e o
 # advisorModel (o /advisor grava lá) também
@@ -638,8 +666,8 @@ while read -r arq carimbo soma; do
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em testar.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
 claude-md.md 2.15.0 2011460674
-agente/padrao-modelos.md 2.16.0 921711471
-agente/padrao-configuracao.md 2.16.0 364377542
+agente/padrao-modelos.md 2.17.0 923782473
+agente/padrao-configuracao.md 2.17.0 1808456880
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de

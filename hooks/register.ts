@@ -1,6 +1,8 @@
-// Linha de cada subagent no painel de agentes do padrao, como mod (hook
-// `ui.render` no componente `AgentRow`). Substituiu o `subagentStatusLine` do
-// settings.json do plugin, obsoleto no Claude Code (saiu na 2.13.0).
+// O mod do padrao: a linha de cada subagent no painel de agentes (hook `ui.render` no
+// componente `AgentRow`) e, mais abaixo, a política de modelos no `agent.spawn`.
+//
+// A linha substituiu o `subagentStatusLine` do settings.json do plugin, obsoleto no Claude
+// Code (saiu na 2.13.0).
 //
 //     tipo · Modelo 5.5 · effort · ctx 12% (120k) · US$ 0.03 · 1m32s · descrição
 //
@@ -99,10 +101,75 @@ export function linha(t: Linha, agora: number): string {
   return partes.filter(Boolean).join(SEP)
 }
 
+// Política de modelos no `agent.spawn`: o evento de todo agente que vai subir, antes de o
+// modelo ser resolvido. O hook em sh (`travar-modelo-subagent.sh`, PreToolUse em `Agent`) só
+// vê a chamada da ferramenta Agent; aqui passam também o `agent()` de um workflow e o
+// teammate. As decisões são as dele, com duas diferenças: ID completo da família vira o alias
+// (num workflow, recusar derruba o `agent()` do script) e o agente que só lê não sobe como
+// teammate — a trava de leitura reconhece o agente pelo tipo, e no teammate os hooks recebem
+// o nome dado na chamada.
+const PAPEL: Record<string, string> = {
+  Plan: 'opus',
+  Explore: 'haiku',
+  'padrao:coletor': 'haiku',
+  'padrao:leitor': 'haiku',
+  'padrao:revisor': 'sonnet',
+  'padrao:executor': 'sonnet',
+}
+const SO_LE = ['Explore', 'padrao:coletor', 'padrao:leitor', 'padrao:revisor']
+const ALIAS = ['haiku', 'sonnet', 'opus']
+
+type Spawn = {
+  subagentType: string
+  model?: string
+  fork: boolean
+  isTeammate?: true
+  resume?: object
+}
+
+// `null`: o agente sobe como veio. `model`: sobe com esse alias. `deny`: não sobe.
+export type Decisao = { deny: string } | { model: string } | null
+
+export function decidir(e: Spawn): Decisao {
+  if (e.fork) return null // roda no modelo da sessão e ignora `model`
+  const tipo = e.subagentType
+  if (e.isTeammate && SO_LE.includes(tipo)) {
+    return {
+      deny: `padrao: '${tipo}' só lê e não roda como teammate (a trava de leitura reconhece o agente pelo tipo, e no teammate o hook recebe o nome). Chame o Agent sem \`name\`: ele sobe como subagent comum.`,
+    }
+  }
+  if (e.resume) return null // retomada: o hook só pode recusar, e o agente segue no modelo em que subiu
+  const m = e.model ?? ''
+  // `hasOwnProperty`: um tipo chamado `constructor` ou `toString` não pode valer por papel
+  const papel = Object.prototype.hasOwnProperty.call(PAPEL, tipo) ? PAPEL[tipo] : undefined
+  if (papel) {
+    // agente do plugin sem `model`: o frontmatter já traz o do papel
+    return m === papel || (m === '' && tipo.startsWith('padrao:')) ? null : { model: papel }
+  }
+  if (m === '' || ALIAS.includes(m)) return null // sem `model`: CLAUDE_CODE_SUBAGENT_MODEL (sonnet)
+  const fam = /^claude-(haiku|sonnet|opus)-/.exec(m)?.[1]
+  if (fam) return { model: fam }
+
+  return {
+    deny: `padrao: model='${m}' fora da política. Use opus (decidir, planejar, o difícil), sonnet (executar lote com ficha fechada, revisar diff) ou haiku (coletar: busca, leitura, log); sem model o subagent roda em sonnet. Fable e Mythos só na sessão (/model, tecla s), nunca em subagent. Detalhes em docs/agente/padrao-modelos.md.`,
+  }
+}
+
 export const register: Register = on => {
   on('ui.render', { component: 'AgentRow' }, async ($, e, next) => {
     const agora = await $.clock.now()
 
     return next({ ...e, props: { ...e.props, body: linha(e.props, agora) } })
   })
+
+  // Falha fechado, como o hook em sh (`onFailure: "block"`): sem o `.catch`, um erro aqui
+  // pularia o hook e o agente subiria sem a trava.
+  on('agent.spawn', ($, e, next) => {
+    const d = decidir(e)
+    if (!d) return next(e)
+
+    return 'deny' in d ? d : next({ ...e, model: d.model })
+  }).catch(($, e, next) =>
+    next.called ? next(e) : { deny: 'padrao: a trava de modelo do mod falhou e o agente não subiu. Tente de novo; se repetir, rode claude --debug e veja a linha do plugin padrao.' },
+  )
 }

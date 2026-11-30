@@ -37,9 +37,14 @@ Depois de rodar, diga o estado em uma linha e, se mudou, o que vale saber:
   sem consulta, custo nenhum. Ligar ou desligar não invalida o cache do modelo da sessão. A
   consulta aparece no transcript como `Advising` (`Ctrl+O` mostra a orientação) e entra no
   `/usage`; o `/padrao:medir` mostra as consultas e o custo delas à parte.
-- **Os subagents herdam o advisor:** executor, revisor e coletor também podem consultar o Fable.
+- **Os subagents herdam o advisor:** executor, revisor e coletor também podem consultar o Fable
+  (o par é conferido contra o modelo de cada um, e Sonnet 5.5 e Haiku 5.5 aceitam o Fable).
   O hook de modelo não vê isso, porque o advisor não é o `model` da chamada. Onde isso pesar,
-  desligue.
+  desligue; `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` no ambiente desliga a ferramenta inteira, com
+  a chave gravada ou não.
+- **Em worktree** (`claude --worktree`) o `settings.local.json` não é copiado: só vai o que
+  está no git. Se o advisor não abrir ligado lá, um `.worktreeinclude` na raiz com
+  `.claude/settings.local.json` leva o arquivo.
 - **Créditos de uso:** em plano que cobra o Fable em créditos, o advisor só entra depois do
   consentimento — `/model fable` uma vez. Isso grava o Fable como modelo no global: o projeto
   reabre no Opus, e o hook de abertura avisa até o `/padrao:aplicar` limpar.

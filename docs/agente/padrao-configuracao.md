@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.16.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.17.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -15,6 +15,16 @@ voltou para o global (o `/model` grava lá), se o projeto saiu do padrão ou se 
 peça ao usuário para rodar `/padrao:aplicar` (só ele chama esse comando). O effort que o
 `/effort` salva no global não conta: o projeto vence e a sessão abre em medium. Transcripts
 ficam 14 dias, só para o `/resume`; checkpoints (`/rewind`) ligados.
+
+Três variáveis de ambiente o hook acusa onde estiverem (settings ou `export` no shell), porque
+furam o padrão sem mexer em chave dele: `CLAUDE_CODE_EFFORT_LEVEL` (vence o effort do projeto e
+o dos agentes), `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` (põe todo subagent num modelo só) e
+`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (ver `padrao-modelos.md`).
+
+Worktree (`claude --worktree`, `isolation: "worktree"`): fica em `.claude/worktrees/`, que vai
+no `.gitignore`. O `.claude/settings.json` vai junto, por estar no git; o `settings.local.json`
+não é copiado — para levá-lo, um `.worktreeinclude` na raiz com `.claude/settings.local.json`
+(copia o que casa com o padrão e está no `.gitignore`).
 
 O `.claude/settings.json` nega a leitura de `.env`, `.env.local`, `.env.*.local` e
 `.env.production`, em qualquer pasta (`permissions.deny`): valor de segredo não entra na conversa nem no
