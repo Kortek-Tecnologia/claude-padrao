@@ -131,3 +131,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: a ficha do `cobrar-docs.sh` mandou tratar como não literal toda pasta com `~`; o caminho do scratchpad no Windows tem `CHRIST~1.NAS` (nome curto), e a regra nova não valia para o caso que a motivou. Os testes do executor passavam, porque `mktemp -d` no Git Bash devolve `/tmp/...`.
 - Evitar: recusar `~` em qualquer posição; testar regra de caminho só com pasta do `mktemp`.
 - Fazer: o shell só expande `~` no início da palavra; e sondar a regra com um caminho real do Windows (nome curto, espaço, letra de unidade) antes de aceitar.
+
+### Id de sessão repetido nos casos do `cobrar-docs.sh`, no `testar.sh` (2026-11-30)
+- Erro: acrescentei três casos com `cmd_de x5`, `x6` e `x7` sem ver que os casos seguintes já usavam esses ids; o lembrete recusa uma vez por sessão, então o caso vizinho passou a divergir e o `testar.sh` (4 minutos) teve de rodar de novo.
+- Evitar: escolher id de sessão olhando só as linhas de cima do ponto de inserção.
+- Fazer: antes de inserir caso do `cobrar-docs.sh` ou do `cobrar-pergunta.sh`, `grep -n 'cmd_de <id>' scripts/testar.sh` e usar um id que não existe no arquivo.

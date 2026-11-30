@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.17.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.18.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo na família **5.5, com 1M de contexto** (nativo nela), fixado no `.claude/settings.json`:
@@ -16,7 +16,9 @@ muda sozinho quando sair versão nova. Subagent sem `model` roda em sonnet
 (`CLAUDE_CODE_SUBAGENT_MODEL`), não no Opus da sessão; agente com `model:` no frontmatter usa o
 dele; o `fork` roda no da sessão. Coleta pede `haiku` explícito. O hook corrige `Plan` para opus,
 `Explore`, coletor e leitor para haiku, revisor e executor para sonnet, e recusa `model` fora de
-`haiku|sonnet|opus`.
+`haiku|sonnet|opus`. Esses são os modelos padrão dos papéis; o projeto troca por
+`env.PADRAO_MODELO_PLANO`, `_EXECUCAO`, `_REVISAO` e `_COLETA` (haiku, sonnet ou opus) no
+`.claude/settings.json`: o hook corrige a chamada para o configurado e a abertura avisa.
 
 ## Quando a tarefa pede mais
 

@@ -38,6 +38,92 @@ flowchart LR
 | `hooks/register.ts` | o mod, declarado em `modules` no `hooks.json`: a linha dos subagents (hook `ui.render` em `AgentRow`) e a política de modelos no `agent.spawn` — ver [Trava de modelo no mod](#trava-de-modelo-no-mod--agentspawn); testes em `hooks/register.test.tsx` |
 | `.claude/CLAUDE.md` | contexto deste repositório para quem o mantém; fica em `.claude/` porque a raiz é a raiz do plugin, e `CLAUDE.md` ali o validador acusa |
 
+## Configuração por projeto (`PADRAO_*`)
+
+`PADRAO_DESLIGAR` desliga peças do plugin num projeto (e, desde a 2.18.0, quatro variáveis
+`PADRAO_MODELO_*` trocam o modelo de cada papel: [mais abaixo](#modelo-de-cada-papel-2180)). Mora no `env` do
+`.claude/settings.json` (do time, versionado) ou do `.claude/settings.local.json` (pessoal; o
+local vence o do projeto):
+
+```json
+{ "env": { "PADRAO_DESLIGAR": "docs, pendencias" } }
+```
+
+**Como ela chega.** Medido no Claude Code 2.1.332: um hook de plugin recebe no ambiente as
+variáveis do `env` do `.claude/settings.json` do projeto e do `.claude/settings.local.json`, e o
+local vence. Por isso nenhum hook lê arquivo de settings para isso: cada um olha o próprio
+ambiente. O mod lê com `$.env.get("PADRAO_DESLIGAR")` (o nome tem de ser literal), a cada
+evento; erro ao ler vale como nada desligado, e a política de modelos segue (falha fechado). A
+lista é separada por vírgula e/ou espaço; vazia ou ausente, nada muda, byte a byte.
+
+| Valor | Efeito |
+|---|---|
+| `abertura` | `conferir-padrao.sh` sai calado, logo depois de ler a entrada |
+| `global` | `conferir-padrao.sh` pula o que mora em `~/.claude` e `~/.claude.json` (`settings.json` global, sobras, `statusline.py`, memória do projeto, MCP de escopo user e local); o projeto e a versão nova seguem conferidos |
+| `modelo` | `travar-modelo-subagent.sh` sai sem decidir; no mod, o `agent.spawn` não aplica a política de modelos, mas segue recusando o agente que só lê como teammate (essa recusa é da trava de leitura) |
+| `docs` | `cobrar-docs.sh` sai calado: não cobra nem anota |
+| `pendencias` | `cobrar-pergunta.sh` sai calado |
+| `compactacao` | `instruir-compactacao.sh` sai sem imprimir |
+| `linha` | no mod, o `ui.render` de `AgentRow` devolve `next(e)`: a linha é a do Claude Code |
+
+**A trava de leitura não tem chave.** `trava-leitura.sh` e `so-le.sh` não leem a variável, e
+`leitura` ou `trava` na lista são valores sem efeito. Sem a trava o agente que só lê deixa de ser
+o que o nome diz; quem quer um agente que grava usa o `executor`.
+
+**O aviso na abertura.** Quando há peça desligada e `abertura` não é uma delas, o hook de
+abertura acrescenta uma linha, `desligado neste projeto (PADRAO_DESLIGAR): docs, pendencias`
+(as peças na ordem da tabela acima), e, para valor que não é peça, outra: `PADRAO_DESLIGAR tem
+valor sem efeito: xyz, leitura (a trava de leitura nao se desliga)` — a frase entre parênteses
+só quando `leitura` ou `trava` está na lista. São notas, não achados: saem num bloco à parte,
+"Configuracao do padrao neste projeto (informativo, nao pede o /padrao:aplicar):", depois dos
+achados ou sozinhas, para o Claude não pedir o `/padrao:aplicar` em toda sessão de um projeto
+que desligou uma peça de propósito. Sem `jq` o hook segue calado. O texto vai sem acento, como
+o resto das linhas do script.
+
+### Modelo de cada papel (2.18.0)
+
+Quatro variáveis, no mesmo `env`, trocam o modelo dos papéis que o hook de modelo e o mod fixam:
+
+| Variável | Papel | Tipos de subagent | Padrão |
+|---|---|---|---|
+| `PADRAO_MODELO_PLANO` | planejar | `Plan` | `opus` |
+| `PADRAO_MODELO_EXECUCAO` | executar lote | `padrao:executor` | `sonnet` |
+| `PADRAO_MODELO_REVISAO` | revisar diff | `padrao:revisor` | `sonnet` |
+| `PADRAO_MODELO_COLETA` | coletar | `Explore`, `padrao:coletor`, `padrao:leitor` | `haiku` |
+
+- **Validação.** Só `haiku`, `sonnet` e `opus`, exatos e minúsculos. Vazio, ausente ou qualquer
+  outro valor (`fable`, `mythos`, `inherit`, ID completo, `Opus`) vale o padrão do papel. Nada
+  disso muda a recusa de `model` fora de `haiku|sonnet|opus` nos tipos livres, o `fork`, o
+  teammate que só lê; e com `PADRAO_DESLIGAR=modelo` as variáveis não são lidas. O Fable e o Mythos
+  seguem sendo degrau só da sessão.
+- **Onde cada um lê.** O hook em sh pega as quatro do ambiente: no `jq` por `env.NOME`, no
+  caminho sem `jq` por `${NOME:-}` num `case`; é o mesmo e único `jq` de antes. O mod lê com
+  quatro `$.env.get("PADRAO_MODELO_…")` de nome literal (`lerPapeis`) e monta o mapa tipo →
+  modelo pela função pura `papeis({ plano, execucao, revisao, coleta })`; erro ao ler vale o mapa
+  padrão (falha fechado, o `.catch` fica como está). `decidir(e, papeis?)` recebe o mapa; sem ele
+  vale o padrão, e os testes anteriores seguem iguais.
+- **O ponto do frontmatter.** Os agentes do plugin trazem `model:` no frontmatter
+  (`agents/*.md`), e a chamada de um `padrao:*` sem `model` passava sem correção porque o
+  frontmatter já tinha o modelo do papel. Mas o `model` da chamada vence o frontmatter: com o
+  papel num modelo **diferente do padrão**, a chamada sem `model` é corrigida também (no hook,
+  `updatedInput` com o modelo configurado; no mod, `{ model }`). Com o papel no padrão, nada
+  muda, byte a byte. Sem `jq` a chamada sem `model` é recusada, com o modelo certo na mensagem,
+  como já era para papel fixo fora do modelo.
+- **A abertura avisa**, em notas (não achados; mesmo bloco informativo de `PADRAO_DESLIGAR`):
+  `modelo por papel neste projeto (PADRAO_MODELO_*): execucao=opus, coleta=sonnet` (só os que
+  diferem do padrão, na ordem plano, execucao, revisao, coleta) e, por variável inválida,
+  `PADRAO_MODELO_COLETA=fable sem efeito (vale haiku, sonnet ou opus): fica haiku`. O valor
+  impresso vem de fora: só a primeira linha e no máximo 40 caracteres, cortado por expansão de
+  parâmetro, sem processo. `PADRAO_DESLIGAR=abertura` cala as notas; sem `jq` o hook segue calado.
+- **Limites.** O subagent de tipo livre sem `model` segue no `CLAUDE_CODE_SUBAGENT_MODEL`
+  (sonnet) do settings; o modelo da sessão não é configurado aqui; e no `medir` "haiku em zero =
+  coleta não delegada" deixa de valer quando a coleta vai para outro modelo.
+
+**Custo: zero processo.** A checagem é uma função de poucas linhas, copiada no topo de cada
+script (`case` e expansão de parâmetro, sem `source`, que seria mais uma leitura), e vem antes de
+qualquer `jq`, `git` ou `awk`. Os scripts que falham fechados (`conferir-padrao.sh` e
+`travar-modelo-subagent.sh`) e os que falham abertos continuam como eram.
+
 ## Hook de abertura — `conferir-padrao.sh`
 
 Roda a cada `startup` e `resume`, e a primeira resposta espera por ele (menos de 1 s; a medição
@@ -60,6 +146,8 @@ que achar vai ao usuário (`systemMessage`) e ao Claude (`additionalContext`), a
 | versão instalada × `~/.claude/plugins/marketplaces/claude-padrao` | por **diferença**, não por ordem: a numeração recomeçou em 1.0.0 |
 | onde mora o bloco | o `CLAUDE.md` da raiz; projeto sem ele e com `.claude/CLAUDE.md` (a raiz de um plugin não pode ter o da raiz) é conferido lá — é o caso deste repositório, que usa o próprio padrão desde a 2.16.0 (o `testar.sh` cobra as cópias iguais aos modelos e o hook calado nele) |
 | carimbo `modelo X` do bloco do `CLAUDE.md` e dos `docs/agente/padrao-*.md` do projeto | o da 1ª linha do arquivo em `modelos/`; só o carimbo, não o texto — quem grava no projeto é o Claude, e espaço ou CRLF dariam aviso falso. A marca vale só no começo da linha (prosa que cita o marcador não conta), e carimbo mais novo que o do plugin manda atualizar o plugin, não rodar o `aplicar` |
+| `PADRAO_MODELO_PLANO`, `_EXECUCAO`, `_REVISAO`, `_COLETA` (ver [Modelo de cada papel](#modelo-de-cada-papel-2180)) | só notas, nunca achado: uma linha com os papéis fora do padrão e uma por valor que não é haiku, sonnet ou opus; `PADRAO_DESLIGAR=abertura` as cala |
+| `PADRAO_DESLIGAR` (ver [Configuração por projeto](#configuração-por-projeto-padrao_)) | `abertura`: o hook sai calado; `global`: as linhas `~/.claude/settings.json`, `~/.claude/`, `~/.claude.json` e memória não são conferidas; peça desligada e valor sem efeito ganham uma linha cada |
 
 **O teto de compactação, conferido em sessão real** (v2.1.326, Windows, `claude -p "/context"`
 com HOME falso, numa pasta só com o `modelos/settings.json`; o `/context` não chama o modelo):
@@ -129,8 +217,11 @@ pseudo-terminal (ver [Testes](#testes)), ainda com a reserva:
 - **`subagentStatusLine` no global é sobra:** o padrão a punha em `~/.claude/settings.json` até
   a 2.2.1. O hook de abertura acusa a chave e a cópia antiga do script, e o `aplicar` tira as
   duas.
+- **Desligada** com `PADRAO_DESLIGAR=linha`: o `ui.render` devolve `next(e)` e a linha é a do
+  Claude Code (ver [Configuração por projeto](#configuração-por-projeto-padrao_)).
 - **Testes:** `hooks/register.test.tsx` (`claude plugin test .`; o `testar.sh` os roda onde há o
-  `claude`).
+  `claude`). A variável de ambiente nos testes vem do `mock.env(on, { PADRAO_DESLIGAR: "…" })`
+  de `claude-code/testing`, que responde o `$.env.get`.
 - **Sem a reserva, conferido na 2.1.330** (2026-11-23, `claude -p --plugin-dir`, HOME falso): o
   log da sessão traz `hooks module padrao@inline loaded … events: ui.render`. Plugin carregado
   de pasta não passa pela chave de liberação; o instalado em conta sem ela não foi medido.
@@ -146,7 +237,7 @@ flowchart TD
   T -->|"fork"| P0["passa: roda no<br/>modelo da sessão"]
   T -->|"papel fixo"| F{"model da chamada<br/>é o do papel?"}
   T -->|"outro"| M{"model"}
-  F -->|"sim, ou agente do<br/>plugin sem model"| P1["passa"]
+  F -->|"sim, ou agente do plugin sem<br/>model e papel no padrão"| P1["passa"]
   F -->|"não"| COR["corrige: allow +<br/>updatedInput"]
   M -->|"vazio"| ENV["passa: CLAUDE_CODE_<br/>SUBAGENT_MODEL = sonnet"]
   M -->|"haiku, sonnet, opus"| P2["passa"]
@@ -158,6 +249,14 @@ flowchart TD
 | `Plan` | opus |
 | `Explore`, `padrao:coletor`, `padrao:leitor` | haiku |
 | `padrao:executor`, `padrao:revisor` | sonnet |
+| qualquer chamada, com `PADRAO_DESLIGAR=modelo` | o hook sai sem decidir: nem corrige nem recusa |
+
+Os modelos da tabela são o padrão de cada papel; `env.PADRAO_MODELO_PLANO`, `_EXECUCAO`,
+`_REVISAO` e `_COLETA` (haiku, sonnet ou opus; outro valor vale o padrão) os trocam por projeto
+([detalhes](#modelo-de-cada-papel-2180)). A condição de "passa" é: `model` da chamada igual ao do
+papel, ou sem `model`, tipo `padrao:*` e papel igual ao padrão; com o papel trocado, o `padrao:*`
+sem `model` é corrigido, porque o `model` da chamada vence o frontmatter. As mensagens (`travado
+em model=…`, `roda em model=… (papel fixo)`) dizem o modelo configurado.
 
 - **Precedência do modelo** no Claude Code: `model` da chamada > `model:` do frontmatter >
   `CLAUDE_CODE_SUBAGENT_MODEL` > modelo da sessão. Por isso os agentes do plugin sem `model` passam
@@ -205,10 +304,11 @@ retomada. A documentação do Claude Code põe o modelo que um mod dá nesse hoo
 | `fork` | passa: roda no modelo da sessão e ignora `model` |
 | teammate (`isTeammate`) de `Explore`, coletor, leitor ou revisor | recusa, mandando chamar o `Agent` sem `name` |
 | retomada (`resume`) | passa: o hook só poderia recusar, e o agente segue no modelo em que subiu |
-| papel fixo | sobe no modelo do papel (agente do plugin sem `model` passa: o frontmatter já traz) |
+| papel fixo | sobe no modelo do papel, o padrão ou o de `PADRAO_MODELO_*` lido por `lerPapeis` (agente do plugin sem `model` passa só com o papel no padrão: o frontmatter já traz; com o papel trocado sobe corrigido com `{ model }`) |
 | sem `model`, ou `haiku`, `sonnet`, `opus` | passa |
 | ID completo de Haiku, Sonnet ou Opus | vira o alias da família |
 | `fable`, `mythos`, `inherit`, outro ID | recusa, com o texto da política |
+| qualquer entrada, com `PADRAO_DESLIGAR=modelo` | passa como veio (`next(e)`, sem aplicar a política); a linha dos subagents segue, só `linha` a desliga |
 
 - **Duas diferenças para o hook em sh.** O ID completo da família vira o alias em vez de ser
   recusado: num workflow a recusa é o erro que o `agent()` do script lança, e derrubaria a
@@ -433,6 +533,8 @@ flowchart TD
 - **Lembrete, não trava.** A segunda tentativa passa sempre. O hook não sabe se o diff tem algo
   documentado, e commit preso é pior que doc velha. Por isso também **falha aberto**: sem `jq`,
   sem `session_id` ou sem onde anotar, ele se cala.
+- **Desligado** com `PADRAO_DESLIGAR=docs`: o script sai calado, depois de ler a entrada — o
+  commit passa sem lembrete, e nem o commit nem a skill criam ou gastam a anotação.
 - **Um commit, uma passada.** O commit que passa apaga a anotação; o seguinte pede a skill de
   novo. Commit que falha depois de passar pelo hook custa um lembrete a mais (menos de 1% dos
   commits do histórico).
@@ -487,6 +589,7 @@ Claude encerrou com "não fiz commit" ou "quer que eu…?" em frase solta, sem a
 `AskUserQuestion` — a descrição da própria ferramenta diz para usá-la só quando há bloqueio. É o
 mesmo caso do lembrete da documentação: o que tem hora certa vai em hook.
 
+- **Desligado** com `PADRAO_DESLIGAR=pendencias`: o script sai calado, depois de ler a entrada.
 - **Evento `Stop`**, sem matcher: roda quando a sessão principal fecha o turno (subagent tem o
   `SubagentStop`; interrupção do usuário não dispara). A entrada traz `last_assistant_message` e
   `stop_hook_active`; a recusa é `{"decision": "block", "reason": …}`, e o Claude continua com o
@@ -534,6 +637,7 @@ imprime uma de duas listas.
 | sessão principal | plano aprovado e o que falta, decisões (e as que o usuário pode querer desfazer), arquivos alterados, saída real da última verificação, autorizações dadas e o escopo de cada uma |
 | subagent (a entrada traz `agent_type`) | a tarefa recebida e o formato pedido, cada fato já coletado com `arquivo:linha` e o trecho exato, o que foi alterado e a saída das verificações, o que falta ler ou fazer |
 | `/compact <foco>` (`custom_instructions` não é `null` nem vazio) | nada: o foco do usuário vale sozinho |
+| qualquer entrada, com `PADRAO_DESLIGAR=compactacao` | nada: o script sai sem imprimir |
 
 Medido em sessão real (v2.1.331, Windows, `claude -p --plugin-dir` com o HOME real, numa pasta
 do scratchpad só com o `modelos/settings.json`, Opus 5.5; 2026-11-24):

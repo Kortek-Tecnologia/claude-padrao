@@ -1,6 +1,6 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
-import { decidir } from './register'
+import { decidir, desligadas, papeis } from './register'
 
 const AGORA = 1_700_000_100_000
 
@@ -165,4 +165,116 @@ test('sem modelo resolvido ainda e sem janela: reticências e só os tokens', as
   const texto = semCor(await corpo($, { model: undefined, contextWindowSize: undefined, effort: undefined }))
 
   expect(texto).toBe('[padrao:coletor · … · 42k tok · 1m15s · lendo app.py]')
+})
+
+test('desligadas: lista por vírgula e/ou espaço; vazio ou ausente não desliga nada', () => {
+  expect(desligadas('docs, modelo')).toEqual(['docs', 'modelo'])
+  expect(desligadas('docs,modelo')).toEqual(['docs', 'modelo'])
+  expect(desligadas(' docs  linha ,, ')).toEqual(['docs', 'linha'])
+  expect(desligadas('')).toEqual([])
+  // só vírgula e espaço separam, como no `desligada` dos hooks em sh
+  expect(desligadas('docs\tmodelo')).toEqual(['docs\tmodelo'])
+  expect(desligadas(undefined)).toEqual([])
+})
+
+test('PADRAO_DESLIGAR=modelo: o pedido recusado sobe como veio e o papel fixo não é corrigido', async ($, on) => {
+  const vistos: any[] = []
+  mock.env(on, { PADRAO_DESLIGAR: 'docs, modelo' })
+  motorSpawn(on, vistos)
+
+  expect((await sobe($, { subagentType: 'general-purpose', model: 'fable' })).model).toBe('fable')
+  expect((await sobe($, { subagentType: 'Explore', model: 'opus' })).model).toBe('opus')
+  expect(vistos.length).toBe(2)
+})
+
+test('PADRAO_DESLIGAR sem modelo (ou ausente): a política segue valendo', async ($, on) => {
+  const vistos: any[] = []
+  mock.env(on, { PADRAO_DESLIGAR: 'docs,pendencias' })
+  motorSpawn(on, vistos)
+
+  expect((await sobe($, { subagentType: 'Explore', model: 'opus' })).model).toBe('haiku')
+  expect((await sobe($, { subagentType: 'general-purpose', model: 'fable' })).deny).toContain('fora da política')
+})
+
+test('PADRAO_DESLIGAR=linha: a linha é a do Claude Code, não a do plugin', async ($, on) => {
+  mock.env(on, { PADRAO_DESLIGAR: 'linha' })
+  motor(on)
+  const texto = semCor(await corpo($, {}))
+
+  expect(texto).not.toContain('Haiku 5.5')
+  expect(texto).not.toContain('ctx 4%')
+})
+
+test('papeis: valor válido troca o papel; vazio, ausente e inválido ficam no padrão', () => {
+  expect(papeis()).toEqual({
+    Plan: 'opus',
+    Explore: 'haiku',
+    'padrao:coletor': 'haiku',
+    'padrao:leitor': 'haiku',
+    'padrao:revisor': 'sonnet',
+    'padrao:executor': 'sonnet',
+  })
+  const m = papeis({ plano: 'sonnet', execucao: 'opus', revisao: 'haiku', coleta: 'sonnet' })
+
+  expect(m.Plan).toBe('sonnet')
+  expect(m['padrao:executor']).toBe('opus')
+  expect(m['padrao:revisor']).toBe('haiku')
+  expect([m.Explore, m['padrao:coletor'], m['padrao:leitor']]).toEqual(['sonnet', 'sonnet', 'sonnet'])
+  // inválidos: vazio, maiúscula, Fable, Mythos, inherit, ID completo
+  for (const coleta of ['', 'Opus', 'fable', 'mythos', 'inherit', 'claude-sonnet-5-5', undefined]) {
+    expect(papeis({ coleta }).Explore).toBe('haiku')
+  }
+})
+
+test('decidir com mapa: o papel configurado vale, inclusive para o agente do plugin sem model', () => {
+  const base = { subagentType: 'general-purpose', fork: false }
+  const coleta = papeis({ coleta: 'sonnet' })
+
+  expect(decidir({ ...base, subagentType: 'padrao:coletor' }, coleta)).toEqual({ model: 'sonnet' })
+  expect(decidir({ ...base, subagentType: 'padrao:coletor', model: 'sonnet' }, coleta)).toBe(null)
+  expect(decidir({ ...base, subagentType: 'Explore', model: 'haiku' }, coleta)).toEqual({ model: 'sonnet' })
+  // papel no padrão: como sempre
+  expect(decidir({ ...base, subagentType: 'padrao:executor' }, coleta)).toBe(null)
+  expect(decidir({ ...base, subagentType: 'padrao:coletor' }, papeis())).toBe(null)
+  expect(decidir({ ...base, subagentType: 'padrao:coletor' }, papeis({ coleta: 'fable' }))).toBe(null)
+  // tipo livre: o mapa não o toca
+  const livre = decidir({ ...base, model: 'fable' }, coleta)
+
+  expect(livre !== null && 'deny' in livre).toBe(true)
+})
+
+test('PADRAO_MODELO_*: o agent.spawn sobe com o modelo configurado do papel', async ($, on) => {
+  const vistos: any[] = []
+  mock.env(on, { PADRAO_MODELO_COLETA: 'sonnet', PADRAO_MODELO_EXECUCAO: 'opus', PADRAO_MODELO_PLANO: 'Opus', PADRAO_MODELO_REVISAO: 'fable' })
+  motorSpawn(on, vistos)
+
+  expect((await sobe($, { subagentType: 'Explore', model: 'haiku' })).model).toBe('sonnet')
+  expect((await sobe($, { subagentType: 'padrao:coletor' })).model).toBe('sonnet')
+  expect((await sobe($, { subagentType: 'padrao:executor' })).model).toBe('opus')
+  // inválidos: valem os padrões dos papéis
+  expect((await sobe($, { subagentType: 'Plan', model: 'sonnet' })).model).toBe('opus')
+  expect((await sobe($, { subagentType: 'padrao:revisor', model: 'opus' })).model).toBe('sonnet')
+  expect((await sobe($, { subagentType: 'padrao:revisor' })).model).toBe('sem-model')
+  // tipo livre: a recusa de sempre
+  expect((await sobe($, { subagentType: 'general-purpose', model: 'fable' })).deny).toContain('fora da política')
+})
+
+test('PADRAO_DESLIGAR=modelo não solta o teammate que só lê: a recusa é da trava de leitura', async ($, on) => {
+  const vistos: any[] = []
+  mock.env(on, { PADRAO_DESLIGAR: 'modelo' })
+  motorSpawn(on, vistos)
+
+  expect(decidir({ subagentType: 'padrao:coletor', fork: false, isTeammate: true }, undefined, true)).toHaveProperty('deny')
+  expect(decidir({ subagentType: 'general-purpose', model: 'fable', fork: false, isTeammate: true }, undefined, true)).toBe(null)
+  expect((await sobe($, { subagentType: 'padrao:coletor', isTeammate: true })).deny).toContain('não roda como teammate')
+  expect((await sobe($, { subagentType: 'Explore', isTeammate: true })).deny).toContain('não roda como teammate')
+})
+
+test('PADRAO_DESLIGAR=modelo vence PADRAO_MODELO_*: nada é corrigido', async ($, on) => {
+  const vistos: any[] = []
+  mock.env(on, { PADRAO_DESLIGAR: 'modelo', PADRAO_MODELO_COLETA: 'sonnet' })
+  motorSpawn(on, vistos)
+
+  expect((await sobe($, { subagentType: 'Explore', model: 'haiku' })).model).toBe('haiku')
+  expect((await sobe($, { subagentType: 'padrao:coletor' })).model).toBe('sem-model')
 })

@@ -34,10 +34,20 @@
 # essa chave recusa a chamada.
 # Roda em todo `git …` do Bash: lê a entrada com o `read` do shell e sai sem abrir
 # processo nenhum quando não é commit nem a skill (no Windows cada um pesa).
+# `PADRAO_DESLIGAR=docs` (env do settings do projeto) cala o hook: nem cobra nem anota.
+# desligada PECA: a peça está em PADRAO_DESLIGAR (vírgula e/ou espaço), sem abrir processo.
+desligada() {
+  lista=${PADRAO_DESLIGAR:-}
+  [ -n "$lista" ] || return 1
+  while :; do case "$lista" in *" "*) lista=${lista%% *},${lista#* } ;; *) break ;; esac; done
+  case ",$lista," in *",$1,"*) return 0 ;; esac
+  return 1
+}
 nl='
 '
 entrada=
 while IFS= read -r linha || [ -n "$linha" ]; do entrada="$entrada$linha$nl"; done
+desligada docs && exit 0
 case "$entrada" in *commit* | *atualizar-docs*) ;; *) exit 0 ;; esac
 command -v jq >/dev/null 2>&1 || exit 0
 

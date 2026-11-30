@@ -5,7 +5,8 @@
 Plugin de [Claude Code](https://code.claude.com) que deixa todo projeto no mesmo padrão e o
 mantém assim com hooks, não com disciplina: configuração **no projeto** e global limpo, agentes
 que só leem **travados em leitura**, documentação **curta e verdadeira**, e modelos da
-**família 5.5** com papéis fixos — Opus decide, Sonnet executa lote com ficha, Haiku coleta.
+**família 5.5** com papéis fixos — Opus decide, Sonnet executa lote com ficha, Haiku coleta
+(padrão; ver [Configurar](#configurar)).
 Funciona no Windows (Git Bash) e no Linux.
 
 - [O que ele resolve](#o-que-ele-resolve) · [Comece em cinco minutos](#comece-em-cinco-minutos)
@@ -14,7 +15,7 @@ Funciona no Windows (Git Bash) e no Linux.
 - [Os comandos](#os-comandos)
 - [O que roda sozinho](#o-que-roda-sozinho)
 - [Modelos e delegação](#modelos-e-delegação)
-- [Onde mora cada configuração](#onde-mora-cada-configuração)
+- [Onde mora cada configuração](#onde-mora-cada-configuração) · [Configurar](#configurar)
 - [Instalar](#instalar) · [Atualizar](#atualizar) · [Desfazer](#desfazer)
 - [Segurança e limites](#segurança-e-limites) · [Desenvolver](#desenvolver) · [Licença](#licença)
 
@@ -26,7 +27,7 @@ Funciona no Windows (Git Bash) e no Linux.
 | Documentação que mente (porta errada, comando velho) e `CLAUDE.md` inchado, pago em toda sessão | `/padrao:arrumar` levanta e corrige com um OK; antes de cada commit, a doc que o diff deixou falsa é corrigida. O que o código responde não se documenta: texto que o repete desatualiza e o contradiz |
 | Arquivo fora do lugar, cópia `_final`, resíduo versionado e versão solta (`latest`, branch, sem lockfile) que muda o build sem ninguém mexer | `/padrao:arrumar` confere a estrutura pela convenção do próprio projeto e fixa as versões na que está em uso |
 | Subagent de coleta ou de revisão, que devia só ler, gravando arquivo ou rodando comando que altera o projeto | Trava de leitura: nesses agentes, cada comando do Bash passa por uma lista de comandos de leitura e toda ferramenta que grava fica fechada |
-| Subagent herdando o modelo da sessão, ou subindo num modelo fora do combinado, sem ninguém ver | Papel fixo por modelo, travado por hook; `/padrao:medir` mostra, pelos transcripts, se a delegação aconteceu |
+| Subagent herdando o modelo da sessão, ou subindo num modelo fora do combinado, sem ninguém ver | Papel fixo por modelo (padrão; ver [Configurar](#configurar)), travado por hook; `/padrao:medir` mostra, pelos transcripts, se a delegação aconteceu |
 
 ## Comece em cinco minutos
 
@@ -318,7 +319,7 @@ modelos, e cada comando só grava ou tira uma chave. Sem argumento, mostra o est
 | Peça | Quando | O que faz |
 |---|---|---|
 | Hook de abertura | ao abrir ou retomar a sessão | avisa (nunca corrige) se algo voltou para o global, se o projeto saiu do padrão (inclusive por chave no `settings.local.json`, que vence a do projeto), se uma variável de ambiente fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, agent teams ligado), se o bloco do `CLAUDE.md` ou os `docs/agente/padrao-*.md` são de outro modelo, ou se há versão nova do plugin |
-| Hook de modelo | toda chamada de subagent | corrige o modelo dos papéis fixos e recusa modelo fora da política |
+| Hook de modelo | toda chamada de subagent | corrige o modelo dos papéis fixos (o padrão de cada papel; ver [Configurar](#configurar)) e recusa modelo fora da política |
 | Trava de modelo no mod | todo agente que vai subir, onde os mods rodam (2.1.326+) | a mesma política no `agent()` de um workflow e no teammate, que o hook de modelo não vê; recusa `Explore`, coletor, leitor e revisor como teammate (a trava de leitura não os reconheceria) |
 | Trava de leitura | Bash, MCP e ferramentas que gravam, nos agentes que só leem | deixa `Explore`, coletor, leitor e revisor só lerem: grava, redireciona ou executa → recusa, dizendo o motivo |
 | `atualizar-docs` | antes de cada commit | corrige só a documentação que o diff deixou falsa (porta, comando, variável, caminho); roda num subagent em Sonnet, fora do contexto da sessão |
@@ -326,6 +327,8 @@ modelos, e cada comando só grava ou tira uma chave. Sem argumento, mostra o est
 | Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar: na sessão, plano, decisões, arquivos alterados, última verificação e autorizações; no subagent, a tarefa e os fatos já coletados. `/compact <foco>` vale sozinho |
 | Lembrete das pendências | todo fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto ("quer que eu…?", "não fiz commit", "sugiro…"), recusa uma vez e manda só perguntar, com opções, a recomendada primeiro (nada além disso por conta própria) |
 | Status lines | sempre; a dos subagents, onde o plugin está ligado | modelo, effort, contexto, limites e cache na linha; uma linha por subagent, que vem de um mod do próprio plugin (2.1.326+), com o custo e o aviso de Haiku acima de 100K |
+
+Parte das peças desta tabela (a trava de leitura não) pode ser desligada por projeto: ver [Configurar](#configurar).
 
 ```
 Opus 5.5 · loja · main · medium
@@ -386,7 +389,8 @@ flowchart LR
   primeiro turno; nos seguintes o Claude Code já marca o turno como continuação e o lembrete se
   cala. No teste, o Claude recebeu o lembrete e o recado do goal juntos e seguiu o goal sem
   parar para perguntar.
-- Agentes do plugin: `padrao:coletor` e `padrao:leitor` (haiku, só leem; o leitor roda sem o
+- Agentes do plugin (modelos padrão; o projeto os troca, ver [Configurar](#configurar)):
+  `padrao:coletor` e `padrao:leitor` (haiku, só leem; o leitor roda sem o
   `CLAUDE.md`, para análise que não pode se contaminar pela documentação), `padrao:executor` e
   `padrao:revisor` (sonnet). Coletor e leitor compactam aos 100K (`autoCompactWindow` no
   frontmatter): acima disso o Haiku paga a requisição inteira cinco vezes mais caro. Cada um tem
@@ -422,6 +426,67 @@ subagents vem de um mod do plugin, sem cópia no global). Por isso o `aplicar` a
 grava no `.claude/settings.json` do projeto, que vence o global a cada abertura — mesmo depois
 de um `/model`. O padrão não liga bypass de permissões nem desliga os checkpoints (`/rewind`);
 auto memory fica desligado e o contexto do projeto vive no `CLAUDE.md`.
+
+## Configurar
+
+Algumas peças do plugin podem ser desligadas por projeto, com a variável `PADRAO_DESLIGAR` no
+`env` do `.claude/settings.json` (vale para o time) ou do `.claude/settings.local.json` (só
+para você; o local vence). Ela lista as peças separadas por vírgula e/ou espaço:
+
+```json
+{
+  "env": { "PADRAO_DESLIGAR": "pendencias" }
+}
+```
+
+| Peça | O que desliga |
+|---|---|
+| `abertura` | o aviso que o hook de abertura dá ao abrir a sessão, inteiro |
+| `global` | só as conferências do que mora no `~/.claude` (e no `~/.claude.json`); as do projeto e o aviso de versão nova seguem |
+| `modelo` | a política de modelos: o hook e o mod deixam o subagent subir no modelo pedido (o agente que só lê segue recusado como teammate) |
+| `docs` | o lembrete de rodar a `atualizar-docs` antes do `git commit` |
+| `pendencias` | o lembrete de transformar oferta ou pendência em pergunta com opções, no fim do turno |
+| `compactacao` | a instrução do que preservar ao compactar |
+| `linha` | a linha dos subagents do plugin: fica a do Claude Code |
+
+A trava de leitura não tem chave: `leitura` ou `trava` na lista não fazem nada. Sem ela o agente
+que só lê deixaria de ser o que o nome diz; para um agente que grava, use o `executor`.
+Variável vazia ou ausente deixa tudo como está. Quando alguma peça está desligada, o hook de
+abertura diz quais (`desligado neste projeto (PADRAO_DESLIGAR): pendencias`), e avisa se a lista
+traz valor que não é peça. Detalhes em
+[docs/como-funciona.md](docs/como-funciona.md#configuração-por-projeto-padrao_).
+
+### Modelo de cada papel
+
+O modelo de cada papel é o padrão da tabela de [Modelos e delegação](#modelos-e-delegação), e o
+projeto troca o que quiser com estas variáveis, no mesmo `env`:
+
+| Variável | Papel | Quem roda nele | Padrão |
+|---|---|---|---|
+| `PADRAO_MODELO_PLANO` | planejar | `Plan` | `opus` |
+| `PADRAO_MODELO_EXECUCAO` | executar lote com ficha | `padrao:executor` | `sonnet` |
+| `PADRAO_MODELO_REVISAO` | revisar diff | `padrao:revisor` | `sonnet` |
+| `PADRAO_MODELO_COLETA` | coletar | `Explore`, `padrao:coletor`, `padrao:leitor` | `haiku` |
+
+```json
+{
+  "env": { "PADRAO_MODELO_COLETA": "sonnet", "PADRAO_MODELO_EXECUCAO": "opus" }
+}
+```
+
+- Valem só `haiku`, `sonnet` e `opus`, escritos assim. Vazio, ausente ou qualquer outro valor
+  (`fable`, `mythos`, `inherit`, ID completo, maiúscula) cai no padrão do papel, e o hook de
+  abertura avisa (`PADRAO_MODELO_COLETA=fable sem efeito (vale haiku, sonnet ou opus): fica
+  haiku`). Com papel trocado, a abertura também diz qual (`modelo por papel neste projeto
+  (PADRAO_MODELO_*): execucao=opus, coleta=sonnet`).
+- O hook corrige a chamada para o modelo configurado, inclusive a do `padrao:*` sem `model`, que
+  antes passava porque o agente já traz o seu. Com o papel no padrão, nada muda.
+- Fable e Mythos continuam sendo degrau só da sessão: em subagent seguem recusados.
+- `PADRAO_DESLIGAR=modelo` vence: com ele a política inteira fica de fora, as variáveis também.
+- Limites: o subagent de tipo livre (`general-purpose` e outros) sem `model` continua no
+  `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet) do settings, e o modelo da sessão não se configura por
+  aqui. No `/padrao:medir`, "haiku em zero = coleta não delegada" deixa de valer se a coleta for
+  para outro modelo.
 
 ## Instalar
 
@@ -537,6 +602,11 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
 - **Windows, caminho com mais de 260 caracteres:** o Python não enxerga (projeto em pasta muito
   funda). O `aplicar` confere pelo Bash o que o hook acusa; o `/padrao:medir` lê os transcripts
   mesmo assim (da 2.13.1 em diante).
+- **Repositório de terceiros:** as variáveis `PADRAO_*` vêm do `env` do `.claude/settings.json` do
+  projeto, o mesmo arquivo que já decide se o plugin está ligado. Quem escreve esse arquivo pode
+  desligar peças, inclusive o aviso de abertura (`PADRAO_DESLIGAR=abertura`). Ao clonar um
+  projeto que não é seu, leia o `env` do settings antes de abrir a sessão. A trava de leitura não
+  se desliga por aí.
 - **Achou um furo?** Relate em privado, como diz o [SECURITY.md](.github/SECURITY.md); não abra
   issue pública com o comando que passa pela trava.
 

@@ -20,10 +20,20 @@
 # o hook se cala e o turno fecha. No hooks.json leva `onFailure: "continue"`.
 # Roda em todo fim de turno: lê a entrada com o `read` do shell e só abre o jq quando
 # alguma das palavras aparece (no Windows cada processo pesa).
+# `PADRAO_DESLIGAR=pendencias` (env do settings do projeto) cala o hook.
+# desligada PECA: a peça está em PADRAO_DESLIGAR (vírgula e/ou espaço), sem abrir processo.
+desligada() {
+  lista=${PADRAO_DESLIGAR:-}
+  [ -n "$lista" ] || return 1
+  while :; do case "$lista" in *" "*) lista=${lista%% *},${lista#* } ;; *) break ;; esac; done
+  case ",$lista," in *",$1,"*) return 0 ;; esac
+  return 1
+}
 nl='
 '
 entrada=
 while IFS= read -r linha || [ -n "$linha" ]; do entrada="$entrada$linha$nl"; done
+desligada pendencias && exit 0
 case "$entrada" in *'"stop_hook_active":true'* | *'"stop_hook_active": true'*) exit 0 ;; esac
 # Pré-filtro só com trechos ASCII (o texto pode vir com acento cru ou em \uXXXX). Tem de
 # cobrir tudo o que a regex abaixo casa — ela ignora maiúsculas, e o `case` não: frase que só

@@ -14,10 +14,20 @@
 # - Nunca bloqueia nem falha: sem entrada legível, imprime a lista da sessão do mesmo jeito.
 #   No hooks.json leva `onFailure: "continue"`.
 # Sem jq e sem abrir processo: a entrada é lida com o `read` do shell.
+# `PADRAO_DESLIGAR=compactacao` (env do settings do projeto) cala o hook.
+# desligada PECA: a peça está em PADRAO_DESLIGAR (vírgula e/ou espaço), sem abrir processo.
+desligada() {
+  lista=${PADRAO_DESLIGAR:-}
+  [ -n "$lista" ] || return 1
+  while :; do case "$lista" in *" "*) lista=${lista%% *},${lista#* } ;; *) break ;; esac; done
+  case ",$lista," in *",$1,"*) return 0 ;; esac
+  return 1
+}
 nl='
 '
 entrada=
 while IFS= read -r linha || [ -n "$linha" ]; do entrada="$entrada$linha$nl"; done
+desligada compactacao && exit 0
 case "$entrada" in
   *'"custom_instructions":null'* | *'"custom_instructions": null'* | *'"custom_instructions":""'* | *'"custom_instructions": ""'*) ;;
   *'"custom_instructions"'*) exit 0 ;;

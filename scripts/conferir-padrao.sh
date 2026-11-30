@@ -60,9 +60,26 @@
 # processo custa de 100 a 800 ms. Por isso os arquivos são lidos com o `read`
 # do shell, as pastas conferidas por glob e o carimbo tirado sem sed: sobram
 # dois jq, um cmp e, quando há o que avisar, o jq que monta a saída.
+#
+# `PADRAO_DESLIGAR` (env do settings do projeto) desliga peças: `abertura` cala este hook
+# inteiro, `global` pula as conferências do que mora no ~/.claude e ~/.claude.json (itens 2
+# e a memória do projeto); as do projeto e a de versão nova seguem. Quando há peça desligada
+# (e `abertura` não é uma delas), uma linha avisa quais, e outra acusa valor que não é peça.
+# `PADRAO_MODELO_PLANO|EXECUCAO|REVISAO|COLETA` (modelo de cada papel) ganham uma nota quando
+# trocam o padrão do papel e uma por valor inválido; também são notas, e `abertura` as cala.
+# desligada PECA: a peça está em PADRAO_DESLIGAR (vírgula e/ou espaço), sem abrir processo.
+desligada() {
+  lista=${PADRAO_DESLIGAR:-}
+  [ -n "$lista" ] || return 1
+  while :; do case "$lista" in *" "*) lista=${lista%% *},${lista#* } ;; *) break ;; esac; done
+  case ",$lista," in *",$1,"*) return 0 ;; esac
+  return 1
+}
 # (a variável não pode ser `_`: no shell ela vale o último argumento do comando
 # anterior, nunca fica vazia, e o laço não terminaria)
 while IFS= read -r linha || [ -n "$linha" ]; do :; done
+desligada abertura && exit 0
+if desligada global; then sem_global=1; else sem_global=; fi
 command -v jq >/dev/null 2>&1 || exit 0
 raiz=${CLAUDE_PROJECT_DIR:-$PWD}
 case "$0" in */*) plugin="${0%/*}/.." ;; *) plugin=.. ;; esac
@@ -78,7 +95,8 @@ ler() {
 ler "$raiz/.claude/settings.json"; t_proj=$LIDO
 ler "$raiz/.claude/settings.local.json"; t_local=$LIDO
 ler "$plugin/skills/aplicar/modelos/settings.json"; t_mod=$LIDO
-ler "$g/settings.json"; t_glob=$LIDO
+t_glob=
+[ -n "$sem_global" ] || { ler "$g/settings.json"; t_glob=$LIDO; }
 ler "$plugin/.claude-plugin/plugin.json"; t_inst=$LIDO
 ler "$g/plugins/marketplaces/claude-padrao/.claude-plugin/plugin.json"; t_pub=$LIDO
 
@@ -193,6 +211,10 @@ esac
 
 anota() { achados="${achados:+$achados
 }- $1"; }
+# nota: informativo (peça desligada por configuração); não pede o /padrao:aplicar.
+notas=
+nota() { notas="${notas:+$notas
+}- $1"; }
 
 # Variaveis no ambiente deste processo (export no shell, ou env de um settings): o jq
 # so ve o que esta nos settings do projeto; o que ele ja citou nao se repete.
@@ -213,10 +235,10 @@ case "${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-}" in
 esac
 
 orig="$plugin/statusline/statusline.py"
-if [ -r "$orig" ] && ! cmp -s "$orig" "$g/statusline.py"; then
+if [ -z "$sem_global" ] && [ -r "$orig" ] && ! cmp -s "$orig" "$g/statusline.py"; then
   anota "~/.claude/statusline.py ausente ou diferente da do plugin"
 fi
-[ -e "$g/subagent-statusline.py" ] &&
+[ -z "$sem_global" ] && [ -e "$g/subagent-statusline.py" ] &&
   anota "~/.claude/subagent-statusline.py sobrou (a linha dos subagents agora vem do plugin)"
 # carimbo ARQUIVO MARCA: o X de `modelo X` na 1ª linha do arquivo que casa com a
 # marca. A marca vem ancorada no começo da linha: prosa do projeto que cite o
@@ -278,6 +300,7 @@ tem_algo() {
   done
   return 1
 }
+if [ -z "$sem_global" ]; then
 for item in CLAUDE.md agents commands output-styles rules workflows; do
   tem_algo "$g/$item" && anota "~/.claude/$item existe"
 done
@@ -292,8 +315,9 @@ done
 
 tem_algo "$g/projects/$chave_projeto/memory" &&
   anota "memoria deste projeto em ~/.claude/projects/$chave_projeto/memory"
+fi
 
-if [ -r "$HOME/.claude.json" ]; then
+if [ -z "$sem_global" ] && [ -r "$HOME/.claude.json" ]; then
   mcp=$(jq -r --arg c "$chave_projeto" '
     ((.mcpServers // {}) | keys | map("user:" + .)) +
     ((.projects // {}) | to_entries
@@ -303,8 +327,78 @@ if [ -r "$HOME/.claude.json" ]; then
   [ -n "$mcp" ] && anota "MCP fora do projeto (~/.claude.json): $mcp"
 fi
 
-[ -n "$achados" ] || exit 0
-texto="Padrao fora do lugar:
+# Peças desligadas por PADRAO_DESLIGAR: o que está desligado e o que não é peça. Sai mesmo
+# sem mais nada a avisar (quem desligou não pode esquecer). `abertura` já saiu lá em cima.
+if [ -n "${PADRAO_DESLIGAR:-}" ]; then
+  validas=
+  for peca in global modelo docs pendencias compactacao linha; do
+    desligada "$peca" && validas="${validas:+$validas, }$peca"
+  done
+  [ -n "$validas" ] && nota "desligado neste projeto (PADRAO_DESLIGAR): $validas"
+  sem_efeito=
+  trava=
+  # `desligada` deixou a lista normalizada (só vírgulas) em $lista. O texto vem de fora (o env
+  # do settings de um repositório clonado) e vai para o modelo: só a 1ª linha, cada valor em
+  # até 20 caracteres e no máximo 6 valores, sem abrir processo.
+  resto=${lista%%"$nl"*}
+  quantos=0
+  while [ -n "$resto" ]; do
+    item=${resto%%,*}
+    case "$resto" in *,*) resto=${resto#*,} ;; *) resto= ;; esac
+    corte=${item#????????????????????}
+    [ "$corte" = "$item" ] || item=${item%"$corte"}
+    case "$item" in
+      "" | abertura | global | modelo | docs | pendencias | compactacao | linha) ;;
+      leitura | trava) trava=1; sem_efeito="${sem_efeito:+$sem_efeito, }$item" ;;
+      *)
+        quantos=$((quantos + 1))
+        if [ "$quantos" -le 6 ]; then sem_efeito="${sem_efeito:+$sem_efeito, }$item"
+        elif [ "$quantos" -eq 7 ]; then sem_efeito="$sem_efeito, ..."; fi ;;
+    esac
+  done
+  if [ -n "$sem_efeito" ]; then
+    [ -n "$trava" ] && sem_efeito="$sem_efeito (a trava de leitura nao se desliga)"
+    nota "PADRAO_DESLIGAR tem valor sem efeito: $sem_efeito"
+  fi
+fi
+
+# Modelo de cada papel (PADRAO_MODELO_*, no env do projeto): o que difere do padrão numa linha
+# só, na ordem plano, execucao, revisao, coleta; valor que não é haiku|sonnet|opus, uma linha
+# cada (o texto vem de fora: só a 1ª linha dele e no máximo 40 caracteres, sem abrir processo).
+diferem=
+invalidas=
+# papel_modelo PAPEL VARIAVEL PADRAO VALOR
+papel_modelo() {
+  case "$4" in
+    "" | "$3") ;;
+    haiku | sonnet | opus) diferem="${diferem:+$diferem, }$1=$4" ;;
+    *)
+      valor=${4%%"$nl"*}
+      corte=${valor#????????????????????????????????????????}
+      # (valor com menos de 40 caracteres: o padrão não casa e $corte volta igual a ele)
+      [ "$corte" = "$valor" ] || valor=${valor%"$corte"}
+      invalidas="${invalidas:+$invalidas$nl}- $2=$valor sem efeito (vale haiku, sonnet ou opus): fica $3" ;;
+  esac
+}
+papel_modelo plano PADRAO_MODELO_PLANO opus "${PADRAO_MODELO_PLANO:-}"
+papel_modelo execucao PADRAO_MODELO_EXECUCAO sonnet "${PADRAO_MODELO_EXECUCAO:-}"
+papel_modelo revisao PADRAO_MODELO_REVISAO sonnet "${PADRAO_MODELO_REVISAO:-}"
+papel_modelo coleta PADRAO_MODELO_COLETA haiku "${PADRAO_MODELO_COLETA:-}"
+[ -z "$diferem" ] || nota "modelo por papel neste projeto (PADRAO_MODELO_*): $diferem"
+[ -z "$invalidas" ] || notas="${notas:+$notas$nl}$invalidas"
+
+[ -n "$achados" ] || [ -n "$notas" ] || exit 0
+# As notas são informativas: saem à parte, sem o pedido do /padrao:aplicar.
+titulo_notas="Configuracao do padrao neste projeto (informativo, nao pede o /padrao:aplicar):"
+if [ -n "$achados" ]; then
+  texto="Padrao fora do lugar:
 ${achados}
 Rode /padrao:aplicar para levar ao projeto e limpar o global (so o usuario chama esse comando)."
+  [ -z "$notas" ] || texto="$texto
+$titulo_notas
+${notas}"
+else
+  texto="$titulo_notas
+${notas}"
+fi
 jq -cn --arg t "$texto" '{systemMessage: $t, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $t}}'

@@ -11,10 +11,10 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 
 | Caminho | Conteúdo |
 |---|---|
-| `hooks/register.ts` | o mod (TypeScript, 2.1.326+), declarado em `modules` no `hooks.json`: a linha dos subagents (hook `ui.render` em `AgentRow`) e a política de modelos no `agent.spawn` — as decisões do `travar-modelo-subagent.sh` também no `agent()` de workflow e no teammate, e o agente que só lê recusado como teammate; falha fechado (`.catch`); testes em `hooks/register.test.tsx` (`claude plugin test .`) |
+| `hooks/register.ts` | o mod (TypeScript, 2.1.326+), declarado em `modules` no `hooks.json`: a linha dos subagents (hook `ui.render` em `AgentRow`) e a política de modelos no `agent.spawn` (o modelo de cada papel é o padrão, lido de `env.PADRAO_MODELO_*` por `lerPapeis`) — as decisões do `travar-modelo-subagent.sh` também no `agent()` de workflow e no teammate, e o agente que só lê recusado como teammate; falha fechado (`.catch`); testes em `hooks/register.test.tsx` (`claude plugin test .`) |
 | `hooks/hooks.json` | SessionStart → `conferir-padrao.sh`; PreToolUse `Agent` → `travar-modelo-subagent.sh`; PreToolUse Bash, PowerShell, `mcp__*` e as ferramentas que executam ou gravam (regex no matcher) → `trava-leitura.sh`; PreToolUse `Skill` e Bash/PowerShell com `git` (`if`) → `cobrar-docs.sh`; Stop → `cobrar-pergunta.sh`; PreCompact → `instruir-compactacao.sh` |
-| `scripts/conferir-padrao.sh` | só avisa (nunca corrige): global sujo (o effort salvo pelo `/effort` passa: o projeto vence; de `env`, só a variável do Code Mode), modelos fora da 5.5, conectores/plugins do app claude.ai ligados, auto memory ligado, checkpoints desligados ou `fallbackModel` no projeto, regra de `permissions.deny` do padrão ausente, variável de ambiente que fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`; nos settings do projeto ou exportada no shell), bloco do `CLAUDE.md` ou `docs/agente/padrao-*.md` de outro modelo (carimbo), versão nova no marketplace |
-| `scripts/travar-modelo-subagent.sh` | corrige `Plan`=opus, `Explore`/`coletor`/`leitor`=haiku e `revisor`/`executor`=sonnet (`updatedInput`); recusa `model` fora de haiku/sonnet/opus (o Fable 5.2 e o Mythos 5.2 são degrau só da sessão); sem `model` vale o `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`; `fork` passa |
+| `scripts/conferir-padrao.sh` | só avisa (nunca corrige): global sujo (o effort salvo pelo `/effort` passa: o projeto vence; de `env`, só a variável do Code Mode), modelos fora da 5.5, conectores/plugins do app claude.ai ligados, auto memory ligado, checkpoints desligados ou `fallbackModel` no projeto, regra de `permissions.deny` do padrão ausente, variável de ambiente que fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`; nos settings do projeto ou exportada no shell), bloco do `CLAUDE.md` ou `docs/agente/padrao-*.md` de outro modelo (carimbo), versão nova no marketplace; à parte, como nota que não pede o `aplicar`, o que o projeto configurou por `env.PADRAO_*` (peça desligada, modelo de papel trocado, valor sem efeito) |
+| `scripts/travar-modelo-subagent.sh` | corrige `Plan`=opus, `Explore`/`coletor`/`leitor`=haiku e `revisor`/`executor`=sonnet (`updatedInput`) — o modelo de cada papel é esse padrão e vem de `env.PADRAO_MODELO_PLANO/EXECUCAO/REVISAO/COLETA` (só haiku, sonnet ou opus; outro valor cai no padrão; o `padrao:*` sem `model` também é corrigido quando o papel foi trocado); recusa `model` fora de haiku/sonnet/opus (o Fable 5.2 e o Mythos 5.2 são degrau só da sessão); sem `model` vale o `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`; `fork` passa |
 | `scripts/trava-leitura.sh`, `so-le.sh`, `so-le.awk`, `segmentos.awk`, `segmentos.sh` | trava de leitura dos agentes que só leem (coletor, revisor, leitor, `Explore`): Bash por segmento contra uma lista de comandos de leitura (sed e awk só com `--sandbox`), qualquer outra ferramenta do matcher fechada. A regra mora em `so-le.awk` (decide sobre as palavras sem aspas, como o shell as entrega) e o corte em `segmentos.awk` (acompanha aspas, `$(...)` e comentário; o que não acompanha — crase, heredoc, `$"…"` — nega o comando inteiro) (um jq e um awk por chamada; POSIX awk, sem `[[:classe:]]` nem `{n}`); `segmentos.sh` é o `segmentar` do `cobrar-docs.sh`, sobre o mesmo awk |
 | `scripts/cobrar-docs.sh` | lembrete da documentação: `git commit` sem a `padrao:atualizar-docs` desde o commit anterior é recusado uma vez (a repetição passa); anotação por sessão em `${CLAUDE_PLUGIN_DATA}`; falha aberta; não cobra os lotes do `arrumar`, o commit de outro repositório (`cd <dir>` ou `git -C <dir>` literal, de outra raiz git) nem a mudança só de documentação (pelo `git status` da pasta da sessão) |
 | `scripts/instruir-compactacao.sh` | instrução do resumo da compactação (evento `PreCompact`, stdout): uma lista para a sessão e outra para o subagent (entrada com `agent_type`); cala no `/compact <foco>`; sem `jq`, sem abrir processo, nunca bloqueia |
@@ -37,6 +37,12 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
   propósito: falha aberto, porque commit preso é pior que doc velha.
 - Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: leia a
   entrada com o `read` do shell e não abra `cat`, `sed` ou `ls` onde um `case` ou um glob resolve.
+- Configuração por projeto vem só por `env.PADRAO_*`. Lidas do ambiente por hook ou mod:
+  `PADRAO_DESLIGAR` e `PADRAO_MODELO_PLANO`, `_EXECUCAO`, `_REVISAO`, `_COLETA`; o hook lê do
+  ambiente, sem abrir processo, antes de qualquer `jq`/`git`/`awk` (o jq usa `env.NOME`); a trava
+  de leitura não tem chave. `PADRAO_VERIFICACAO` é outra coisa: o `medir-modelos.py` e a skill
+  `reorganizar` a leem do `.claude/settings.json` (comandos de verificação do projeto), não é do
+  ambiente de hook. `PADRAO_DIR` e `PADRAO_ESPERADO` são nomes internos do `testar.sh`.
 - Python só biblioteca padrão, 3.9+, sempre via `scripts/py.sh`.
 - TypeScript só no mod (`hooks/register.ts`): sem dependência, sem Node nem DOM — tudo de fora vem pelo `$`. A API é de acesso antecipado: confira com `claude plugin validate .` e `claude plugin test .` a cada versão do Claude Code.
 - `version` no `.claude-plugin/plugin.json`: o aviso de versão nova compara com ela.
@@ -72,14 +78,14 @@ o texto das skills. Depois: `claude plugin validate --strict .`. O CI (`.github/
 roda o `testar.sh` no Ubuntu (lá o sh é dash e o awk pode ser mawk) e no Windows. As skills se testam de ponta
 a ponta num sandbox: roteiro em `docs/como-funciona.md#testes`.
 
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 2.15.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 2.18.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
 pessoal); global limpo. Se o hook do plugin `padrao` avisar que algo saiu do lugar (o `/model`
 grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama esse comando.
 
-**Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku`.
+**Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku`. São os modelos padrão dos papéis; o projeto os troca por `env.PADRAO_MODELO_*` (detalhe em `docs/agente/padrao-modelos.md`).
 
 | Papel | Agente |
 |---|---|
