@@ -152,9 +152,9 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
     | select(length > 0)
     | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env)"
   else empty end),
-  (if $P and ($P.env // {} | has("CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING")) then
+  (if $P and (try ($P.env | has("CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING")) catch false) then
     "checkpoints (/rewind) desligados: tire env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING do .claude/settings.json" else empty end),
-  (if $P and (($P.extraKnownMarketplaces["claude-padrao"].autoUpdate // false) != true) then
+  (if $P and ((try $P.extraKnownMarketplaces["claude-padrao"].autoUpdate catch false) != true) then
     "atualizacao automatica do padrao desligada (extraKnownMarketplaces.claude-padrao.autoUpdate no .claude/settings.json)" else empty end),
   (if $vi != "" and $vp != "" and $vi != $vp then
     "padrao \($vi) instalado, \($vp) disponivel: rode '\''claude plugin update padrao@claude-padrao --scope project'\'' e depois /reload-plugins" else empty end),

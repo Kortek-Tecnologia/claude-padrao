@@ -261,6 +261,52 @@ PASSA	cat "$(git rev-parse --show-toplevel)/x"
 PASSA	cd "$(git rev-parse --show-toplevel)" && ls
 PASSA	wc -l $(git ls-files)
 PASSA	[ -f x ] && cat x # confere
+PASSA	test -d src && ls src
+PASSA	[ -n "$HOME" ] && echo ok
+PASSA	printf '%s\n' "$HOME"
+PASSA	printf -- '-%s\n' a
+PASSA	printf '100%% novo\n'
+PASSA	awk --sandbox '{print $_}' x
+PASSA	uniq -c -
+deny	true -oout; sort $_ x
+deny	echo "-o out"; sort ${_} x
+deny	true -delete; find . $_
+deny	true --output=f; git log -1 "$_"
+deny	cat x | grep "$_"
+deny	sort $BASH_EXECUTION_STRING
+deny	cat x | uniq - saida
+deny	cat x | uniq -- - saida
+deny	printf -v X %s -oout
+deny	printf -vPATH %s /evil
+deny	printf "-v" PATH /evil
+deny	printf $X PATH /evil
+deny	printf "$X" a
+deny	printf $(echo -v PATH) /evil
+deny	printf 'xx%n' IFS
+deny	printf -- 'ok % 5n' IFS
+deny	test -v 'a[$(touch f)]'
+deny	[ -v 'a[$(touch f)]' ]
+deny	[ "-v" 'a[$(touch f)]' ]
+deny	[ ! -v x ]
+deny	test -$u"v" 'a[$(touch f)]'
+deny	test "$(echo -v)" "$(cat x)"
+deny	test $(cat x)
+deny	[ -f 'a[$(touch f)]' ]
+deny	printf '%ln' PATH
+deny	printf "ab%'n" PATH
+deny	printf 'abc%'$(echo n) PATH
+deny	printf "%$vazio"n PATH
+deny	printf -- $(echo abcd%n) PATH
+deny	printf -- "$X" PATH
+deny	echo $((cat '$(touch f)'))
+deny	echo $['$(touch f)']
+deny	((cat '$(touch f)'))
+deny	cat x || ((1 + '$(touch f)'))
+deny	echo "$((1 + 1))"
+PASSA	printf '%5.2f %-10s %q|%(%H:%M)T' 1 a b 0
+PASSA	printf '%s' "$(git rev-parse HEAD)"
+PASSA	grep -E '((a|b))' x
+PASSA	(cd src && ls) ; ( (ls) )
 PASSA	cat x 2>&1 | grep -c a; echo fim >&2
 PASSA	git log -1 &>/dev/null; echo ok
 PASSA	jq . <<< "{}"
@@ -483,6 +529,10 @@ Próximos passos: publicar a versão.
 Sugiro separar o módulo em dois.
 Done. Want me to commit this?
 All set. Let me know if you want the tests too.
+Tudo certo. É só falar.
+Feito. Próximos Passos: publicar a versão.
+Done. Next Steps: deploy.
+Ready, shall i push it?
 COBRA
 while IFS= read -r m; do
   [ -z "$(perg "$(para "$m")")" ] || { echo "divergiu: cobrar-pergunta recusou: $m"; FALHAS=$((FALHAS + 1)); }
@@ -589,8 +639,11 @@ jq '.env.CLAUDE_CODE_EFFORT_LEVEL = "high"' "$PROJ/bak.json" >"$PROJ/.claude/set
 saida=$(printf '{}' | CLAUDE_CODE_EFFORT_LEVEL=high HOME="$CASA" CLAUDE_PROJECT_DIR="$PROJ" sh "$D/conferir-padrao.sh" | jq -r .systemMessage)
 case "$saida" in *"env.CLAUDE_CODE_EFFORT_LEVEL em .claude/settings.json"*) ;; *) echo "divergiu: conferir-padrao nao acusou CLAUDE_CODE_EFFORT_LEVEL no settings com a variavel no ambiente"; FALHAS=$((FALHAS + 1)) ;; esac
 case "$saida" in *"no ambiente da sessao"*) echo "divergiu: conferir-padrao repetiu CLAUDE_CODE_EFFORT_LEVEL que o settings ja acusou"; FALHAS=$((FALHAS + 1)) ;; esac
-jq '.env = "x" | .fallbackModel = []' "$PROJ/bak.json" >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"fallbackModel em .claude/settings.json"*) ;; *) echo "divergiu: env que nao e objeto calou o hook"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.env = "x" | .extraKnownMarketplaces = "x" | .fallbackModel = []' "$PROJ/bak.json" >"$PROJ/.claude/settings.json"
+saida=$(conferir | jq -r .systemMessage)
+case "$saida" in *"fallbackModel em .claude/settings.json"*) ;; *) echo "divergiu: env que nao e objeto calou o hook"; FALHAS=$((FALHAS + 1)) ;; esac
+# o jq nao pode morrer no meio: o que vem depois do env e do marketplace tem de sair
+case "$saida" in *"atualizacao automatica do padrao desligada"*) ;; *) echo "divergiu: env ou extraKnownMarketplaces que nao e objeto cortou o relato"; FALHAS=$((FALHAS + 1)) ;; esac
 cp "$PROJ/bak.json" "$PROJ/.claude/settings.json"; rm "$PROJ/bak.json" "$PROJ/bak-local.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ambiente limpo depois dos casos de env: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 jq '.fallbackModel = [] | .modelSettings["claude-sonnet-5-5"].effortLevel = "high" | .modelSettings["claude-opus-5-5"].autoCompactWindow = 200000 | del(.env.ANTHROPIC_DEFAULT_HAIKU_MODEL) | del(.extraKnownMarketplaces["claude-padrao"].autoUpdate) | del(.disableClaudeAiConnectors) | del(.env.CLAUDE_CODE_SUBAGENT_MODEL) | .env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING = "1"' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"

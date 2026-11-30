@@ -229,8 +229,9 @@ commit anterior (só mede: não há hook cobrando; teste com nome fora do comum 
 se o projeto o declarar em `env.PADRAO_VERIFICACAO`, e aí a saída ganha uma linha com o que foi declarado;
 projeto com hook de pre-commit ganha outra, avisando que o que roda dentro do commit não entra na conta).
 Commit feito dentro de pasta temporária (sandbox de teste) fica fora dessas contas, numa linha à parte.
-Commit sem a `atualizar-docs` antes = o Claude repetiu o commit depois do lembrete sem rodar a skill, ou o
-hook não rodou naquela sessão (plugin antigo, `jq` ausente).
+Commit sem a `atualizar-docs` antes = o Claude repetiu o commit depois do lembrete sem rodar a skill, o
+hook não rodou naquela sessão (plugin antigo, `jq` ausente) ou a mudança era só de documentação, que o
+lembrete deixa passar.
 
 ### `/padrao:code-mode` e `/padrao:advisor` — os opcionais
 
@@ -272,7 +273,7 @@ modelos, e cada comando só grava ou tira uma chave. Sem argumento, mostra o est
 
 | Peça | Quando | O que faz |
 |---|---|---|
-| Hook de abertura | toda sessão | avisa (nunca corrige) se algo voltou para o global, se o projeto saiu do padrão (inclusive por chave no `settings.local.json`, que vence a do projeto), se uma variável de ambiente fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, agent teams ligado), se o bloco do `CLAUDE.md` ou os `docs/agente/padrao-*.md` são de outro modelo, ou se há versão nova do plugin |
+| Hook de abertura | ao abrir ou retomar a sessão | avisa (nunca corrige) se algo voltou para o global, se o projeto saiu do padrão (inclusive por chave no `settings.local.json`, que vence a do projeto), se uma variável de ambiente fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, agent teams ligado), se o bloco do `CLAUDE.md` ou os `docs/agente/padrao-*.md` são de outro modelo, ou se há versão nova do plugin |
 | Hook de modelo | toda chamada de subagent | corrige o modelo dos papéis fixos e recusa modelo fora da política |
 | Trava de modelo no mod | todo agente que vai subir, onde os mods rodam (2.1.326+) | a mesma política no `agent()` de um workflow e no teammate, que o hook de modelo não vê; recusa `Explore`, coletor, leitor e revisor como teammate (a trava de leitura não os reconheceria) |
 | Trava de leitura | Bash, MCP e ferramentas que gravam, nos agentes que só leem | deixa `Explore`, coletor, leitor e revisor só lerem: grava, redireciona ou executa → recusa, dizendo o motivo |
@@ -435,8 +436,8 @@ Depois `/padrao:aplicar` troca o `extraKnownMarketplaces` e o `enabledPlugins`.
 
 - **Trava de leitura, fechada por padrão.** Cada segmento do comando precisa começar por um
   leitor conhecido e não gravar; sed e awk só com `--sandbox`. A regra olha o comando como o
-  shell o entrega (sem aspas, com `$(…)` e comentário acompanhados); crase, heredoc e `$"…"` são
-  recusados, e `git`, `sort`, `find` e afins não levam `$(…)`. Se o próprio hook falhar, a
+  shell o entrega (sem aspas, com `$(…)` e comentário acompanhados); crase, heredoc, `$"…"` e a conta do
+  shell (`$((…))`) são recusados, e `git`, `sort`, `find`, `test` e afins não levam `$(…)`. Se o próprio hook falhar, a
   chamada é bloqueada; se o `jq` falhar, o agente que só lê é negado. Fica um caso: entrar (`cd`, `git -C`) num repositório bare versionado com
   config hostil — `git config --global safe.bareRepository explicit` fecha.
 - **Lembrete da documentação, aberto por padrão.** É lembrete na hora certa, não trava: recusa o

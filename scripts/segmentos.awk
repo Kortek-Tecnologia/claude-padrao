@@ -21,8 +21,9 @@
 #   sai como M_GT, para ninguém o confundir com redirecionamento.
 #
 # O que o corte não acompanha fica anotado em SEG_RUIM (vazio = nada): crase,
-# heredoc (`<<`), `$'...'`, `$"..."`, `${...}` com operador e barra invertida no
-# fim da linha. A trava nega o comando inteiro; o cobrar-docs.sh ignora a anotação, e
+# heredoc (`<<`), `$'...'`, `$"..."`, `${...}` com operador, a conta do shell
+# (`$((...))`, `$[...]`, `((...))`: ele executa a substituição escrita nela, mesmo
+# entre aspas simples) e barra invertida no fim da linha. A trava nega o comando inteiro; o cobrar-docs.sh ignora a anotação, e
 # para ele o corte segue o de sempre (parte na crase e nas chaves).
 #
 # Com -v listar=1 o arquivo funciona sozinho: lê o comando da entrada e imprime
@@ -70,6 +71,9 @@ function segmentar(t, seg,    i, c, d, k, q, s, n, ip, wi, np, ps, pq, pp, pw) {
     if (c == "$") {
       d = substr(t, i + 1, 1)
       if (d == "(") {
+        # `$((conta))`: o bash expande a conta como entre aspas duplas, e a
+        # substituição que estiver nela executa mesmo escrita entre aspas simples
+        if (substr(t, i + 2, 1) == "(") ruim("$((...)), a conta do shell (ele executa a substituicao que estiver nela)")
         np++; ps[np] = s M_SUB; pq[np] = q; pp[np] = 0; pw[np] = wi
         s = ""; q = ""; ip = 1; wi = 0; i++
         continue
@@ -85,6 +89,7 @@ function segmentar(t, seg,    i, c, d, k, q, s, n, ip, wi, np, ps, pq, pp, pw) {
         ruim("${...} com operador")
       } else if (d == "\047" && q == "") ruim("$'...'")
       else if (d == "\"" && q == "") ruim("$ colado em aspas duplas (o bash entrega so o texto: tire o $)")
+      else if (d == "[") ruim("$[...], a conta do shell (ele executa a substituicao que estiver nela)")
     }
     if (q == "\"") {
       if (c == "\"") q = ""
@@ -118,6 +123,7 @@ function segmentar(t, seg,    i, c, d, k, q, s, n, ip, wi, np, ps, pq, pp, pw) {
       k = inofensivo(substr(t, i + 1))
       if (k) { i += k; continue }
     }
+    if (c == "(" && substr(t, i + 1, 1) == "(") ruim("((...)), a conta do shell (ele executa a substituicao que estiver nela)")
     if (np && c == "(") pp[np]++
     if (np && c == ")") {
       if (pp[np] > 0) pp[np]--

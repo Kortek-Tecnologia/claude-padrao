@@ -392,6 +392,8 @@ def linhas(arquivo: Path, desde: str):
                 o = json.loads(bruta)
             except ValueError:
                 continue
+            if not isinstance(o, dict):
+                continue
             if (o.get("timestamp") or "") >= desde:
                 yield o, bruta
 

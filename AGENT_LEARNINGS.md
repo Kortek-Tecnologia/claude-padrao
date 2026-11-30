@@ -116,3 +116,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: rodei `claude -p ... --debug-file /c/Users/.../x.debug.log` com `MSYS_NO_PATHCONV=1` (posto por causa do `/sonda` do prompt); o caminho não foi convertido, o log não apareceu e a sessão paga ficou sem ele.
 - Evitar: montar com `pwd` do Git Bash um caminho que vai como argumento a um programa do Windows, quando a conversão de caminho está desligada.
 - Fazer: converter antes com `cygpath -m` (`aqui=$(cygpath -m "$(pwd)")`) e conferir que o arquivo existe depois da primeira rodada, antes de rodar as seguintes.
+
+### Patch por script Python em heredoc, com barra invertida no texto (2026-11-30)
+- Erro: mandei trocas de texto num `py.sh - <<'PY'` com `\n`, `\ ` e `\uXXXX` dentro das strings; o script quebrou com `SyntaxError` numa vez e, na outra, juntou cinco casos de teste numa linha só do `testar.sh` (refiz à mão).
+- Evitar: escrever barra invertida dentro de string Python não crua num heredoc — o que chega ao interpretador não é o que foi digitado, e o erro só aparece no arquivo alterado.
+- Fazer: troca que tem barra invertida vai pelo Edit; se for script, grave-o com o Write, use `chr(92)` ou string crua, e confira a linha alterada (`sed -n 'Np' arquivo | cat -A`) antes de seguir.

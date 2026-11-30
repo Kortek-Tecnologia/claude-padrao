@@ -54,7 +54,8 @@ que achar vai ao usuário (`systemMessage`) e ao Claude (`additionalContext`), a
 | `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (2.17.0) | ausentes do `env` do `settings.json` e do `settings.local.json` (as duas últimas passam com `0` ou `false`) e do ambiente do processo do hook, que pega o `export` no shell; o aviso do ambiente só sai se o nome ainda não foi citado. Motivo: a primeira vence o `effort` do frontmatter e o da chamada, a segunda ignora o `model` do frontmatter e da chamada (coletor e leitor sairiam do haiku), e com agent teams o subagent chamado com nome vira teammate, que os hooks recebem pelo nome e não pelo tipo |
 | `disableClaudeAiConnectors` (projeto) e `syncClaudeAiPlugins: false` (local, único lugar em que vale) | `true` / `false` |
 | `~/.claude/settings.json` | só `permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMemoryEnabled`, a status line principal, o effort que o `/effort` salva (o projeto vence) e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code Mode só liga do escopo user); outra variável sai no aviso como `env.NOME`. `subagentStatusLine` ali é chave fora do padrão (obsoleta: a linha dos subagents vem do mod), e `advisorModel` também (o `/advisor` grava lá; o lugar dele é o `settings.local.json` do projeto) |
-| `~/.claude/` | sem `CLAUDE.md`, agents, commands, rules, workflows, skills pessoais (menos `synced/` e ocultas), `statusline.py` diferente da do plugin, `subagent-statusline.py` sobrando |
+| `extraKnownMarketplaces.claude-padrao.autoUpdate` do projeto | `true` (sem ela a versão nova não chega sozinha) |
+| `~/.claude/` | sem `CLAUDE.md`, agents, commands, output-styles, rules, workflows, skills pessoais (menos `synced/` e ocultas), `statusline.py` diferente da do plugin, `subagent-statusline.py` sobrando |
 | `~/.claude.json` e `~/.claude/projects/<chave>/memory` | sem MCP de escopo user nem local deste projeto; sem memória deste projeto |
 | versão instalada × `~/.claude/plugins/marketplaces/claude-padrao` | por **diferença**, não por ordem: a numeração recomeçou em 1.0.0 |
 | onde mora o bloco | o `CLAUDE.md` da raiz; projeto sem ele e com `.claude/CLAUDE.md` (a raiz de um plugin não pode ter o da raiz) é conferido lá — é o caso deste repositório, que usa o próprio padrão desde a 2.16.0 (o `testar.sh` cobra as cópias iguais aos modelos e o hook calado nele) |
@@ -290,17 +291,21 @@ flowchart TD
   falam com fora (Monitor, Workflow, CronCreate/Delete, RemoteTrigger, Enter/ExitWorktree,
   SendMessage, SendToProject*, PushNotification, TaskStop, DesignSync — esta grava e apaga em
   projeto do claude.ai/design, e o `Explore` a recebe). Ferramenta nova desse tipo entra ali. Não é `*` de propósito: cada chamada abre um `sh`, e no Windows isso custa de 100 a 800 ms.
-- **Lista de leitura** (`so-le.awk`): `cat grep head tail wc ls stat diff cmp echo printf jq test
-  readlink realpath basename dirname cd pwd cut tr column nl`, mais estes com checagem:
+- **Lista de leitura** (`so-le.awk`): `cat grep egrep fgrep head tail wc ls stat diff cmp echo
+  printf jq test [ readlink realpath basename dirname true false cd pwd cut tr column nl`, mais
+  estes com checagem:
 
 | Comando | Recusado quando |
 |---|---|
 | `sed`, `awk` | sem `--sandbox` logo após o nome; com `-i` (sed) ou `-d/-p/-o/-D/-W` (gawk), que o sandbox não impede |
 | `git` | subcomando fora de `log show diff blame grep status ls-files ls-tree rev-parse rev-list cat-file shortlog merge-base name-rev describe`; `-c`, `--config-env`, `--output`, `--ext-diff`, `--exec-path`, `--git-dir`, `--work-tree`, `-O`; antes do subcomando, opção global que não seja `-C dir`, `--no-pager` ou outra sem valor da lista do `so-le.awk` |
-| `sort`, `uniq`, `find`, `file`, `rg` | opção que grava ou executa (`-o`, dois operandos, `-exec`/`-delete`/`-fprint`, `-C`, `--pre`/`--hostname-bin`) |
+| `sort`, `uniq`, `find`, `file`, `rg` | opção que grava ou executa (`-o`, dois operandos — o `-` da entrada padrão conta, e depois de `--` tudo conta —, `-exec`/`-delete`/`-fprint`, `-C`, `--pre`/`--hostname-bin`) |
+| `printf` | opção (`-v` grava variável do shell); opção ou formato com variável ou substituição; no formato, conversão fora da lista conhecida (o `%n` grava variável e tem muitas grafias: `%ln`, `%'n`) |
+| `test`, `[` | `-v` (o bash avalia o índice de `a[…]` e executa a substituição que estiver nele), texto com `$(` ou crase, substituição de comando, variável colada a um `-` |
+| qualquer segmento | `$_` e `$BASH…`: o shell as preenche com texto do próprio comando |
 | `sort`, `uniq`, `file`, `rg`, `sed`, `awk`, `find`, `git` | substituição de comando em qualquer ponto (`sort a $(echo -o f)`); variável onde possa virar opção (`-$X`, `$1-o`); curinga ou variável no `uniq` |
 | qualquer segmento | `>` fora de aspas que não seja `>/dev/null`, `2>&1` ou `>&2` (o alvo tem de terminar a palavra: `>&1x` grava); primeira palavra que vem de substituição (`$(echo touch) f`) |
-| o comando inteiro | crase, heredoc (`<<`), `${…}` com operador, `$'…'`, `$"…"`, barra invertida no fim da linha |
+| o comando inteiro | crase, heredoc (`<<`), `${…}` com operador, `$'…'`, `$"…"`, a conta do shell (`$((…))`, `$[…]`, `((…))`), barra invertida no fim da linha |
 
 - **A regra olha o que o shell entrega, não o que foi escrito.** Até a 2.11.1 as opções eram
   casadas no texto cru e o corte não acompanhava o shell; rodados num sandbox, passavam e
@@ -333,6 +338,29 @@ flowchart TD
   Os 141 comandos da lista anterior do `testar.sh` deram a mesma decisão; tempo igual ao da
   2.15.1, cinco vezes cada (0,23 a 0,25 s no `git diff HEAD`, 0,22 a 0,27 s em 5 segmentos).
   Não repetido: a sessão real com `claude -p --agent padrao:coletor`.
+- **Cinco formas que ainda passavam, fechadas na 2.17.1** (2026-11-30; achadas numa revisão
+  do plugin inteiro, cada uma rodada no bash 5.3 do Git Bash antes da correção, com o arquivo
+  gravado ou apagado conferido, e negada depois):
+  - `true -oout; sort $_ x`, `true -delete; find dir $_` (apagou a pasta) e
+    `true --output=f; git log -1 "$_"`: o `$_` vale o último argumento do comando anterior, e a
+    trava só recusava variável colada a um `-`. `$_` e `$BASH…` negam o segmento, em qualquer
+    comando.
+  - `printf -v X %s -oout; sort $X x` e `printf -v PATH …`: o `printf` do bash grava variável
+    do shell. Não leva opção, nem opção ou formato vindos de variável ou substituição, e no
+    formato só passam as conversões conhecidas (`%n`, `%ln`, `%'n` gravam variável).
+  - `test -v 'a[$(touch f)]'` e `[ -v … ]`: o bash avalia o índice como aritmética e executa a
+    substituição, mesmo entre aspas simples — a trava via só texto. Era execução de comando
+    qualquer. `test` não leva `-v`, texto com `$(` nem substituição de comando.
+  - `cat x | uniq - saida`: o `-` é a entrada padrão, e a trava não o contava como operando.
+  - `echo $((cat '$(touch f)'))`, `echo $['$(touch f)']` e `((cat '$(touch f)'))`: o bash
+    expande a conta como entre aspas duplas e executa a substituição escrita nela, mesmo entre
+    aspas simples; o corte via um `cat` com um texto. Achada pelo revisor do diff das quatro
+    primeiras. A conta do shell nega o comando inteiro (custo: `echo $((1 + 1))` é recusado).
+
+  Os 159 comandos da lista anterior do `testar.sh` deram a mesma decisão. Custo: `test` e `[`
+  não levam mais `$(…)` (`[ -z "$(git status --porcelain)" ]` é recusado: rode o comando e
+  leia a saída). Não medido: a sessão real com um agente que só lê, nem o zsh (a trava foi
+  escrita e testada contra o bash).
 - **O jq que falha fecha, como o jq ausente** (2.15.2). Com a entrada cortada o jq não devolvia
   nada, o awk não via o tipo do agente e a chamada seguia. Agora o `so-le.awk` sai com 3 quando
   não recebe o cabeçalho, e a `trava-leitura.sh` nega o agente que só lê (o tipo sai por regex).
@@ -395,6 +423,7 @@ flowchart TD
   G["Bash ou PowerShell com git"] --> C{"algum segmento é<br/>git … commit?"}
   C -->|"não"| S0["segue, sem abrir jq"]
   C -->|"sim, de lote do arrumar"| S1["segue"]
+  C -->|"sim, e a mudança<br/>é só de documentação"| S3["segue, sem gastar<br/>a anotação"]
   C -->|"sim"| N{"há anotação<br/>da sessão?"}
   N -->|"sim: a skill rodou,<br/>ou já lembrei"| S2["segue e gasta<br/>a anotação"]
   N -->|"não"| R["recusa uma vez: rode a skill<br/>e repita; anota que lembrou"]

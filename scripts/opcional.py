@@ -82,7 +82,10 @@ def ler_solto(arq: Path) -> dict:
 
 def gravar(arq: Path, nome: str, dados: dict, antigo: str | None) -> None:
     """Regrava com a indentação e o fim de linha do original, por arquivo
-    temporário na mesma pasta (o settings nunca fica pela metade)."""
+    temporário na mesma pasta (o settings nunca fica pela metade). Settings que é
+    link (dotfiles) é gravado no arquivo de verdade: o os.replace trocaria o
+    link por um arquivo comum."""
+    arq = Path(os.path.realpath(arq))
     recuo: int | str = 2
     fim = "\n"
     if antigo:

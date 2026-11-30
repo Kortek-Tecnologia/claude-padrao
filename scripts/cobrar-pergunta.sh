@@ -25,13 +25,16 @@ nl='
 entrada=
 while IFS= read -r linha || [ -n "$linha" ]; do entrada="$entrada$linha$nl"; done
 case "$entrada" in *'"stop_hook_active":true'* | *'"stop_hook_active": true'*) exit 0 ;; esac
-# Pré-filtro só com trechos ASCII (o texto pode vir com acento cru ou em \uXXXX).
+# Pré-filtro só com trechos ASCII (o texto pode vir com acento cru ou em \uXXXX). Tem de
+# cobrir tudo o que a regex abaixo casa — ela ignora maiúsculas, e o `case` não: frase que só
+# a regex conhece nunca chega ao jq ("é só falar", o título "Próximos Passos").
 case "$entrada" in
   *[Qq]uer\ que* | *[Ss]e\ quiser* | *[Ss]e\ preferir* | *[Ss]e\ voc* | *[Pp]osso\ * | *[Dd]evo\ * | \
-  *[Mm]e\ diga* | *[Mm]e\ avise* | *[Mm]e\ fal* | *pedir* | *[Ss]ugiro* | *[Rr]ecomendo* | *fiz* | \
-  *commitei* | *[Pp]end* | *passo* | *[Ff]alta* | *[Ss]em\ commit* | *[Ww]ant\ me* | *[Ww]ould\ you* | *[Ss]hall\ I* | \
-  *[Ss]hould\ I* | *[Ll]et\ me\ know* | *[Ii]f\ you* | *I\ can\ also* | *[Ss]uggest* | \
-  *[Rr]ecommend* | *[Nn]ext\ step* | *committed* | *[Dd]id* | *[Hh]aven*) ;;
+  *[Mm]e\ diga* | *[Mm]e\ avise* | *[Mm]e\ fal* | *pedir* | *falar* | *dizer* | *avisar* | *[Ss]ugiro* | \
+  *[Rr]ecomendo* | *fiz* | *commitei* | *[Pp]end* | *PEND* | *[Pp]asso* | *PASSO* | *[Ff]alta* | \
+  *[Ss]em\ commit* | *[Ww]ant\ me* | *[Ww]ould\ you* | *[Ss]hall\ [Ii]* | *[Ss]hould\ [Ii]* | \
+  *[Ll]et\ me\ know* | *[Ii]f\ you* | *[Ii]\ can\ also* | *[Ss]uggest* | *[Rr]ecommend* | \
+  *[Nn]ext\ [Ss]tep* | *NEXT\ STEP* | *committed* | *[Dd]id* | *[Hh]aven*) ;;
   *) exit 0 ;;
 esac
 command -v jq >/dev/null 2>&1 || exit 0

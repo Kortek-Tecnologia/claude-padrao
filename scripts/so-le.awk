@@ -18,6 +18,14 @@
 # (`sort a $(echo -o f)`, `sort $1-o f`); e o comando inteiro é negado quando
 # traz forma que o corte não acompanha (SEG_RUIM, em segmentos.awk).
 #
+# Variável que o próprio comando preenche não entra em segmento nenhum: `$_` vale
+# o último argumento do comando anterior (`true -oout; sort $_ x` grava) e as
+# `$BASH...` trazem o texto do comando. Pelo mesmo motivo o `printf` não leva
+# `-v` nem `%n`, que gravam variável do shell (`printf -v PATH`), nem o formato
+# vindo de variável ou substituição; e o `test` não
+# leva `-v`: o bash avalia o índice de `a[...]` e executa a substituição que
+# estiver nele, mesmo entre aspas simples (`test -v 'a[$(touch f)]'`).
+#
 # Opção longa vale abreviada (`--outp`, `--in-pl`, `--pro`, `--op`): por isso
 # cada regra casa o menor prefixo que já não é ambíguo, e não o nome inteiro.
 #
@@ -46,20 +54,25 @@ function junta(ch) {
 # opção ou pedaço de uma: colada a um `-` (`-$X`, `--out$X`), ou seguida de `-`
 # quando vier vazia ou partir a palavra (`$1-o`, `a$IFS-o`). GLOB diz se há
 # curinga fora de aspas; EXP, se há alguma expansão de variável (ela pode partir
-# a palavra em duas: `a${IFS}b`, `"$@"`).
-function palavras(s, w,    i, c, d, k, q, n, aberta) {
-  n = 0; q = ""; aberta = 0; PAL = ""; PECA = ""; APOS = 0; EXP_OPCAO = 0; GLOB = 0; EXP = 0
+# a palavra em duas: `a${IFS}b`, `"$@"`). VAR_RUIM traz o nome da variável que o
+# próprio comando preenche (`_`, `BASH...`), e WEXP[n] diz se a palavra n tem
+# alguma expansão de variável.
+function palavras(s, w,    i, c, d, k, q, n, aberta, nome, ini) {
+  n = 0; q = ""; aberta = 0; ini = 0; PAL = ""; PECA = ""; APOS = 0; EXP_OPCAO = 0; GLOB = 0; EXP = 0; VAR_RUIM = ""
   for (i = 1; i <= length(s); i++) {
     c = substr(s, i, 1)
     if (c == M_GT) c = ">"
     if (q == "\047") { if (c == "\047") q = ""; else junta(c); continue }
     if (c == "\\") { i++; junta(substr(s, i, 1)); aberta = 1; continue }
     if (c == "$") {
-      d = substr(s, i + 1); k = 0
-      if (match(d, /^[A-Za-z_][A-Za-z0-9_]*/) || match(d, /^[{][A-Za-z_][A-Za-z0-9_]*[}]/)) k = RLENGTH
+      d = substr(s, i + 1); k = 0; nome = ""
+      if (match(d, /^[A-Za-z_][A-Za-z0-9_]*/)) { k = RLENGTH; nome = substr(d, 1, k) }
+      else if (match(d, /^[{][A-Za-z_][A-Za-z0-9_]*[}]/)) { k = RLENGTH; nome = substr(d, 2, k - 2) }
       else if (d ~ /^[0-9@*#?$!-]/) k = 1
       if (k) {
         EXP = 1
+        if (nome == "_" || nome ~ /^BASH/) VAR_RUIM = nome
+        ini = 1
         if (PECA ~ /^-[A-Za-z0-9-]*$/) EXP_OPCAO = 1
         if (q == "") { PECA = ""; APOS = 1 } else if (PECA == "") APOS = 1
         PAL = PAL substr(s, i, k + 1); aberta = 1; i += k
@@ -69,25 +82,50 @@ function palavras(s, w,    i, c, d, k, q, n, aberta) {
     if (q == "\"") { if (c == "\"") q = ""; else junta(c); continue }
     if (c == "\047" || c == "\"") { q = c; aberta = 1; continue }
     if (c == " " || c == "\t" || c == "\n") {
-      if (aberta) w[++n] = PAL
-      PAL = ""; PECA = ""; APOS = 0; aberta = 0
+      if (aberta) { w[++n] = PAL; WEXP[n] = ini }
+      PAL = ""; PECA = ""; APOS = 0; aberta = 0; ini = 0
       continue
     }
     if (c == "*" || c == "?" || c == "[") GLOB = 1
     junta(c); aberta = 1
   }
-  if (aberta) w[++n] = PAL
+  if (aberta) { w[++n] = PAL; WEXP[n] = ini }
   return n
 }
 
 # motivo(SEG): por que o segmento é negado, ou "" se é leitura. As regras de
 # opção olham T: as palavras sem aspas e, atrás delas, o texto cru (o que casava
 # antes continua casando).
-function motivo(s,    w, nw, i, n, t, sub_git, grava) {
+function motivo(s,    w, nw, i, n, t, f, fim, sub_git, grava) {
   grava = "opcao que grava arquivo ou executa programa"
   if (index(s, ">")) return "grava em arquivo (redirecionamento)"
   nw = palavras(s, w)
   if (nw == 0) return ""
+  if (VAR_RUIM != "") return "variavel $" VAR_RUIM ", que o shell preenche com texto do proprio comando: escreva o valor"
+  if (w[1] == "printf") {
+    # A opção só vale como primeiro argumento; depois de `--` o que vem é o
+    # formato. Opção e formato têm de estar escritos: variável ou substituição
+    # ali poderia trazer o -v ou o %n (`printf '%'$(echo n) PATH`).
+    f = (w[2] == "--") ? 3 : 2
+    for (i = 2; i <= f && i <= nw; i++)
+      if (WEXP[i] || index(w[i], M_SUB)) return "printf com a opcao ou o formato vindo de variavel ou substituicao (-v e %n gravam variavel do shell): escreva o formato"
+    if (w[2] ~ /^-/ && w[2] != "--") return "printf com opcao (-v grava variavel do shell)"
+    # No formato só passam as conversões conhecidas: o %n tem muitas grafias
+    # (%ln, %hn, %'n, % n).
+    t = w[f]
+    gsub(/%%/, "", t)          # `%%` é o sinal de porcento, não uma conversão
+    gsub("%[-+ #0-9.*]*[(][^)]*[)]T", "", t)
+    gsub("%[-+ #0-9.*\047]*[hjlLtz]*[sdiouxXeEfFgGaAcbqQ]", "", t)
+    if (index(t, "%")) return "printf com conversao fora da lista (%n grava variavel do shell)"
+    return ""
+  }
+  if (w[1] == "test" || w[1] == "[") {
+    if (index(s, M_SUB)) return "substituicao de comando em test (ela pode virar -v, que executa): rode o comando antes e escreva o valor"
+    if (EXP_OPCAO) return "variavel onde pode virar opcao de test: escreva o valor"
+    for (i = 2; i <= nw; i++)
+      if (w[i] == "-v" || index(w[i], "$(") || index(w[i], "`")) return "test -v ou texto com substituicao (o bash avalia o indice de a[...] e executa o que estiver nele)"
+    return ""
+  }
   if (w[1] ~ /^(cat|grep|egrep|fgrep|head|tail|wc|ls|stat|diff|cmp|echo|printf|jq|test|\[|readlink|realpath|basename|dirname|true|false|cd|pwd|cut|tr|column|nl)$/) return ""
   if (w[1] !~ /^(sort|uniq|file|rg|sed|awk|find|git)$/) {
     if (index(w[1], M_SUB)) return "o comando viria de uma substituicao"
@@ -104,13 +142,15 @@ function motivo(s,    w, nw, i, n, t, sub_git, grava) {
   if (w[1] == "uniq") {
     # `uniq ENTRADA SAIDA` grava SAIDA: nega com dois operandos, com curinga
     # (`uniq [ab].txt` vira dois) e com variável, que o shell pode partir em duas
-    # palavras (`uniq a${IFS}b` grava b).
+    # palavras (`uniq a${IFS}b` grava b). `-` sozinho é a entrada padrão e conta
+    # como operando (`uniq - saida`); depois de `--`, tudo conta.
     if (GLOB) return "uniq com curinga (o segundo arquivo seria gravado)"
     if (EXP) return "uniq com variavel (o shell pode parti-la em dois arquivos, e o segundo seria gravado): escreva o nome"
-    n = 0
+    n = 0; fim = 0
     for (i = 2; i <= nw; i++) {
-      if (w[i] ~ /^-[fsw]$/) { i++; continue }
-      if (w[i] !~ /^-/) n++
+      if (!fim && w[i] == "--") { fim = 1; continue }
+      if (!fim && w[i] ~ /^-[fsw]$/) { i++; continue }
+      if (fim || w[i] == "-" || w[i] !~ /^-/) n++
     }
     return (n >= 2) ? grava : ""
   }

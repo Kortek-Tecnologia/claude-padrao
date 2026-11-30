@@ -125,7 +125,7 @@ lotes=$(printf '%s\n' "$cmd" | awk -v q="[\"']" '
 so_docs() {
   [ -n "$pasta" ] || return 1
   case "$cmd" in *cd\ * | *pushd* | *\ -C\ *) return 1 ;; esac
-  git -C "$pasta" status --porcelain 2>/dev/null | awk '
+  git --no-optional-locks -C "$pasta" status --porcelain 2>/dev/null | awk '
     { n = split(substr($0, 4), a, " -> ")
       for (i = 1; i <= n; i++) {
         x = tolower(a[i]); sub(/"$/, "", x)

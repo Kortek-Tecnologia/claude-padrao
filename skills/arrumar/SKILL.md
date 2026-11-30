@@ -161,7 +161,8 @@ usuário viaja junto e não entra em commit nenhum.
    responda com o plano, `SISTEMA.md` ou `INFRA.md`; sem resposta lá, a opção que muda menos o
    repositório — e registre para o relatório.
 3. **Revisor** (`padrao:revisor`), em todo lote, grande ou pequeno — aqui a execução corre sem
-   o usuário olhando: o `git diff` do lote, a ficha e a verificação; peça achados
+   o usuário olhando: o `git diff` do lote, os arquivos novos dele (o diff não mostra arquivo
+   sem rastreio: liste-os pelo `git status --short`), a ficha e a verificação; peça achados
    com `arquivo:linha` — o que fugiu da ficha, quebrou ou faltou. Achado real → devolva ao mesmo
    executor com `SendMessage`, só aquele ponto (parou no teto de turnos: retome-o igual). No
    máximo duas voltas; o que sobrar fica aberto.
@@ -171,7 +172,8 @@ usuário viaja junto e não entra em commit nenhum.
    nunca `passou`. Marque `resolvido` em `PENDENCIAS.md` só os ids cuja verificação passou (só a
    coluna status); verifique antes do commit, para a mensagem e a situação baterem.
 5. **Commit**: `git add` só dos arquivos que o lote mudou (compare o `git status` de antes e de
-   depois; nunca `-A` nem `.`) e `git commit -m "arrumar: lote <n> — <título>"`, com
+   depois; nunca `-A` nem `.`) e `git commit -m "arrumar: lote <n> — <título>" -- <esses
+   arquivos>` (com os caminhos, o que o usuário já tinha no índice fica fora do commit), com
    `(parcial)` no fim se algum id ficou aberto. Hook de commit recusou → volte ao executor uma
    vez; persistindo, é bloqueio (o lote seguinte misturaria as mudanças). Estes commits não
    passam pelo `atualizar-docs`: o plano já cuidou da documentação. O lembrete do commit

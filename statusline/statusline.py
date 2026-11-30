@@ -208,10 +208,10 @@ def padrao(data):
         marcas.append(f"{GRAY if effort == PADRAO_EFFORT else YELLOW}{effort}{RESET}")
     raiz = (data.get("workspace") or {}).get("project_dir") or ""
     try:
-        with open(os.path.join(raiz, ".claude", "settings.json"), encoding="utf-8") as f:
+        with open(os.path.join(raiz, ".claude", "settings.json"), encoding="utf-8-sig") as f:
             plugins = json.load(f).get("enabledPlugins") or {}
             tem = any(plugins.get(p) for p in ("padrao@claude-padrao", "padrao@kortek-tools", "padrao@padrao"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         tem = False
     if not tem:
         marcas.append(f"{YELLOW}sem padrão{RESET}")
