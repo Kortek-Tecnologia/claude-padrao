@@ -13,7 +13,8 @@ interface do terminal e tem de aparecer em qualquer pasta, inclusive no home —
 `~/.claude/statusline.py`. A linha dos subagents vem de um mod do próprio plugin
 (`hooks/register.ts`), onde ele está ligado: `subagentStatusLine` no global é obsoleta e sai. As chaves
 que o Claude Code recusa de projeto — `permissions.defaultMode` (bypass/auto só valem do escopo
-user), `skipDangerousModePermissionPrompt` e `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code
+user), `skipDangerousModePermissionPrompt`, `autoMode` (só vale no global) e
+`env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code
 Mode, que o `/padrao:code-mode` liga e desliga) — ficam se o usuário já as tem; o padrão não as
 cria.
 
@@ -62,13 +63,13 @@ Mostre uma tabela item → destino → ação, cobrindo todo o inventário. Mexe
 | `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` (destino `padrao`) | descartados: o `modelos/settings.json` fixa Opus 5.5 1M, effort medium, subagents Sonnet/Haiku 5.5 effort medium, transcripts por 14 dias, workflow orientado a menos de 10 agentes (`medium`), conectores do claude.ai desligados, e sem `fallbackModel` (sem a chave, indisponibilidade não troca de modelo) |
 | `autoMemoryDirectory`, `autoDreamEnabled` (destino `descartar`) | descartados: auto memory desligado |
 | `env.*` que o modelo já define (destino `padrao`) | descartados: o `modelos/settings.json` fixa |
-| chaves `time` (`env.*` comuns, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces`) | `.claude/settings.json` dos projetos que usam |
+| chaves `time` (`env.*` comuns, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces`) | `.claude/settings.json` dos projetos que usam; hook que vier com `(oculto)` no comando tem cara de segredo: não o copie do inventário, peça ao usuário para movê-lo à mão |
 | chaves `local` (`env.*` com nome de segredo — TOKEN, KEY, SECRET, PASS, AUTH, URL…; `permissions.additionalDirectories`; `language`, `tui`, `theme`, `outputStyle`, `switchModelsOnFlag`…) | `.claude/settings.local.json` (fora do git) |
 | `advisorModel` (destino `local`; o `/advisor` o grava no global) | `.claude/settings.local.json` só dos projetos em que o usuário quer o advisor — pergunte quais; é onde o `/padrao:advisor` o grava |
 | `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (destino `global`) | fica no global: o Claude Code a descarta dos settings de projeto; liga e desliga pelo `/padrao:code-mode` |
-| `permissions.allow` (destino `avaliar`) | pergunte regra a regra: do time → `.claude/settings.json`; liberação pessoal → `.claude/settings.local.json` |
+| `permissions.allow` (destino `avaliar`) | pergunte regra a regra: do time → `.claude/settings.json`; liberação pessoal → `.claude/settings.local.json`; regra que vier com `(oculto)` tem cara de segredo: não a copie do inventário, peça ao usuário para movê-la à mão |
 | `permissions.defaultMode`, `skipDangerousModePermissionPrompt` | ficam no global (únicas), se já existem; o padrão não as cria |
-| `autoMode` (só vale em user/managed) | descartar se desatualizado (repo confiável que não existe mais etc.); senão pergunte |
+| `autoMode` (só vale em user/managed) | descartar se desatualizado (repo confiável que não existe mais etc.); senão pergunte — mantido, fica no global |
 | destino `avaliar` | pergunte |
 | `settings.local.json` global, `settings.json.*` (backups) | apagar (o Claude Code não lê) |
 | `~/.claude/CLAUDE.md` | `CLAUDE.md` de cada projeto, só o que se aplica a ele |
@@ -160,8 +161,9 @@ migração.
   atualização automática),
   exceto `permissions`, `hooks`, `env` (una) e chaves que o projeto tenha e o modelo não cite
   (preserve). Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
-  `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — o Claude não lê
-  valor de segredo; `.env.example` segue legível, e o hook de abertura acusa a regra que
+  `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
+  e o `cat`/`head`/`tail`/`sed` do Bash não abrem esses arquivos (`grep -r` na pasta e script
+  passam por fora); `.env.example` segue legível, e o hook de abertura acusa a regra que
   faltar. Some as chaves `time` vindas do global.
 - Verificação do projeto: se o projeto tem um comando de teste, build ou validação que os
   nomes comuns não cobrem (`scripts/validar.sh`, `make smoke`; `pytest`, `npm test`,
@@ -242,7 +244,8 @@ listados no índice dele (sem `@`: import carrega sempre e não economiza contex
 ## 8. Limpe o global e feche
 
 1. Grave `~/.claude/settings.json` como `modelos/global.json`, mais `permissions.defaultMode`,
-   `skipDangerousModePermissionPrompt` e `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` só se o
+   `skipDangerousModePermissionPrompt`, `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` e `autoMode`
+   (este quando o usuário decidiu mantê-lo) só se o
    usuário já os tinha (com o mesmo valor; não os crie), `<PYTHON>` = o interpretador que o `py.sh` acha nesta máquina (`python3`,
    `python` ou `py`; no Windows, o que `command -v` mostra na pasta `WindowsApps` só se não
    houver outro: é o atalho da Store, que abre devagar) e `<HOME>` = o home com `/` (no Git Bash, `cygpath -m "$HOME"`; trocar as

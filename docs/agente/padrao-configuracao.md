@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.17.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.17.2; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -6,7 +6,7 @@ fora do git). Skills, agents e MCP (`.mcp.json`) moram no projeto. Auto memory d
 contexto do projeto é o `CLAUDE.md` da pasta, mais os arquivos sob demanda do índice dele. O
 `~/.claude/settings.json` guarda só `autoMemoryEnabled: false` e a status line principal
 (interface do terminal, vale em qualquer pasta), mais o que o Claude Code recusa de projeto
-(`permissions.defaultMode`, `skipDangerousModePermissionPrompt`) se o usuário já o usava: o
+(`permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMode`) se o usuário já o usava: o
 padrão não liga bypass. A linha dos subagents, que mostra o modelo de cada um e marca em
 vermelho o que estiver fora dos modelos que o padrão fixa, vem do próprio plugin (não a ponha
 no global: lá ela venceria a dele). Ao abrir, o hook do plugin `padrao` avisa se algo
@@ -27,8 +27,10 @@ não é copiado — para levá-lo, um `.worktreeinclude` na raiz com `.claude/se
 (copia o que casa com o padrão e está no `.gitignore`).
 
 O `.claude/settings.json` nega a leitura de `.env`, `.env.local`, `.env.*.local` e
-`.env.production`, em qualquer pasta (`permissions.deny`): valor de segredo não entra na conversa nem no
-transcript; para saber que variáveis existem, leia o `.env.example`. O comando de verificação
+`.env.production`, em qualquer pasta (`permissions.deny`). A regra vale para a ferramenta Read e para os comandos de arquivo que o
+Claude Code reconhece no Bash (`cat`, `head`, `tail`, `sed`); não alcança comando que lê sem
+nomear o arquivo (`grep -r` na pasta), script que o abre nem outro nome (`.env.staging`): não
+rode esses sobre arquivo de segredo. Para saber que variáveis existem, leia o `.env.example`. O comando de verificação
 do projeto que os nomes comuns não cobrem fica em `env.PADRAO_VERIFICACAO` (um ou mais,
 separados por `;`): é o que o `/padrao:medir` conta como verificação antes do commit.
 

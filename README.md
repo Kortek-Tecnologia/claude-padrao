@@ -355,7 +355,7 @@ flowchart LR
     direction TB
     g1["statusLine"]
     g2["autoMemoryEnabled: false"]
-    g3["defaultMode e skipDangerous…<br/>só se você já usava"]
+    g3["defaultMode, skipDangerous… e autoMode<br/>só se você já usava"]
     g4["Code Mode (env)<br/>só pelo /padrao:code-mode"]
     g1 ~~~ g2 ~~~ g3 ~~~ g4
   end
@@ -449,15 +449,16 @@ Depois `/padrao:aplicar` troca o `extraKnownMarketplaces` e o `enabledPlugins`.
   segue.
 - **Leitura de `.env` negada.** O `.claude/settings.json` do padrão nega `Read` em `.env`,
   `.env.local`, `.env.*.local` e `.env.production`, na raiz e em qualquer subpasta; vale também
-  para o `cat .env` pelo Bash. É regra de permissão do Claude Code, não sandbox: comando que
-  ele não analisa (`source .env`, um laço com o nome do arquivo em variável, um script que lê o
-  arquivo) passa. O hook de abertura acusa a regra que faltar.
+  para `cat`, `head`, `tail` e `sed` sobre o arquivo no Bash. É regra de permissão do Claude Code, não sandbox: comando que
+  ele não analisa (`grep -r` na pasta, `source .env`, um laço com o nome do arquivo em variável, um script que lê o
+  arquivo) passa, e outro nome (`.env.staging`) não é coberto. O hook de abertura acusa a regra que faltar.
 - **Lembrete das pendências, aberto por padrão.** Reconhece a pendência por frases, em português
   e inglês, e erra para os dois lados: resposta com outra redação passa, e frase citada pode
   disparar. Por isso recusa uma vez por turno e deixa o Claude encerrar de novo se não houver
   pendência. Quando dispara, custa um turno a mais. Em `claude -p` não há como perguntar: o
   Claude lista as opções com a recomendada marcada. Se o hook falhar, o turno fecha normalmente.
-- **Segredos:** o inventário e o `arrumar` nunca imprimem valor de variável; o backup não leva o
+- **Segredos:** o inventário e o `arrumar` nunca imprimem valor de variável, nem o trecho com cara de segredo em regra, hook ou caminho
+  de URL (sai `(oculto)`); o backup não leva o
   `~/.claude.json`, mas guarda o `settings.json` global como era, com os valores do `env`: fica
   fora do git, e vale apagá-lo depois de conferir a migração.
 - **Windows, caminho com mais de 260 caracteres:** o Python não enxerga (projeto em pasta muito

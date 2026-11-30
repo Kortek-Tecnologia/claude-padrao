@@ -53,7 +53,7 @@ que achar vai ao usuário (`systemMessage`) e ao Claude (`additionalContext`), a
 | `fallbackModel` em `settings.json` ou `settings.local.json`; `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` | têm de estar ausentes |
 | `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (2.17.0) | ausentes do `env` do `settings.json` e do `settings.local.json` (as duas últimas passam com `0` ou `false`) e do ambiente do processo do hook, que pega o `export` no shell; o aviso do ambiente só sai se o nome ainda não foi citado. Motivo: a primeira vence o `effort` do frontmatter e o da chamada, a segunda ignora o `model` do frontmatter e da chamada (coletor e leitor sairiam do haiku), e com agent teams o subagent chamado com nome vira teammate, que os hooks recebem pelo nome e não pelo tipo |
 | `disableClaudeAiConnectors` (projeto) e `syncClaudeAiPlugins: false` (local, único lugar em que vale) | `true` / `false` |
-| `~/.claude/settings.json` | só `permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMemoryEnabled`, a status line principal, o effort que o `/effort` salva (o projeto vence) e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code Mode só liga do escopo user); outra variável sai no aviso como `env.NOME`. `subagentStatusLine` ali é chave fora do padrão (obsoleta: a linha dos subagents vem do mod), e `advisorModel` também (o `/advisor` grava lá; o lugar dele é o `settings.local.json` do projeto) |
+| `~/.claude/settings.json` | só `permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMode` (o que o usuário decidiu manter; só vale no global), `autoMemoryEnabled`, a status line principal, o effort que o `/effort` salva (o projeto vence) e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code Mode só liga do escopo user); outra variável sai no aviso como `env.NOME`. `subagentStatusLine` ali é chave fora do padrão (obsoleta: a linha dos subagents vem do mod), e `advisorModel` também (o `/advisor` grava lá; o lugar dele é o `settings.local.json` do projeto) |
 | `extraKnownMarketplaces.claude-padrao.autoUpdate` do projeto | `true` (sem ela a versão nova não chega sozinha) |
 | `~/.claude/` | sem `CLAUDE.md`, agents, commands, output-styles, rules, workflows, skills pessoais (menos `synced/` e ocultas), `statusline.py` diferente da do plugin, `subagent-statusline.py` sobrando |
 | `~/.claude.json` e `~/.claude/projects/<chave>/memory` | sem MCP de escopo user nem local deste projeto; sem memória deste projeto |
@@ -575,7 +575,8 @@ que volta do disco depois da compactação. Não medido: o efeito dela num `/com
 
 O `inventariar.py` só lê e imprime JSON com o destino de cada item (`DESTINO`,
 `PERMISSOES` e `SEGREDO` no topo do script): `padrao` (o modelo define), `time`, `local`,
-`global`, `avaliar` (pergunte) ou `descartar`. Do `env` e dos MCP saem só os nomes. Os arquivos
+`global`, `avaliar` (pergunte) ou `descartar`. Do `env` e dos MCP saem só os nomes; nos outros valores (regra, hook, `command` de MCP, chave
+desconhecida) e no caminho da URL sai `(oculto)` o trecho com cara de segredo (`sem_segredo`). Os arquivos
 que vão para o projeto saem de `modelos/`; o bloco do `CLAUDE.md` fica entre
 `<!-- padrao:inicio` e `<!-- padrao:fim -->` e é substituído inteiro a cada `aplicar`.
 Projeto com `AGENTS.md`: o plano propõe `@AGENTS.md` na primeira linha do `CLAUDE.md` da mesma

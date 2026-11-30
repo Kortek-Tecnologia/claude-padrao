@@ -15,7 +15,8 @@
 #    nos dois sentidos: por isso basta conferir o env. Checkpoints ligados:
 #    sem `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` (versões antigas o punham).
 # 2. Global limpo: ~/.claude/settings.json só com permissions.defaultMode,
-#    skipDangerousModePermissionPrompt, autoMemoryEnabled e statusLine
+#    skipDangerousModePermissionPrompt, autoMode (o que o usuário decidiu manter: só
+#    vale no global), autoMemoryEnabled e statusLine
 #    (interface do terminal: vale em qualquer pasta, inclusive no home), com o
 #    script em ~/.claude igual ao do plugin. A linha dos subagents vem do
 #    mod do plugin (hooks/register.ts): `subagentStatusLine` no global é obsoleta
@@ -159,7 +160,7 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
   (if $vi != "" and $vp != "" and $vi != $vp then
     "padrao \($vi) instalado, \($vp) disponivel: rode '\''claude plugin update padrao@claude-padrao --scope project'\'' e depois /reload-plugins" else empty end),
   (if $G then
-    ((($G | keys) - ["permissions", "autoMemoryEnabled", "skipDangerousModePermissionPrompt", "statusLine", "effortLevel", "env"]
+    ((($G | keys) - ["permissions", "autoMemoryEnabled", "skipDangerousModePermissionPrompt", "autoMode", "statusLine", "effortLevel", "env"]
         - (if ($G.modelSettings | so_effort) then ["modelSettings"] else [] end))
       + (if ($G | has("env")) then ($G.env | env_fora) else [] end)
       + (($G.permissions // {}) | keys - ["defaultMode"] | map("permissions." + .))

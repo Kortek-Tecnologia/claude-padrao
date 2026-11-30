@@ -26,8 +26,8 @@ Pares pedidos: **$ARGUMENTS** (vazio = a lista de `_audit/`).
 
 ## 0. Condições — faltou uma, pare e diga qual
 
-1. **Repositório git com a árvore limpa**: `git status --porcelain` vazio (fora o que o
-   `.gitignore` ignora). Com alteração sem commit, desfazer um lote levaria o trabalho do
+1. **Repositório git com a árvore limpa**: `git status --porcelain` vazio (fora o
+   `_audit/` e o que o `.gitignore` ignora). Com alteração sem commit, desfazer um lote levaria o trabalho do
    usuário junto.
 2. **Verificação que roda.** O comando vem de `env.PADRAO_VERIFICACAO` do
    `.claude/settings.json`; sem a chave, o comando de teste que o projeto já tem (manifesto, CI,
@@ -40,8 +40,12 @@ Pares pedidos: **$ARGUMENTS** (vazio = a lista de `_audit/`).
 
 - **Com `$ARGUMENTS`**: os pares dados.
 - **Sem**: os itens abertos de `_audit/PENDENCIAS.md` vindos das checagens `E2`, `E4`, `E5` e
-  `E6` com correção `código`, e o "Fica de fora" do `_audit/PLANO.md`. Sem `_audit/`, ou com o
-  cabeçalho dele apontando para outro commit: pare e peça `/padrao:arrumar só a estrutura`.
+  `E6` com correção `código`, e o "Fica de fora" do `_audit/PLANO.md`. Sem `_audit/`: pare e peça
+  `/padrao:arrumar só a estrutura`. O cabeçalho dele traz o commit do levantamento, e vale se for
+  o HEAD ou um ancestral dele só com commits do próprio `arrumar` no meio
+  (`git log --format=%s <commit>..HEAD`: toda linha começa por `arrumar: lote `). Outro commit no
+  meio, ou cabeçalho que não é ancestral do HEAD: o levantamento envelheceu — pare e peça o mesmo
+  comando.
 - **Para onde**: o destino é o que a régua do item manda — a norma que a ferramenta lê
   (`testpaths`, `testMatch`), a norma da linguagem para o nome, ou o que a maioria da pasta
   pratica. Destino que já existe com outro conteúdo: fora da lista, no relatório.

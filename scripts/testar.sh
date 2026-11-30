@@ -646,6 +646,14 @@ case "$saida" in *"fallbackModel em .claude/settings.json"*) ;; *) echo "divergi
 case "$saida" in *"atualizacao automatica do padrao desligada"*) ;; *) echo "divergiu: env ou extraKnownMarketplaces que nao e objeto cortou o relato"; FALHAS=$((FALHAS + 1)) ;; esac
 cp "$PROJ/bak.json" "$PROJ/.claude/settings.json"; rm "$PROJ/bak.json" "$PROJ/bak-local.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ambiente limpo depois dos casos de env: $(conferir)"; FALHAS=$((FALHAS + 1)); }
+# autoMode que o usuário decidiu manter fica no global (só vale lá): não é chave fora do padrão
+cp "$CASA/.claude/settings.json" "$CASA/bak-global.json"
+jq '. + {autoMode: {x: 1}}' "$CASA/bak-global.json" >"$CASA/.claude/settings.json"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou autoMode no global: $(conferir)"; FALHAS=$((FALHAS + 1)); }
+jq '. + {model: "x", autoMode: {}}' "$CASA/bak-global.json" >"$CASA/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"chaves fora do padrao: model"*) ;; *) echo "divergiu: conferir-padrao nao listou so o model com autoMode no global"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"fora do padrao: "*autoMode*) echo "divergiu: conferir-padrao listou autoMode como fora do padrao"; FALHAS=$((FALHAS + 1)) ;; esac
+cp "$CASA/bak-global.json" "$CASA/.claude/settings.json"; rm "$CASA/bak-global.json"
 jq '.fallbackModel = [] | .modelSettings["claude-sonnet-5-5"].effortLevel = "high" | .modelSettings["claude-opus-5-5"].autoCompactWindow = 200000 | del(.env.ANTHROPIC_DEFAULT_HAIKU_MODEL) | del(.extraKnownMarketplaces["claude-padrao"].autoUpdate) | del(.disableClaudeAiConnectors) | del(.env.CLAUDE_CODE_SUBAGENT_MODEL) | .env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING = "1"' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"
 # modelSettings com mais que effort já é configuração no global; outra variável de env e o
 # advisorModel (o /advisor grava lá) também
@@ -720,7 +728,7 @@ while read -r arq carimbo soma; do
 done <<'CARIMBOS'
 claude-md.md 2.15.0 2011460674
 agente/padrao-modelos.md 2.17.0 923782473
-agente/padrao-configuracao.md 2.17.0 1808456880
+agente/padrao-configuracao.md 2.17.2 830896740
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de
@@ -816,6 +824,20 @@ inv=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/aplicar/
 case "$inv" in *SENHA_DE_TESTE* | *CHAVE_DE_TESTE*) echo "divergiu: inventariar imprimiu credencial da URL do MCP"; FALHAS=$((FALHAS + 1)) ;; esac
 ok=$(printf '%s' "$inv" | jq -r '[(.settings_global | map(.chave)) == ["model"], .mcp_user[0].url == "https://mcp.exemplo.dev/sse?(oculto)"] | all')
 [ "$ok" = true ] || { echo "divergiu: inventariar (BOM ou URL do MCP): $(printf '%s' "$inv" | jq -c '[.settings_global, .mcp_user]')"; FALHAS=$((FALHAS + 1)); }
+# segredo escrito em regra, hook, chave desconhecida e caminho de URL também não sai; o resto da
+# regra segue reconhecível
+cat >"$CASA/.claude/settings.json" <<'JSON'
+{"permissions":{"allow":["Bash(curl -H \"Authorization: Bearer SEGREDO_NA_REGRA\" https://api.exemplo.dev:*)","Bash(npm run test:*)"]},
+ "hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"sh x.sh --token=SEGREDO_NO_HOOK"}]}]},
+ "apiKeyHelper":"echo sk-ant-SEGREDODETESTE1234567890"}
+JSON
+printf '%s' '{"mcpServers":{"a":{"type":"http","url":"https://h.exemplo.dev/s/CHAVE9NO9CAMINHO9abcdef1234/mcp"}}}' >"$CASA/.claude.json"
+inv=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/aplicar/inventariar.py --projeto "$(nativo "$CASA")")
+case "$inv" in *SEGREDO_NA_REGRA* | *SEGREDO_NO_HOOK* | *SEGREDODETESTE* | *CHAVE9NO9CAMINHO*) echo "divergiu: inventariar imprimiu segredo de regra, hook, chave ou caminho de URL"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$inv" in *'Bash(curl'*) ;; *) echo "divergiu: inventariar escondeu a regra com segredo inteira em vez do trecho"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$inv" in *'Bash(npm run test:*)'*) ;; *) echo "divergiu: inventariar alterou a regra sem segredo"; FALHAS=$((FALHAS + 1)) ;; esac
+ok=$(printf '%s' "$inv" | jq -r '[.mcp_user[0].url == "https://h.exemplo.dev/s/(oculto)/mcp"] | all')
+[ "$ok" = true ] || { echo "divergiu: inventariar (caminho da URL do MCP): $(printf '%s' "$inv" | jq -c .mcp_user)"; FALHAS=$((FALHAS + 1)); }
 rm -rf "$CASA"
 
 # Opcionais (scripts/opcional.py). Code Mode: a variável mora no settings global, o único em

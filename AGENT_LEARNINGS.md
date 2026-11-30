@@ -121,3 +121,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: mandei trocas de texto num `py.sh - <<'PY'` com `\n`, `\ ` e `\uXXXX` dentro das strings; o script quebrou com `SyntaxError` numa vez e, na outra, juntou cinco casos de teste numa linha só do `testar.sh` (refiz à mão).
 - Evitar: escrever barra invertida dentro de string Python não crua num heredoc — o que chega ao interpretador não é o que foi digitado, e o erro só aparece no arquivo alterado.
 - Fazer: troca que tem barra invertida vai pelo Edit; se for script, grave-o com o Write, use `chr(92)` ou string crua, e confira a linha alterada (`sed -n 'Np' arquivo | cat -A`) antes de seguir.
+
+### `case` com dois trechos da mesma saída, no `testar.sh` (2026-11-30)
+- Erro: um caso novo conferia dois trechos com um padrão só (`*'trecho A'*'trecho B'*`) e reprovou, porque na saída o B vinha antes do A.
+- Evitar: juntar num padrão de `case` dois trechos cuja ordem na saída não é garantida (JSON, lista de achados).
+- Fazer: um `case` por trecho, como os casos vizinhos do `conferir-padrao.sh` fazem.

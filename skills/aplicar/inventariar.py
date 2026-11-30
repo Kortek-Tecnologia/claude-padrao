@@ -5,8 +5,12 @@ destino sugerido de cada item pelo padrão. Só LÊ; imprime JSON.
     sh <plugin>/scripts/py.sh <dir da skill>/inventariar.py [--projeto P]
 
 Segredos não saem: do `env` do settings global e de MCP vêm só os NOMES das
-variáveis/cabeçalhos, nunca os valores, e a URL de MCP sai sem usuário, senha
-nem query (o JSON vai para o transcript). O projeto é o diretório corrente, ou
+variáveis/cabeçalhos, nunca os valores, e a URL de MCP sai sem usuário, senha,
+query nem segmento de caminho que pareça chave (o JSON vai para o transcript).
+Nos demais valores (regra de permissão, hook, `statusLine`, chave desconhecida, `command`
+de MCP) sai `(oculto)` só o trecho com cara de credencial: valor depois de `Bearer`,
+`token`, `password`, `secret`, `authorization` etc., formatos conhecidos de token e
+usuário:senha de URL. O projeto é o diretório corrente, ou
 o dado em --projeto.
 """
 
@@ -83,16 +87,74 @@ def ler_json(arq: Path):
         return None
 
 
+# Trecho com cara de credencial dentro de uma string (regra de permissão, comando de hook,
+# chave desconhecida): sai `(oculto)` e o resto fica legível.
+OCULTO = "(oculto)"
+_NAO_OCULTO = r"(?!\(oculto\))"
+_VALOR = r"[^\s\"'&;,)]+"
+# usuário e senha de URL
+_URL_USUARIO = re.compile(r"://[^/\s:@]+:[^/\s@]+@")
+# formatos conhecidos de token, onde aparecerem
+_FORMATOS = re.compile(
+    r"sk-[A-Za-z0-9_-]{16,}"
+    r"|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}"
+    r"|github_pat_[A-Za-z0-9_]{20,}"
+    r"|glpat-[A-Za-z0-9_-]{16,}"
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|AKIA[0-9A-Z]{16}"
+    r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?"
+)
+# O valor depois de um rótulo (o rótulo fica); `Bearer X` / `Basic X` depois do rótulo contam
+# juntos. Só com `=` ou `:` — "token count" é texto — e nunca o `*` do fim de uma regra
+# (`Bash(gh auth token:*)` segue inteira).
+_ROTULO = re.compile(
+    r"(token|apikey|api_key|api-key|password|passwd|secret|authorization)([\"']?\s*[=:]\s*[\"']?)"
+    + _NAO_OCULTO + r"(?!\*)(?:(?:Bearer|Basic)\s+)?" + _VALOR,
+    re.I,
+)
+# opção de linha de comando com o valor na palavra seguinte (`--token X`, `--api-key X`)
+_OPCAO = re.compile(
+    r"(--?[A-Za-z-]*(?:token|apikey|api-key|password|passwd|secret)[A-Za-z-]*)(\s+)"
+    + _NAO_OCULTO + r"(?![-*])" + _VALOR,
+    re.I,
+)
+# `Bearer X` e `Basic X` soltos: só com cara de credencial ("Basic usage" é texto)
+_ESQUEMA = re.compile(r"\b(Bearer|Basic)(\s+)" + _NAO_OCULTO + r"[A-Za-z0-9+/=._~-]{8,}", re.I)
+
+
+def sem_segredo(valor):
+    """Percorre str, list e dict; em cada string, troca por `(oculto)` só o trecho com cara
+    de credencial. Os outros tipos voltam como estão."""
+    if isinstance(valor, str):
+        s = _URL_USUARIO.sub("://" + OCULTO + "@", valor)
+        s = _FORMATOS.sub(OCULTO, s)
+        s = _ROTULO.sub(lambda m: m.group(1) + m.group(2) + OCULTO, s)
+        s = _OPCAO.sub(lambda m: m.group(1) + m.group(2) + OCULTO, s)
+        return _ESQUEMA.sub(lambda m: m.group(1) + m.group(2) + OCULTO, s)
+    if isinstance(valor, list):
+        return [sem_segredo(v) for v in valor]
+    if isinstance(valor, dict):
+        return {k: sem_segredo(v) for k, v in valor.items()}
+    return valor
+
+
+def segmento_com_chave(seg: str) -> bool:
+    """Segmento de caminho de URL que parece chave embutida: 20+ de [A-Za-z0-9_-], com letra e dígito."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_-]{20,}", seg)) and bool(re.search(r"[A-Za-z]", seg)) and bool(re.search(r"\d", seg))
+
+
 def url_sem_segredo(url):
     """A URL do servidor sem o que costuma levar credencial: usuário e senha, query
-    e fragmento (`?api_key=...`). Fica o bastante para reconhecer o servidor."""
+    e fragmento (`?api_key=...`) e o segmento do caminho que parece chave (20+ caracteres
+    com letra e dígito). Fica o bastante para reconhecer o servidor."""
     if not isinstance(url, str):
         return None
     try:
         p = urlsplit(url)
     except ValueError:
         return "(oculto)"
-    limpa = urlunsplit((p.scheme, p.netloc.rsplit("@", 1)[-1], p.path, "", ""))
+    caminho = "/".join(OCULTO if segmento_com_chave(s) else s for s in p.path.split("/"))
+    limpa = urlunsplit((p.scheme, p.netloc.rsplit("@", 1)[-1], caminho, "", ""))
     return limpa + ("?(oculto)" if p.query or p.fragment else "")
 
 
@@ -102,7 +164,7 @@ def destino_settings(cfg: dict) -> list[dict]:
     for k, v in cfg.items():
         if k == "permissions" and isinstance(v, dict):
             for pk, pv in v.items():
-                itens.append({"chave": f"permissions.{pk}", "valor": pv, "destino": PERMISSOES.get(pk, "time")})
+                itens.append({"chave": f"permissions.{pk}", "valor": sem_segredo(pv), "destino": PERMISSOES.get(pk, "time")})
             continue
         if k == "env" and isinstance(v, dict):
             for nome in sorted(v):
@@ -114,7 +176,7 @@ def destino_settings(cfg: dict) -> list[dict]:
                 )
                 itens.append({"chave": f"env.{nome}", "valor": "(oculto)", "destino": d})
             continue
-        itens.append({"chave": k, "valor": v, "destino": DESTINO.get(k, "avaliar")})
+        itens.append({"chave": k, "valor": sem_segredo(v), "destino": DESTINO.get(k, "avaliar")})
     return itens
 
 
@@ -126,7 +188,7 @@ def resumo_mcp(servidores: dict) -> list[dict]:
             {
                 "nome": nome,
                 "tipo": s.get("type") or ("stdio" if "command" in s else "?"),
-                "command": s.get("command"),
+                "command": sem_segredo(s.get("command")),
                 "url": url_sem_segredo(s.get("url")),
                 "env": sorted((s.get("env") or {}).keys()),
                 "headers": sorted((s.get("headers") or {}).keys()),
