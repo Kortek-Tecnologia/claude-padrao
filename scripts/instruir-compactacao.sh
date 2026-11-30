@@ -9,7 +9,7 @@
 # - Subagent: o que ele já coletou ou fez. O coletor e o leitor compactam aos 100K
 #   (`autoCompactWindow` no frontmatter: acima disso o Haiku paga a requisição inteira no
 #   preço alto), e um resumo que solta os fatos já lidos devolve a coleta pela metade.
-# - `/compact <foco>` (o usuário passou instrução: `custom_instructions` não é null) → cala:
+# - `/compact <foco>` (o usuário passou instrução: `custom_instructions` não é null nem vazio) → cala:
 #   o foco pedido vale sozinho.
 # - Nunca bloqueia nem falha: sem entrada legível, imprime a lista da sessão do mesmo jeito.
 #   No hooks.json leva `onFailure: "continue"`.
@@ -19,7 +19,7 @@ nl='
 entrada=
 while IFS= read -r linha || [ -n "$linha" ]; do entrada="$entrada$linha$nl"; done
 case "$entrada" in
-  *'"custom_instructions":null'* | *'"custom_instructions": null'*) ;;
+  *'"custom_instructions":null'* | *'"custom_instructions": null'* | *'"custom_instructions":""'* | *'"custom_instructions": ""'*) ;;
   *'"custom_instructions"'*) exit 0 ;;
 esac
 case "$entrada" in

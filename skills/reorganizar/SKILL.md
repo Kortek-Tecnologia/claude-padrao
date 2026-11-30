@@ -72,7 +72,8 @@ exata, a verificação, e o `git grep` que tem de sair vazio no fim.
 Mostre, curto: o comando de verificação e o resultado da linha de base; a tabela de lotes
 (n · de → para · consumidores · risco); o que ficou fora e por quê; o branch. Depois, uma só
 chamada `AskUserQuestion` — "Aprovar e mover?": **Aprovar e executar (Recomendado)** · **Só
-alguns lotes** · **Só a lista**. Sessão sem como perguntar (`claude -p`), ou "só a lista": pare
+alguns lotes** (os números vêm nas notas; sem eles, um segundo `AskUserQuestion` com os lotes
+em `multiSelect`) · **Só a lista**. Sessão sem como perguntar (`claude -p`), ou "só a lista": pare
 aqui.
 
 ## 3. Executar

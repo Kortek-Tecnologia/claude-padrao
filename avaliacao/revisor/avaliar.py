@@ -181,7 +181,10 @@ def main() -> int:
         s.reconfigure(encoding="utf-8")
     casos = carregar_casos()
     if args.casos:
-        quer = set(args.casos.split(","))
+        quer = {i for i in args.casos.split(",") if i}
+        faltam = sorted(quer - {c["id"] for c in casos})
+        if faltam:
+            ap.error(f"--casos: id que não existe em casos.py: {', '.join(faltam)}")
         casos = [c for c in casos if c["id"] in quer]
     if args.conferir:
         return conferir(casos)

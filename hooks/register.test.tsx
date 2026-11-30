@@ -108,7 +108,7 @@ test('agent.spawn: papel fixo sobe no modelo do papel, qualquer que seja o pedid
   expect((await sobe($, { subagentType: 'Explore' })).model).toBe('haiku')
   expect((await sobe($, { subagentType: 'Plan', model: 'sonnet' })).model).toBe('opus')
   expect((await sobe($, { subagentType: 'padrao:executor', model: 'opus' })).model).toBe('sonnet')
-  expect((await sobe($, { subagentType: 'padrao:coletor', model: 'haiku' })).model).toBe('haiku')
+  expect((await sobe($, { subagentType: 'padrao:coletor', model: 'opus' })).model).toBe('haiku')
   expect(vistos.length).toBe(4)
 })
 
@@ -148,6 +148,9 @@ test('decidir: fork e retomada passam; agente que só lê não sobe como teammat
   expect(decidir({ ...base, subagentType: 'padrao:executor', isTeammate: true, model: 'opus' })).toEqual({ model: 'sonnet' })
   expect(decidir({ ...base, subagentType: 'teammate', isTeammate: true })).toBe(null)
   expect(decidir({ ...base, subagentType: 'Explore', workflow: { runId: 'wf_1', agentIndex: 1 } } as any)).toEqual({ model: 'haiku' })
+  // o `decidir` não lê `workflow` de propósito: a regra é a mesma do subagent
+  const dwf = decidir({ ...base, subagentType: 'general-purpose', model: 'fable', workflow: { runId: 'wf_1', agentIndex: 1 } } as any)
+  expect(dwf && 'deny' in dwf).toBe(true)
   // o que passa como veio (no teste de ponta a ponta, sem o hook o resultado seria o mesmo)
   expect(decidir({ ...base, subagentType: 'padrao:coletor' })).toBe(null)
   expect(decidir(base)).toBe(null)

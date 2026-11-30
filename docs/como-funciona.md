@@ -32,7 +32,7 @@ flowchart LR
 | `hooks/hooks.json` | liga os seis hooks; todos com `shell: bash` e timeout de 10 s (a trava de leitura e o hook de abertura, 30 s); as duas travas com `onFailure: "block"` (falhou, bloqueia), os dois lembretes — o da documentação e o das pendências — e a instrução da compactação com `onFailure: "continue"` (falhou, o commit, o fim do turno ou a compactação segue — por extenso, porque no Code Mode o hook que falha sem a chave recusa a chamada) |
 | `skills/aplicar/modelos/` | **fonte única** do padrão: o `aplicar` grava a partir dela e o hook de abertura compara com ela |
 | `scripts/py.sh` | acha `python3`, `python` ou `py` 3.9+ (no Windows o `python3` costuma ser o atalho quebrado da Store) e roda com `-I`; o que mora na pasta `WindowsApps` fica por último mesmo quando roda — ver [Status line principal](#status-line-principal--o-interpretador) |
-| `agents/*.md` | os quatro agentes; os que só leem têm `tools` fechado e `disallowedTools`; coletor e leitor, `autoCompactWindow: 100000` — ver [Instrução da compactação](#instrução-da-compactação--instruir-compactacaosh) |
+| `agents/*.md` | os quatro agentes; os que só leem têm `tools` fechado e `disallowedTools`; coletor e leitor, `autoCompactWindow: 100000` — ver [Instrução da compactação](#instrução-da-compactação--instruir-compactacaosh); cada agente tem teto de turnos (`maxTurns`: coletor e leitor 30, revisor 40, executor 100): ao chegar nele o agente para e devolve o que tem, e a sessão o retoma com `SendMessage` |
 | `statusline/` | `statusline.py` é de terceiro (Jhonatan de Souza); nossas linhas ficam entre `padrao: início` e `padrao: fim` ou marcadas `# padrao` |
 | `scripts/opcional.py` | liga, desliga e mostra os dois opcionais (Code Mode e Fable como advisor); as skills `code-mode` e `advisor` só o chamam — ver [Os opcionais](#os-opcionais--opcionalpy) |
 | `hooks/register.ts` | o mod, declarado em `modules` no `hooks.json`: a linha dos subagents (hook `ui.render` em `AgentRow`) e a política de modelos no `agent.spawn` — ver [Trava de modelo no mod](#trava-de-modelo-no-mod--agentspawn); testes em `hooks/register.test.tsx` |
@@ -423,6 +423,7 @@ flowchart TD
   G["Bash ou PowerShell com git"] --> C{"algum segmento é<br/>git … commit?"}
   C -->|"não"| S0["segue, sem abrir jq"]
   C -->|"sim, de lote do arrumar"| S1["segue"]
+  C -->|"sim, em outro repositório"| S4["segue, sem gastar<br/>a anotação"]
   C -->|"sim, e a mudança<br/>é só de documentação"| S3["segue, sem gastar<br/>a anotação"]
   C -->|"sim"| N{"há anotação<br/>da sessão?"}
   N -->|"sim: a skill rodou,<br/>ou já lembrei"| S2["segue e gasta<br/>a anotação"]
@@ -458,6 +459,14 @@ flowchart TD
   20 de 75 e 3 de 38 commits com a skill antes, para 61 e 37 lembretes — na maioria o Claude
   repete o commit sem rodá-la. Quanto disso era commit só de documentação o transcript não
   diz; a linha "documentação antes do commit" do `medir` segue contando esses commits.
+- **Commit de outro repositório passa sem lembrete** (2.17.3), sem gastar a anotação: quando o
+  comando abre com um só `cd <dir>` (ligado ao resto por `&&`, `;` ou quebra de linha) ou usa `git -C <dir>` (não os dois),
+  com `<dir>` literal (sem `$`, crase, `~` no início, barra invertida nem glob; aspas em volta passam), e a
+  raiz git de `<dir>` (relativo ao `cwd` da sessão, `git rev-parse --show-toplevel`) difere da
+  raiz da sessão. Qualquer dúvida — variável, pasta inexistente, mais de um `cd`, `cd` em subshell, condicionado ou seguido de `&` ou `||`, `rev-parse`
+  falhando num dos lados — cobra como antes; `cd subpasta && git commit` no mesmo repositório
+  também. Os dois `git` só rodam quando o comando tem `cd ` ou ` -C `. Motivo: o commit de
+  sandbox de teste levou o lembrete duas vezes.
 - **Fora:** os lotes do `/padrao:arrumar` (mensagem que começa por `arrumar: lote `, em `-m "…"`
   ou na 1ª linha do heredoc; o plano já cuidou da documentação) e o commit que o usuário roda no
   terminal, que não é chamada de ferramenta. Citar `arrumar: lote` em outro ponto do comando não
@@ -524,7 +533,7 @@ imprime uma de duas listas.
 |---|---|
 | sessão principal | plano aprovado e o que falta, decisões (e as que o usuário pode querer desfazer), arquivos alterados, saída real da última verificação, autorizações dadas e o escopo de cada uma |
 | subagent (a entrada traz `agent_type`) | a tarefa recebida e o formato pedido, cada fato já coletado com `arquivo:linha` e o trecho exato, o que foi alterado e a saída das verificações, o que falta ler ou fazer |
-| `/compact <foco>` (`custom_instructions` não é `null`) | nada: o foco do usuário vale sozinho |
+| `/compact <foco>` (`custom_instructions` não é `null` nem vazio) | nada: o foco do usuário vale sozinho |
 
 Medido em sessão real (v2.1.331, Windows, `claude -p --plugin-dir` com o HOME real, numa pasta
 do scratchpad só com o `modelos/settings.json`, Opus 5.5; 2026-11-24):

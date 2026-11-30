@@ -74,8 +74,8 @@ flowchart TD
 
 | Item do global | Vai para |
 |---|---|
-| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline` | descartados: o padrão fixa |
-| `env`, `hooks`, `permissions.deny/ask`, `enabledPlugins` | `.claude/settings.json` (time, no git); o `deny` se une às regras do padrão, que negam a leitura de `.env`, `.env.local`, `.env.*.local` e `.env.production` (`.env.example` segue legível) |
+| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` | descartados: o padrão fixa |
+| `env`, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces` | `.claude/settings.json` (time, no git); o `deny` se une às regras do padrão, que negam a leitura de `.env`, `.env.local`, `.env.*.local` e `.env.production` (`.env.example` segue legível) |
 | `env` com nome de segredo (TOKEN, KEY, SECRET, PASS, URL…), idioma, tema | `.claude/settings.local.json` (pessoal, fora do git) |
 | `permissions.allow` | pergunta regra a regra: do time ou pessoal |
 | `CLAUDE.md` global, memórias | `CLAUDE.md` do projeto, só o que é fato durável dele |
@@ -345,7 +345,9 @@ flowchart LR
 - Agentes do plugin: `padrao:coletor` e `padrao:leitor` (haiku, só leem; o leitor roda sem o
   `CLAUDE.md`, para análise que não pode se contaminar pela documentação), `padrao:executor` e
   `padrao:revisor` (sonnet). Coletor e leitor compactam aos 100K (`autoCompactWindow` no
-  frontmatter): acima disso o Haiku paga a requisição inteira cinco vezes mais caro.
+  frontmatter): acima disso o Haiku paga a requisição inteira cinco vezes mais caro. Cada um tem
+  teto de turnos (`maxTurns`: coletor e leitor 30, revisor 40, executor 100); ao chegar nele o
+  agente para e devolve o que tem.
 
 ## Onde mora cada configuração
 
@@ -444,8 +446,9 @@ Depois `/padrao:aplicar` troca o `extraKnownMarketplaces` e o `enabledPlugins`.
   `git commit` uma vez e a segunda tentativa sempre passa — o hook não sabe se o diff tem algo
   documentado, e commit preso é pior que doc velha. Vê só o commit que o Claude roda pelo Bash ou
   pelo PowerShell (o seu, no terminal, não passa por ele) e não cobra os lotes do
-  `/padrao:arrumar` nem a mudança só de documentação (quando o comando não muda de pasta e
-  todo caminho do `git status` é `.md`, `.mdx`, `.rst` ou `.adoc`). Se o hook falhar, o commit
+  `/padrao:arrumar`, o commit de outro repositório (`cd <pasta>` ou `git -C <pasta>` literal, de
+  outra raiz git que a da sessão) nem a mudança só de documentação (quando o comando não muda de
+  pasta e todo caminho do `git status` é `.md`, `.mdx`, `.rst` ou `.adoc`). Se o hook falhar, o commit
   segue.
 - **Leitura de `.env` negada.** O `.claude/settings.json` do padrão nega `Read` em `.env`,
   `.env.local`, `.env.*.local` e `.env.production`, na raiz e em qualquer subpasta; vale também

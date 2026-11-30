@@ -19,6 +19,9 @@
 #   o plano já cuidou da documentação.
 # - Mudança só de documentação (todo caminho do `git status` é .md, .mdx, .rst ou
 #   .adoc) passa sem lembrete: não há o que a skill corrigir.
+# - Commit de outro repositório (`cd <dir> &&` ou `git -C <dir>` com <dir> literal, de
+#   outra raiz git que a da sessão) passa sem lembrete e sem gastar a anotação; na
+#   dúvida (variável, pasta inexistente, mais de um `cd`, `cd` que não abre o comando), cobra como antes.
 #
 # A anotação é por sessão (`session_id`), não por repositório: ~12% dos commits
 # do histórico rodam fora do cwd da sessão (`cd outro && git commit`, `git -C`).
@@ -103,17 +106,105 @@ sem_heredoc() {
     }
     END { if (fim != "") printf "%s", corpo }'
 }
-commits=$(segmentar "$(printf '%s\n' "$cmd" | sem_heredoc)" | grep -Ec "$commit")
+segs=$(segmentar "$(printf '%s\n' "$cmd" | sem_heredoc)")
+commits=$(printf '%s\n' "$segs" | grep -Ec "$commit")
 [ "${commits:-0}" -gt 0 ] 2>/dev/null || exit 0
 # Lote do /padrao:arrumar: a MENSAGEM do commit começa por `arrumar: lote `, em
 # `-m "…"` ou na 1ª linha de `-m "$(cat <<EOF`. Citar o texto em outro ponto do
 # comando não isenta, e commit comum no mesmo comando continua cobrado.
-lotes=$(printf '%s\n' "$cmd" | awk -v q="[\"']" '
-  { n += gsub("-m[ \t]*" q "arrumar: lote ", "&") }
-  ant ~ /-m[ \t]*"\$\(cat[ \t]*<</ && /^arrumar: lote / { n++ }
-  { ant = $0 }
-  END { print n + 0 }')
+lotes=0
+case "$cmd" in
+  *'arrumar: lote '*)
+    lotes=$(printf '%s\n' "$cmd" | awk -v q="[\"']" '
+      { n += gsub("-m[ \t]*" q "arrumar: lote ", "&") }
+      ant ~ /-m[ \t]*"\$\(cat[ \t]*<</ && /^arrumar: lote / { n++ }
+      { ant = $0 }
+      END { print n + 0 }')
+    ;;
+esac
 [ "${lotes:-0}" -ge "$commits" ] 2>/dev/null && exit 0
+
+# Commit de outro repositório: `cd <dir> && git commit` ou `git -C <dir> commit`, com
+# <dir> literal (sem `$`, crase, `~` no início, barra invertida nem glob; aspas em volta passam),
+# e a raiz git de <dir> (relativo à pasta da sessão) diferente da raiz da sessão. Não é
+# commit do projeto: sai sem lembrete e sem gastar a anotação. Qualquer dúvida (um só
+# commit no comando, mais de um `cd`, `cd` que não abre o comando, `cd` e `-C` juntos, pasta que não existe, `git`
+# falhando num dos dois lados) devolve 1, e o lembrete sai como antes. Os dois `git
+# rev-parse` só rodam quando o comando tem `cd ` ou ` -C `.
+# `palavra`: põe em `arg` a 1ª palavra de $1 sem aspas e em `sobra` o resto; falha se
+# não for literal.
+palavra() {
+  arg=; sobra=
+  case "$1" in
+    \"*) x=${1#\"}; case "$x" in *\"*) ;; *) return 1 ;; esac; arg=${x%%\"*}; sobra=${x#*\"} ;;
+    \'*) x=${1#\'}; case "$x" in *\'*) ;; *) return 1 ;; esac; arg=${x%%\'*}; sobra=${x#*\'} ;;
+    *) arg=${1%% *}; sobra=${1#"$arg"} ;;
+  esac
+  case "$arg" in
+    '' | -* | \~* | *\$* | *\`* | *\\* | *\** | *\?* | *\[* | *\"* | *\'*) return 1 ;;
+  esac
+  return 0
+}
+outro_repo() {
+  [ -n "$pasta" ] && [ "$commits" -eq 1 ] || return 1
+  case "$cmd" in *'cd '* | *' -C '*) ;; *) return 1 ;; esac
+  case "$cmd" in *pushd* | *popd*) return 1 ;; esac
+  cs=$(printf '%s\n' "$segs" | grep -E "$commit")
+  ncd=0; cdir=; cfdir=
+  while IFS= read -r s; do
+    while [ "${s# }" != "$s" ]; do s=${s# }; done
+    [ -n "$s" ] || continue
+    [ "$s" = "$cs" ] && break
+    case "$s" in
+      cd) return 1 ;;
+      cd\ *)
+        ncd=$((ncd + 1))
+        r=${s#cd }
+        while [ "${r# }" != "$r" ]; do r=${r# }; done
+        palavra "$r" || return 1
+        case "$sobra" in *[!\ ]*) return 1 ;; esac
+        cdir=$arg
+        ;;
+    esac
+  done <<EOF
+$segs
+EOF
+  [ "$ncd" -le 1 ] || return 1
+  if [ -n "$cdir" ]; then
+    # O `cd` tem de abrir o comando e ligar-se ao resto por `&&`, `;` ou quebra de linha:
+    # em subshell, condicionado (`x && cd`) ou seguido de `&` ou `||`, ele não vale para o commit.
+    nl='
+'
+    r=$cmd
+    while :; do case "$r" in ' '* | "$nl"*) r=${r#?} ;; *) break ;; esac; done
+    case "$r" in 'cd '*) r=${r#cd } ;; *) return 1 ;; esac
+    while [ "${r# }" != "$r" ]; do r=${r# }; done
+    case "$r" in
+      "\"$cdir\""*) r=${r#"\"$cdir\""} ;;
+      "'$cdir'"*) r=${r#"'$cdir'"} ;;
+      "$cdir"*) r=${r#"$cdir"} ;;
+      *) return 1 ;;
+    esac
+    while [ "${r# }" != "$r" ]; do r=${r# }; done
+    case "$r" in '&&'* | ';'* | "$nl"*) ;; *) return 1 ;; esac
+  fi
+  pre=${cs%% commit*}
+  case "$pre" in
+    *' -C'*)
+      case "$pre" in *' -C '*) ;; *) return 1 ;; esac
+      palavra "${pre#* -C }" || return 1
+      case "$sobra" in *' -C'*) return 1 ;; esac
+      cfdir=$arg
+      ;;
+  esac
+  [ -z "$cdir" ] || [ -z "$cfdir" ] || return 1
+  alvo=${cdir:-$cfdir}
+  [ -n "$alvo" ] || return 1
+  raiz_a=$(git --no-optional-locks -C "$pasta" rev-parse --show-toplevel 2>/dev/null) && [ -n "$raiz_a" ] || return 1
+  raiz_b=$(git --no-optional-locks -C "$pasta" -C "$alvo" rev-parse --show-toplevel 2>/dev/null) && [ -n "$raiz_b" ] || return 1
+  [ "$raiz_a" != "$raiz_b" ]
+}
+outro_repo && exit 0
 
 # Mudança só de documentação: a skill não teria o que corrigir (ela mesma encerra em uma
 # linha nesse caso), e o lembrete custaria um turno à toa. Passa sem lembrete e sem gastar

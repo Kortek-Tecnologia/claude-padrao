@@ -126,3 +126,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: um caso novo conferia dois trechos com um padrão só (`*'trecho A'*'trecho B'*`) e reprovou, porque na saída o B vinha antes do A.
 - Evitar: juntar num padrão de `case` dois trechos cuja ordem na saída não é garantida (JSON, lista de achados).
 - Fazer: um `case` por trecho, como os casos vizinhos do `conferir-padrao.sh` fazem.
+
+### Til no meio do caminho não é expansão do shell (2026-11-30)
+- Erro: a ficha do `cobrar-docs.sh` mandou tratar como não literal toda pasta com `~`; o caminho do scratchpad no Windows tem `CHRIST~1.NAS` (nome curto), e a regra nova não valia para o caso que a motivou. Os testes do executor passavam, porque `mktemp -d` no Git Bash devolve `/tmp/...`.
+- Evitar: recusar `~` em qualquer posição; testar regra de caminho só com pasta do `mktemp`.
+- Fazer: o shell só expande `~` no início da palavra; e sondar a regra com um caminho real do Windows (nome curto, espaço, letra de unidade) antes de aceitar.

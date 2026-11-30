@@ -21,7 +21,7 @@ liste os arquivos alterados.
 - **Excluir**: dependência de terceiros (`node_modules/`, `.venv/`, `vendor/`, submódulos);
   build, cache e saída gerada (`dist/`, `build/`, `__pycache__/`); arquivo gerado por ferramenta
   (lockfiles, cliente gerado por schema); o que o `.gitignore` ignora, menos `.env*` (só os nomes
-  das variáveis); os arquivos do plugin acima; `.claude/memoria/`, `AGENT_LEARNINGS.md`, `_audit/`.
+  das variáveis); os arquivos do plugin listados nas regras de toda a execução do `SKILL.md`; `.claude/memoria/`, `AGENT_LEARNINGS.md`, `_audit/`.
 - **Nunca excluir**: o que descreve build, deploy ou execução (`Dockerfile`, compose,
   `.github/workflows/`, scripts de operação); testes, que mostram a convenção praticada;
   configuração de aplicação versionada.
@@ -58,7 +58,7 @@ do levantamento: a régua é a norma que a ferramenta lê e o que o projeto prat
 
 ## Trilha C — o que a documentação diz → `CONFRONTO.md`
 
-Confronte `SISTEMA.md` e `INFRA.md` com `CLAUDE.md`, `AGENTS.md`, `.claude/rules/`, `docs/`, os
+Confronte `SISTEMA.md` e `INFRA.md` (no foco só docs, que pula a trilha B, só o `SISTEMA.md`) com `CLAUDE.md`, `AGENTS.md`, `.claude/rules/`, `docs/`, os
 demais .md, comentários e docstrings. Registre toda divergência, inclusive pequena: a
 severidade classifica, o plano filtra.
 

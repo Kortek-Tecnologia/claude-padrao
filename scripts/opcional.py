@@ -175,7 +175,9 @@ def advisor(acao: str | None, raiz: Path) -> None:
     cfg, texto = ler(arq, LOCAL)
     alvo = fable_do_padrao()
     mudou = False
+    trocou = None
     if acao == "ligar" and cfg.get(CHAVE) != alvo:
+        trocou = cfg.get(CHAVE)
         cfg[CHAVE] = alvo
         mudou = True
     elif acao == "desligar" and CHAVE in cfg:
@@ -195,7 +197,10 @@ def advisor(acao: str | None, raiz: Path) -> None:
         print(f"Advisor neste projeto: {do_global} · {CHAVE} em {GLOBAL} (vale em todas as pastas)")
     else:
         print(f"Advisor neste projeto: desligado · nenhum settings traz {CHAVE}")
-    if mudou:
+    if mudou and trocou:
+        print(f"gravado em {LOCAL}, trocado de {json.dumps(trocou, ensure_ascii=False)} para {json.dumps(alvo, ensure_ascii=False)}: "
+              "vale a partir da próxima sessão deste projeto")
+    elif mudou:
         print(f"gravado em {LOCAL}: vale a partir da próxima sessão deste projeto")
     elif acao:
         print("nada a gravar: já estava assim")

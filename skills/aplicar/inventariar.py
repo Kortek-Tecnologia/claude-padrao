@@ -176,6 +176,9 @@ def destino_settings(cfg: dict) -> list[dict]:
                 )
                 itens.append({"chave": f"env.{nome}", "valor": "(oculto)", "destino": d})
             continue
+        if k == "env":  # settings inválido (não é objeto): o valor pode ser segredo
+            itens.append({"chave": "env", "valor": "(oculto)", "destino": "avaliar"})
+            continue
         itens.append({"chave": k, "valor": sem_segredo(v), "destino": DESTINO.get(k, "avaliar")})
     return itens
 

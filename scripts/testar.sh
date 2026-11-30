@@ -513,7 +513,31 @@ espera "documentacao e codigo" deny "$(docs "$(cwd_de d4 'git commit -am a')")"
 git -C "$REPO" checkout -q app.sh; printf 'x\n' >"$REPO/requirements.txt"
 espera "arquivo novo que nao e documentacao" deny "$(docs "$(cwd_de d5 'git add -A && git commit -m a')")"
 espera "pasta que nao e repositorio" deny "$(jq -cn --arg d "$DADOS" '{session_id: "d6", cwd: $d, tool_name: "Bash", tool_input: {command: "git commit -m a"}}' | CLAUDE_PLUGIN_DATA="$DADOS" sh "$D/cobrar-docs.sh" | jq -r '.hookSpecificOutput.permissionDecision')"
-rm -rf "$DADOS" "$REPO"
+# Commit de outro repositório (cd <dir> && git commit, git -C <dir> commit): passa sem lembrete e
+# sem gastar a anotação; mesmo repositório, dir com variável ou inexistente: cobrado.
+OUTRO=$(mktemp -d)
+git -C "$OUTRO" init -q && git -C "$OUTRO" config user.email t@t && git -C "$OUTRO" config user.name t
+mkdir -p "$REPO/subpasta"
+espera "cd para outro repositorio" PASSA "$(docs "$(cwd_de o1 "cd $OUTRO && git commit -m x")")"
+[ ! -e "$DADOS/docs-o1" ] || { echo "divergiu: cobrar-docs: commit de outro repositorio criou anotacao"; FALHAS=$((FALHAS + 1)); }
+espera "commit da sessao depois do de outro repositorio" deny "$(docs "$(cwd_de o1 'git commit -m x')")"
+espera "git -C outro repositorio" PASSA "$(docs "$(cwd_de o2 "git -C $OUTRO commit -m x")")"
+espera "git -C outro repositorio entre aspas" PASSA "$(docs "$(cwd_de o3 "git -C \"$OUTRO\" commit -m x")")"
+espera "cd subpasta do mesmo repositorio" deny "$(docs "$(cwd_de o4 'cd subpasta && git commit -m x')")"
+espera "cd com variavel" deny "$(docs "$(cwd_de o5 'cd "$X" && git commit -m x')")"
+espera "cd para pasta que nao existe" deny "$(docs "$(cwd_de o6 'cd /pasta/que/nao/existe && git commit -m x')")"
+espera "dois cd" deny "$(docs "$(cwd_de o7 "cd $OUTRO && cd $OUTRO && git commit -m x")")"
+# O `cd` só vale para o commit se abre o comando e se liga ao resto por `&&`, `;` ou quebra de linha
+espera "cd ; commit em outro repositorio" PASSA "$(docs "$(cwd_de o8 "cd $OUTRO; git commit -m x")")"
+espera "cd em subshell, o commit fica na sessao" deny "$(docs "$(cwd_de o9 "(cd $OUTRO && true); git commit -m x")")"
+espera "cd em segundo plano" deny "$(docs "$(cwd_de o10 "cd $OUTRO & git commit -m x")")"
+espera "cd || commit" deny "$(docs "$(cwd_de o11 "cd $OUTRO || git commit -m x")")"
+espera "cd condicionado" deny "$(docs "$(cwd_de o12 "false && cd $OUTRO; git commit -m x")")"
+# til no meio do nome é texto (nome curto do Windows: CHRIST~1); no início o shell o expande
+mkdir "$OUTRO/rep~1" && git -C "$OUTRO/rep~1" init -q
+espera "pasta com til no meio do nome" PASSA "$(docs "$(cwd_de o13 "cd $OUTRO/rep~1 && git commit -m x")")"
+espera "cd ~" deny "$(docs "$(cwd_de o14 'cd ~ && git commit -m x')")"
+rm -rf "$DADOS" "$REPO" "$OUTRO"
 # Pendência em aberto no fim do turno (cobrar-pergunta.sh, evento Stop): recusa uma vez a
 # resposta que termina com oferta ou pendência; passam a continuação, a resposta sem
 # pendência, a frase só dentro de código, a entrada inválida e a falta do jq (falha ABERTA).
@@ -554,7 +578,7 @@ case "$(para 'Não fiz commit.' | sh "$D/cobrar-pergunta.sh" | jq -r .reason)" i
 # do resumo. Sai na automática e no /compact sem foco; cala quando o usuário passou o foco dele;
 # entrada vazia não o cala (nunca falha nem bloqueia).
 comp() { printf '%s' "$1" | sh "$D/instruir-compactacao.sh"; }
-for e in '{"hook_event_name":"PreCompact","trigger":"auto","custom_instructions":null}' '{"trigger": "manual", "custom_instructions": null}' ''; do
+for e in '{"hook_event_name":"PreCompact","trigger":"auto","custom_instructions":null}' '{"trigger": "manual", "custom_instructions": null}' '{"trigger":"manual","custom_instructions":""}' '{"trigger": "manual", "custom_instructions": ""}' ''; do
   case "$(comp "$e")" in *"plano aprovado"*"decisoes tomadas"*"arquivos alterados"*"ultima verificacao"*) ;; *) echo "divergiu: instruir-compactacao calou em: $e"; FALHAS=$((FALHAS + 1)) ;; esac
 done
 # no subagent (a entrada traz agent_type) a instrução é outra: os fatos já coletados e o que falta
@@ -838,6 +862,12 @@ case "$inv" in *'Bash(curl'*) ;; *) echo "divergiu: inventariar escondeu a regra
 case "$inv" in *'Bash(npm run test:*)'*) ;; *) echo "divergiu: inventariar alterou a regra sem segredo"; FALHAS=$((FALHAS + 1)) ;; esac
 ok=$(printf '%s' "$inv" | jq -r '[.mcp_user[0].url == "https://h.exemplo.dev/s/(oculto)/mcp"] | all')
 [ "$ok" = true ] || { echo "divergiu: inventariar (caminho da URL do MCP): $(printf '%s' "$inv" | jq -c .mcp_user)"; FALHAS=$((FALHAS + 1)); }
+# env que não é objeto (settings inválido): o valor não sai, e o item vai para "avaliar"
+printf '%s' '{"env":"SEGREDO_NO_ENV_TEXTO"}' >"$CASA/.claude/settings.json"
+inv=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/aplicar/inventariar.py --projeto "$(nativo "$CASA")")
+case "$inv" in *SEGREDO_NO_ENV_TEXTO*) echo "divergiu: inventariar imprimiu o env que nao e objeto"; FALHAS=$((FALHAS + 1)) ;; esac
+ok=$(printf '%s' "$inv" | jq -r '[.settings_global[] | select(.chave == "env") | .destino == "avaliar" and .valor == "(oculto)"] | any')
+[ "$ok" = true ] || { echo "divergiu: inventariar (env que nao e objeto): $(printf '%s' "$inv" | jq -c .settings_global)"; FALHAS=$((FALHAS + 1)); }
 rm -rf "$CASA"
 
 # Opcionais (scripts/opcional.py). Code Mode: a variável mora no settings global, o único em
@@ -881,6 +911,11 @@ tem "advisor ligar" "$(opc advisor ligar --projeto "$PROJ")" "Advisor neste proj
 vale "advisor no local, com o resto" ".advisorModel == \"$fable\" and .syncClaudeAiPlugins == false" "$LOC"
 tem "advisor desligar" "$(opc advisor desligar --projeto "$PROJ")" "Advisor neste projeto: desligado"
 vale "advisor sai do local" '. == {syncClaudeAiPlugins: false}' "$LOC"
+# ligar sobre outro valor já gravado: a mensagem diz que trocou
+printf '{"advisorModel":"opus"}' >"$LOC"
+tem "advisor ligar troca outro valor" "$(opc advisor ligar --projeto "$PROJ")" "trocado de \"opus\" para \"$fable\""
+vale "advisor trocado grava o do padrao" ".advisorModel == \"$fable\"" "$LOC"
+printf '{"syncClaudeAiPlugins":false}' >"$LOC"
 # advisorModel no global (o /advisor grava lá): o estado diz de onde vem e avisa
 printf '{"advisorModel":"opus"}' >"$GLOB"
 saida=$(opc advisor --projeto "$PROJ")
@@ -1234,6 +1269,10 @@ rm -rf "$PYT"
 # (sem chamar o Claude; a rodada de verdade é paga e roda à parte).
 sh "$D/py.sh" avaliacao/revisor/avaliar.py --conferir >/dev/null 2>&1 ||
   { echo "divergiu: avaliacao do revisor: $(sh "$D/py.sh" avaliacao/revisor/avaliar.py --conferir 2>&1 | tail -n 3)"; FALHAS=$((FALHAS + 1)); }
+# --casos com id que nao existe sai com erro e diz qual (nao filtra para lista vazia e sai 0)
+saida=$(sh "$D/py.sh" avaliacao/revisor/avaliar.py --conferir --casos id-que-nao-existe 2>&1) &&
+  { echo "divergiu: avaliacao do revisor: --casos com id inexistente saiu com 0"; FALHAS=$((FALHAS + 1)); }
+case "$saida" in *"id-que-nao-existe"*) ;; *) echo "divergiu: avaliacao do revisor: --casos nao diz qual id nao existe: $saida"; FALHAS=$((FALHAS + 1)) ;; esac
 
 if [ "$FALHAS" -eq 0 ]; then
   echo "hooks: todas as decisoes conferem"
