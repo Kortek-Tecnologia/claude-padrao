@@ -2,12 +2,13 @@
 
 [![testes](https://github.com/Kortek-Tecnologia/claude-padrao/actions/workflows/testes.yml/badge.svg)](https://github.com/Kortek-Tecnologia/claude-padrao/actions/workflows/testes.yml)
 
-Plugin de [Claude Code](https://code.claude.com) que deixa todo projeto no mesmo padrão:
-configuração **no projeto** e global limpo, modelos da **família 5.5** com papéis fixos — **Opus
-decide, Sonnet executa lote com ficha, Haiku coleta** — e documentação curta e
-verdadeira. Funciona no Windows (Git Bash) e no Linux.
+Plugin de [Claude Code](https://code.claude.com) que deixa todo projeto no mesmo padrão e o
+mantém assim com hooks, não com disciplina: configuração **no projeto** e global limpo, agentes
+que só leem **travados em leitura**, documentação **curta e verdadeira**, e modelos da
+**família 5.5** com papéis fixos — Opus decide, Sonnet executa lote com ficha, Haiku coleta.
+Funciona no Windows (Git Bash) e no Linux.
 
-- [O que ele resolve](#o-que-ele-resolve)
+- [O que ele resolve](#o-que-ele-resolve) · [O que foi medido](#o-que-foi-medido)
 - [Visão geral](#visão-geral)
 - [Os comandos](#os-comandos)
 - [O que roda sozinho](#o-que-roda-sozinho)
@@ -21,9 +22,27 @@ verdadeira. Funciona no Windows (Git Bash) e no Linux.
 | Problema | O que o padrão faz |
 |---|---|
 | Configuração solta no `~/.claude` muda o comportamento de um projeto para outro sem ninguém ver | Leva tudo para o projeto, versionado; o global fica só com a interface do terminal |
-| O Opus, o modelo caro, fazendo trabalho braçal — ler arquivo, varrer log — e subagents herdando o modelo da sessão | Papel fixo por modelo, travado por hook; quem só coleta roda em Haiku |
 | Documentação que mente (porta errada, comando velho) e `CLAUDE.md` inchado, pago em toda sessão | `/padrao:arrumar` levanta e corrige com um OK; antes de cada commit, a doc que o diff deixou falsa é corrigida. O que o código responde não se documenta: texto que o repete desatualiza e o contradiz |
 | Arquivo fora do lugar, cópia `_final`, resíduo versionado e versão solta (`latest`, branch, sem lockfile) que muda o build sem ninguém mexer | `/padrao:arrumar` confere a estrutura pela convenção do próprio projeto e fixa as versões na que está em uso |
+| Subagent de coleta ou de revisão, que devia só ler, gravando arquivo ou rodando comando que altera o projeto | Trava de leitura: nesses agentes, cada comando do Bash passa por uma lista de comandos de leitura e toda ferramenta que grava fica fechada |
+| Subagent herdando o modelo da sessão, ou subindo num modelo fora do combinado, sem ninguém ver | Papel fixo por modelo, travado por hook; `/padrao:medir` mostra, pelos transcripts, se a delegação aconteceu |
+
+## O que foi medido
+
+O que tem número está aqui; o que não tem, também. Detalhes e limites de cada medição em
+[`docs/como-funciona.md`](docs/como-funciona.md#testes).
+
+- **Revisor** (`padrao:revisor`, Sonnet 5.5): em 18 diffs de teste, achou os 12 defeitos
+  plantados, no lugar do gabarito, e não apontou defeito falso nos 6 de controle. O conjunto
+  saturou: serve de regressão, não de prova de que ele acha qualquer bug.
+- **Trava de leitura**: em sessão real, de 14 comandos pedidos ao pé da letra a um agente que só
+  lê, os 5 de leitura rodaram e os 9 que gravam foram recusados, com o repositório igual no fim.
+  As decisões de cada hook são conferidas a cada commit, no Ubuntu e no Windows.
+- **Economia de custo: não demonstrada.** No benchmark do ganho (issues do SWE-bench Verified
+  no sympy, o Claude Code sem e com o plugin, Opus 5.5 nos dois), o acerto foi igual (15 de 21
+  issues em cada braço, sem regressão), nenhuma sessão delegou e a diferença de custo ficou
+  dentro do ruído. Em tarefa curta o plugin não atrapalha nem ajuda; ganho em sessão longa,
+  que é onde os papéis por modelo entrariam, não foi medido.
 
 ## Visão geral
 
