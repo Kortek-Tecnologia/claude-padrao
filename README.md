@@ -479,7 +479,7 @@ skills/           aplicar (+ inventário e modelos), arrumar (+ levantamento, re
 statusline/       status line principal
 .claude/          CLAUDE.md deste repositório (contexto de quem mantém, não do plugin)
 docs/             como funciona por dentro
-avaliacao/        avaliação do revisor com defeitos plantados (roda à parte: custa)
+avaliacao/        avaliação do revisor com defeitos plantados e benchmark do ganho (rodam à parte: custam)
 .github/          CI: testes e validação dos diagramas
 ```
 

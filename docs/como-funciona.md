@@ -1197,6 +1197,73 @@ Medido (v2.1.326, Windows, Sonnet 5.5, uma sessão por caso, quatro em paralelo)
 - **Como rodar:** `sh scripts/py.sh avaliacao/revisor/avaliar.py --saida <pasta>`, com HOME falso
   e o token na env, como no teste de ponta a ponta abaixo, para não gravar no `~/.claude` real.
 
+**Benchmark do ganho** (`avaliacao/ganho/`): compara, na mesma tarefa, o Claude Code sem o
+plugin (braço `sem`: só a árvore do projeto) e com ele (braço `com`: a árvore mais o que o
+`/padrao:aplicar` deixa — `.claude/settings.json`, `CLAUDE.md`, `docs/agente/`,
+`AGENT_LEARNINGS.md` — e a sessão com `--plugin-dir`), em custo, tempo, turnos e acerto. Modelo
+e effort são os de `modelos/settings.json`, iguais nos dois braços. As tarefas são do SWE-bench
+Verified, repositório `sympy/sympy`; o repositório guarda só os ids (`tarefas.json`), nada do
+conjunto (issue, patch, testes). A árvore da sessão vem de `git archive` do `base_commit`, sem
+histórico, para a sessão não achar a correção em commit futuro; o `test_patch` só entra depois
+dela. O `rodar.py` tem um modo por chamada, nesta ordem:
+
+1. `--baixar --cache DIR`: o conjunto de dados, o espelho do sympy e o venv (com `mpmath`,
+   `pytest` e `setuptools` em versões fixadas no topo do script).
+2. `--conferir --cache DIR [--tarefas ... | --candidatas]`, grátis: o teste novo tem de falhar na
+   base e passar com o patch de referência. Grava `conferido.json`, com os `PASS_TO_PASS` que
+   passam com o patch neste ambiente (`p2p_ok`): a avaliação das sessões cobra só esses.
+3. `--rodar --cache DIR --saida DIR2`, **pago**: uma sessão `claude -p` por tarefa, braço e
+   repetição, no máximo duas em paralelo, com teto por sessão (`--teto-usd`, padrão 5, e
+   `--tempo-min`, padrão 45). Cada sessão usa um HOME falso novo, sem variável `CLAUDE*` nem
+   `ANTHROPIC*`, e o token vem de um arquivo (`claude setup-token`; `~/.padrao-bench-token`,
+   `--token-arquivo` ou `PADRAO_GANHO_TOKEN_ARQUIVO`), nunca impresso nem gravado. Resolvida =
+   todos os `FAIL_TO_PASS` e todos os `p2p_ok` passam depois da sessão. `--claude EXE` troca o
+   executável (teste sem custo).
+4. `--relatorio DIR2`: por braço e por tarefa (resolvidas, custo, tempo, turnos, custo por
+   modelo, e quantas sessões usaram mais de um modelo, o que mostra se houve delegação) e a
+   diferença do `com` para o `sem`; grava `resumo.json`.
+
+**Modo lote.** Com uma correção pequena por sessão o Opus resolve sozinho e não há delegação a
+medir. O lote (`"lotes"` em `tarefas.json`: id, a tarefa `base` que dá o commit e a lista de
+tarefas) põe várias issues na mesma sessão, num commit em que todas existem; o pedido é o mesmo
+nos dois braços. Para conferir, grátis: `--conferir --cache DIR --lote ID` monta o commit da
+tarefa `base`, aplica os `test_patch` de todas e exige que cada tarefa tenha um
+`FAIL_TO_PASS` falhando; aplica os patches de referência de todas e exige que todos os
+`FAIL_TO_PASS` passem. Grava `lote:ID` no `conferido.json`, com `passam`, os testes que passam
+no fim, que a avaliação cobra que sigam passando. Para rodar, **pago**: `--rodar --cache DIR
+--saida DIR2 --lote ID` (`--lote` não se combina com `--tarefas` nem `--piloto`; `--tempo-min`
+padrão 90): uma sessão por braço e repetição, no commit base do lote. Depois dela, os arquivos
+de teste de qualquer `test_patch` do lote voltam ao `HEAD`, todos os `test_patch` entram e o
+pytest roda neles. Cada tarefa está resolvida quando todos os seus `FAIL_TO_PASS` passam, e as
+`regressoes` são os testes de `passam` (fora os `FAIL_TO_PASS`) que deixaram de passar. O
+`--relatorio` soma as issues resolvidas (k de n) e as regressões por braço, e uma pasta de
+saída tem só avulsas ou só lotes. O token também pode vir em `PADRAO_GANHO_TOKEN`, na env de
+quem chama (lido antes do arquivo, e não passa à sessão com esse nome).
+
+`--listar` mostra as tarefas e o `testar.sh` o confere sem rede.
+
+**Resultado de 2026-11-30** (v2.1.332, Windows, Opus 5.5 `medium`, preço de lista): nas tarefas
+que este benchmark alcança, o plugin não muda o resultado nem aciona a delegação.
+
+| Rodada | Braço | Sessões | Resolvidas | Custo por sessão | Tempo mediano | Turnos | Sessões com mais de um modelo |
+|---|---|---|---|---|---|---|---|
+| avulsas (`24562`, `24443`) | `sem` | 2 | 2 de 2 | US$ 0,15 e 0,20 | 58 s | 7 | 0 |
+| avulsas | `com` | 2 | 2 de 2 | US$ 0,13 e 0,18 | 74 s | 6 | 0 |
+| lote `sympy-1.8-a` (7 issues) | `sem` | 3 | 15 de 21 | US$ 0,48 · 0,61 · 0,68 | 219 s | 22 | 0 |
+| lote `sympy-1.8-a` | `com` | 3 | 15 de 21 | US$ 0,50 · 0,53 · 0,53 | 207 s | 20 | 0 |
+
+- Nenhuma sessão subiu subagent, nos dois braços: o Opus resolveu tudo na sessão, que é o que a
+  política manda para mudança de poucas chamadas de ferramenta. Não há ganho de delegação a
+  medir aqui, só a ausência de perda.
+- O custo do braço `com` saiu 12% menor nas duas rodadas, mas as faixas se cruzam e são duas e
+  três sessões por braço: é ruído até prova em contrário.
+- No lote, as mesmas duas issues (`20428` e `21930`) ficaram sem resolver nas seis sessões, com
+  zero regressão; a sessão corrige o defeito por outro caminho que o teste do gabarito não aceita.
+- Limites: um projeto, só Python, `claude -p`, correções de 2020 a 2023 que o modelo
+  provavelmente conhece de treino (sete turnos para achar e corrigir um bug no sympy), e sessão
+  de três a quatro minutos. A sessão longa de verdade — horas, contexto de centenas de milhares
+  de tokens, vários lotes —, que é onde a política promete ganho, este benchmark não reproduz.
+
 Não cobre o texto das skills. Para elas, o **teste de ponta a ponta**:
 
 1. Projeto de exemplo no scratchpad, com documentação errada de propósito, e um HOME falso com

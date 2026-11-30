@@ -25,6 +25,7 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 | `skills/` | os comandos — `aplicar` (+ `inventariar.py`, `modelos/`), `arrumar` (levanta, um OK, executa tudo; o `SKILL.md` fica abaixo de 15 KB para voltar inteiro depois da compactação, com a fase 1 em `levantar.md`, as regras de documentação em `regras-docs.md`, em `checagens.md` os desvios de segurança e de CI da trilha B e, em `padronizacao.md`, os de estrutura de arquivos por convenção e de versões fixadas), `reorganizar` (executa a lista "de → para" de arquivos-fonte que o `arrumar` deixa no relatório; só com verificação que roda), `medir` (+ `medir-modelos.py`) e os opcionais `code-mode` e `advisor` (só chamam o `opcional.py`) — e `atualizar-docs`, fora do menu: o Claude a chama antes de commitar (o `cobrar-docs.sh` cobra), e ela roda num subagent em Sonnet (`context: fork`) |
 | `statusline/` | `statusline.py` (principal; a skill `aplicar` a instala em `~/.claude/`). A linha dos subagents é só o mod (`hooks/register.ts`): a reserva `subagentStatusLine` saiu na 2.13.0 |
 | `avaliacao/revisor/` | avaliação do `padrao:revisor` com defeitos plantados (18 casos): projeto de exemplo (`base/`), os casos (`casos.py`) e o `avaliar.py` (`--conferir` não custa; a rodada de verdade abre uma sessão por caso) |
+| `avaliacao/ganho/` | benchmark do ganho do plugin: o Claude Code sem e com o `padrao` nas mesmas tarefas do SWE-bench Verified (sympy); `rodar.py` (`--conferir` não custa; `--rodar` abre sessões pagas) e `tarefas.json` com só os ids |
 | `docs/como-funciona.md` | para quem mantém: peças, decisões dos hooks, skills, testes e publicação (o README é para quem usa) |
 | `AGENT_LEARNINGS.md` | erros do agente neste repositório e a abordagem certa; lido sob demanda (modelo e `docs/agente/padrao-*.md` em `skills/aplicar/modelos/`) |
 
@@ -66,7 +67,7 @@ seis hooks (inclusive sem `jq`; o `conferir-padrao.sh` com HOME falso), a status
 line principal, que nenhum modelo mudou sem subir o carimbo, que o inventário não imprime valor do `env`,
 as contas do `medir-modelos.py` (tokens, custo a preço de lista, faixas de contexto, advisor), o
 `opcional.py` (liga, desliga, não toca em JSON inválido) e que os casos da avaliação do revisor
-estão de pé (`avaliar.py --conferir`). Não cobre
+estão de pé (`avaliar.py --conferir`), e que o `rodar.py --listar` do benchmark do ganho e as recusas do `--rodar` funcionam sem rede. Não cobre
 o texto das skills. Depois: `claude plugin validate --strict .`. O CI (`.github/workflows/testes.yml`)
 roda o `testar.sh` no Ubuntu (lá o sh é dash e o awk pode ser mawk) e no Windows. As skills se testam de ponta
 a ponta num sandbox: roteiro em `docs/como-funciona.md#testes`.
