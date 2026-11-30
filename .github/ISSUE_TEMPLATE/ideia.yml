@@ -1,0 +1,23 @@
+name: Ideia ou mudança de comportamento
+description: Uma regra nova, uma peça configurável, um caso que o padrão não cobre.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: O problema
+      description: O que aconteceu no seu projeto que o padrão não resolveu, ou resolveu mal. Um caso real vale mais que a regra geral.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: A proposta
+      description: O que mudaria, e em que peça (hook, skill, modelo que o aplicar grava).
+    validations:
+      required: true
+  - type: textarea
+    id: custo
+    attributes:
+      label: O que ela custa
+      description: Quem usa hoje muda de comportamento? Algum hook passa a abrir mais um processo por chamada? Algo deixa de falhar fechado?

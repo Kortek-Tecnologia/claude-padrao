@@ -8,14 +8,15 @@ que só leem **travados em leitura**, documentação **curta e verdadeira**, e m
 **família 5.5** com papéis fixos — Opus decide, Sonnet executa lote com ficha, Haiku coleta.
 Funciona no Windows (Git Bash) e no Linux.
 
-- [O que ele resolve](#o-que-ele-resolve) · [O que foi medido](#o-que-foi-medido)
+- [O que ele resolve](#o-que-ele-resolve) · [Comece em cinco minutos](#comece-em-cinco-minutos)
+- [O que foi medido](#o-que-foi-medido)
 - [Visão geral](#visão-geral)
 - [Os comandos](#os-comandos)
 - [O que roda sozinho](#o-que-roda-sozinho)
 - [Modelos e delegação](#modelos-e-delegação)
 - [Onde mora cada configuração](#onde-mora-cada-configuração)
-- [Instalar](#instalar) · [Atualizar](#atualizar) · [Segurança e limites](#segurança-e-limites)
-- [Desenvolver](#desenvolver) · [Licença](#licença)
+- [Instalar](#instalar) · [Atualizar](#atualizar) · [Desfazer](#desfazer)
+- [Segurança e limites](#segurança-e-limites) · [Desenvolver](#desenvolver) · [Licença](#licença)
 
 ## O que ele resolve
 
@@ -26,6 +27,27 @@ Funciona no Windows (Git Bash) e no Linux.
 | Arquivo fora do lugar, cópia `_final`, resíduo versionado e versão solta (`latest`, branch, sem lockfile) que muda o build sem ninguém mexer | `/padrao:arrumar` confere a estrutura pela convenção do próprio projeto e fixa as versões na que está em uso |
 | Subagent de coleta ou de revisão, que devia só ler, gravando arquivo ou rodando comando que altera o projeto | Trava de leitura: nesses agentes, cada comando do Bash passa por uma lista de comandos de leitura e toda ferramenta que grava fica fechada |
 | Subagent herdando o modelo da sessão, ou subindo num modelo fora do combinado, sem ninguém ver | Papel fixo por modelo, travado por hook; `/padrao:medir` mostra, pelos transcripts, se a delegação aconteceu |
+
+## Comece em cinco minutos
+
+1. **Instale no projeto.** Do diretório dele, sem tocar no global (requisitos em
+   [Instalar](#instalar)):
+
+   ```
+   claude plugin marketplace add Kortek-Tecnologia/claude-padrao --scope project
+   claude plugin install padrao@claude-padrao --scope project
+   ```
+
+   A instalação grava só o marketplace e o plugin no `.claude/settings.json` do projeto; o
+   global e o resto seguem como estavam. Instalado, os hooks já valem nas sessões desse projeto
+   (a lista está em [O que roda sozinho](#o-que-roda-sozinho)).
+2. **Veja antes de mudar.** Numa sessão, `/padrao:aplicar só o plano` lê o seu `~/.claude` e o
+   projeto, mostra item por item o que iria para onde, e para: não grava nada. O `/padrao:medir`
+   também só lê: mostra, pelos transcripts desta máquina, em que modelo cada parte do trabalho
+   rodou e quanto custou a preço de lista.
+3. **Aplique com um OK.** `/padrao:aplicar` mostra o mesmo plano, espera o seu OK e guarda o
+   global como era antes de gravar.
+4. **Não serviu?** O caminho de volta está em [Desfazer](#desfazer).
 
 ## O que foi medido
 
@@ -65,7 +87,7 @@ flowchart LR
 
 | Comando | Quando | Pergunta |
 |---|---|---|
-| `/padrao:aplicar` | ao adotar o padrão, ou quando o hook de abertura avisar | um OK no plano |
+| `/padrao:aplicar [só o plano]` | ao adotar o padrão, ou quando o hook de abertura avisar | um OK no plano |
 | `/padrao:arrumar [foco]` | quando a documentação ou o `CLAUDE.md` envelhecerem | um OK no plano |
 | `/padrao:reorganizar [de → para]` | para mover os arquivos-fonte que o `arrumar` deixou no relatório | um OK na lista |
 | `/padrao:medir` | para ver se a política de modelos pegou | nenhuma |
@@ -90,6 +112,9 @@ flowchart TD
   G --> H["Global limpo"]
   H --> V["Confere: o hook de abertura fica calado"]
 ```
+
+`/padrao:aplicar só o plano` faz o inventário, mostra o plano e para: não grava nada, nem o
+backup.
 
 | Item do global | Vai para |
 |---|---|
@@ -453,6 +478,32 @@ claude plugin install padrao@claude-padrao --scope project
 
 Depois `/padrao:aplicar` troca o `extraKnownMarketplaces` e o `enabledPlugins`.
 
+## Desfazer
+
+O `/padrao:aplicar` só grava depois do seu OK e, antes, copia o global como era para
+`.claude/backup-global-<data>/` do projeto (fora do git). Enquanto esse backup existir, dá para
+voltar:
+
+1. **Projeto.** O que ele gravou aparece no `git status`: o `.claude/settings.json`, o bloco
+   entre `<!-- padrao:inicio` e `<!-- padrao:fim -->` do `CLAUDE.md`, `docs/agente/padrao-*.md`,
+   o `AGENT_LEARNINGS.md` (se não existia), linhas do `.gitignore` e, se havia servidor MCP no
+   global, o `.mcp.json`. Antes do commit, `git restore` nos alterados e apagar os novos; depois
+   do commit, `git revert`. Se o plano mexeu em outros projetos, o mesmo vale em cada um.
+2. **Global.** Copie de volta para `~/.claude/` o `settings.json` e o que mais estiver no backup
+   (`CLAUDE.md` global, agents, skills, memórias). A status line do padrão é o
+   `~/.claude/statusline.py`: apague-o se o `settings.json` restaurado não apontar para ele.
+3. **MCP do usuário.** O backup não leva o `~/.claude.json`, que tem tokens. Servidor que saiu
+   do escopo do usuário para o `.mcp.json` do projeto volta à mão, com
+   `claude mcp add --scope user`.
+4. **Plugin.**
+
+   ```
+   claude plugin uninstall padrao@claude-padrao --scope project
+   claude plugin marketplace remove claude-padrao --scope project
+   ```
+
+Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
+
 ## Segurança e limites
 
 - **Trava de leitura, fechada por padrão.** Cada segmento do comando precisa começar por um
@@ -486,6 +537,8 @@ Depois `/padrao:aplicar` troca o `extraKnownMarketplaces` e o `enabledPlugins`.
 - **Windows, caminho com mais de 260 caracteres:** o Python não enxerga (projeto em pasta muito
   funda). O `aplicar` confere pelo Bash o que o hook acusa; o `/padrao:medir` lê os transcripts
   mesmo assim (da 2.13.1 em diante).
+- **Achou um furo?** Relate em privado, como diz o [SECURITY.md](.github/SECURITY.md); não abra
+  issue pública com o comando que passa pela trava.
 
 ## Desenvolver
 
@@ -499,7 +552,7 @@ statusline/       status line principal
 .claude/          CLAUDE.md deste repositório (contexto de quem mantém, não do plugin)
 docs/             como funciona por dentro
 avaliacao/        avaliação do revisor com defeitos plantados e benchmark do ganho (rodam à parte: custam)
-.github/          CI: testes e validação dos diagramas
+.github/          CI (testes e validação dos diagramas), CONTRIBUTING, SECURITY e modelos de issue e de PR
 ```
 
 ```
@@ -512,7 +565,8 @@ valida os diagramas Mermaid a cada push. Publicar: suba a `version` em
 `.claude-plugin/plugin.json` — o aviso de versão nova compara com ela — e dê push. Mudou um
 modelo que vai para o projeto (`skills/aplicar/modelos/`): suba também o carimbo dele. Detalhes,
 árvore de decisão de cada hook e o teste de ponta a ponta das skills:
-[docs/como-funciona.md](docs/como-funciona.md).
+[docs/como-funciona.md](docs/como-funciona.md). Para propor mudança:
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Licença
 

@@ -1,6 +1,7 @@
 ---
 name: aplicar
 description: Aplica o padrão de Claude Code no projeto — leva o que mora no global (~/.claude, ~/.claude.json) para o projeto, deixa o global limpo e fixa modelos e subagents (Opus decide, Sonnet executa lote com ficha, Haiku coleta). Rode ao adotar o padrão num projeto ou quando o hook de abertura avisar algo fora do lugar.
+argument-hint: "[só o plano — mostra o que mudaria e não grava nada]"
 disable-model-invocation: true
 ---
 
@@ -124,6 +125,13 @@ o inventário mostra com `?(oculto)` — a query ou o usuário dela levam creden
 `.mcp.json` não pode ir ao git com o valor. Ou use `${VAR}` no `.mcp.json` e a variável no
 ambiente do usuário, ou ponha `.mcp.json` no `.gitignore`. Pergunte qual; copie o valor do
 `~/.claude.json` sem mostrá-lo.
+
+**O OK.** Argumento da chamada: **$ARGUMENTS**. Com `só o plano`, mostre o plano e pare: nada
+é gravado, nem o backup; diga que `/padrao:aplicar`, sem argumento, o executa. Sem argumento,
+peça o OK numa chamada `AskUserQuestion` — "Aplicar o plano?": **Aplicar (Recomendado)** ·
+**Só o plano** (para aqui, nada gravado). Mudança num destino vem nas notas ou no "Other":
+acerte o plano e siga. Sem a ferramenta (`claude -p`), mostre o plano e pergunte em texto: o OK
+vem na mensagem seguinte.
 
 ## 3. Backup
 

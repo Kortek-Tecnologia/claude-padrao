@@ -1,0 +1,59 @@
+name: Defeito
+description: Um hook, uma skill ou um script do plugin fez algo diferente do que o README ou a documentação dizem.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Furo na trava de leitura ou vazamento de segredo não vai aqui: relate em privado, como diz o SECURITY.md.
+  - type: input
+    id: versoes
+    attributes:
+      label: Versões
+      description: A do plugin (`.claude-plugin/plugin.json` ou `claude plugin list`) e a do Claude Code (`claude --version`).
+      placeholder: "padrao 2.x.y · Claude Code 2.1.x"
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Sistema e shell
+      placeholder: "Windows 11 com Git Bash · Ubuntu 24.04 com dash"
+    validations:
+      required: true
+  - type: dropdown
+    id: peca
+    attributes:
+      label: Peça
+      options:
+        - Hook de abertura (conferir-padrao)
+        - Hook de modelo ou o mod (agent.spawn, linha dos subagents)
+        - Trava de leitura
+        - Lembrete da documentação
+        - Lembrete das pendências
+        - Instrução da compactação
+        - /padrao:aplicar
+        - /padrao:arrumar ou /padrao:reorganizar
+        - /padrao:medir
+        - Status line
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu
+      description: O comando ou o pedido exato e a mensagem que voltou. Tire nomes e valores de segredo.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que devia ter acontecido
+    validations:
+      required: true
+  - type: textarea
+    id: reproduzir
+    attributes:
+      label: Como reproduzir
+      description: Os passos, do projeto mais simples em que o defeito aparece.

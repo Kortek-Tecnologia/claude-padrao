@@ -582,6 +582,11 @@ A seção `### Compact instructions` do bloco fica como está: a documentação 
 `# Compact instructions` e não exige nível nem texto de título — é texto comum do `CLAUDE.md`,
 que volta do disco depois da compactação. Não medido: o efeito dela num `/compact`.
 
+O OK do plano do `aplicar` é uma chamada `AskUserQuestion` (**Aplicar** · **Só o plano**); com o
+argumento `só o plano` a skill mostra o plano e para, sem gravar nada, nem o backup (2.17.6;
+ainda não exercitado em sessão real). O caminho de volta está no README, em "Desfazer": não há
+skill que desfaça.
+
 O `inventariar.py` só lê e imprime JSON com o destino de cada item (`DESTINO`,
 `PERMISSOES` e `SEGREDO` no topo do script): `padrao` (o modelo define), `time`, `local`,
 `global`, `avaliar` (pergunte) ou `descartar`. Do `env` e dos MCP saem só os nomes; nos outros valores (regra, hook, `command` de MCP, chave
