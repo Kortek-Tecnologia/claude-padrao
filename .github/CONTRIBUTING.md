@@ -49,7 +49,8 @@ das skills. Se rodou, diga no PR o que rodou e o resultado.
 
 ## No mesmo commit
 
-- Mudou comportamento: atualize o `README.md` e o `docs/como-funciona.md`.
+- Mudou comportamento: atualize o `README.md` e o `docs/como-funciona.md`. Se o trecho
+  também está no `README.en.md` (a versão curta em inglês), acerte lá.
 - Suba a `version` do `.claude-plugin/plugin.json` (semver): o aviso de versão nova compara
   com ela.
 - Escreva a entrada da versão no `CHANGELOG.md`, para quem usa: o que muda, se fecha furo

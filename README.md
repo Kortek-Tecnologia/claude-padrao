@@ -2,6 +2,8 @@
 
 [![testes](https://github.com/Kortek-Tecnologia/claude-padrao/actions/workflows/testes.yml/badge.svg)](https://github.com/Kortek-Tecnologia/claude-padrao/actions/workflows/testes.yml)
 
+[English](README.en.md)
+
 Plugin de [Claude Code](https://code.claude.com) que deixa todo projeto no mesmo padrão e o
 mantém assim com hooks, não com disciplina: configuração **no projeto** e global limpo, agentes
 que só leem **travados em leitura**, documentação **curta e verdadeira**, e modelos da
@@ -627,6 +629,7 @@ docs/             como funciona por dentro
 avaliacao/        avaliação do revisor com defeitos plantados e benchmark do ganho (rodam à parte: custam)
 .github/          CI (testes e validação dos diagramas), CONTRIBUTING, SECURITY e modelos de issue e de PR
 CHANGELOG.md      o que mudou em cada versão
+README.en.md      versão curta deste README, em inglês
 ```
 
 ```

@@ -8,6 +8,12 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 2.18.3 — 2026-12-01
+
+- [README em inglês](README.en.md): versão curta, com o essencial (o que resolve, cinco minutos,
+  o que foi medido, configurar, desfazer, segurança). O plugin segue em português: comandos,
+  mensagens dos hooks e o texto gravado no projeto.
+
 ## 2.18.2 — 2026-12-01
 
 - Este arquivo, e as releases no GitHub a partir dele. O `testar.sh` cobra uma entrada aqui para

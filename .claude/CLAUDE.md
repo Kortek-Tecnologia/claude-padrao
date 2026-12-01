@@ -27,6 +27,7 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 | `avaliacao/revisor/` | avaliação do `padrao:revisor` com defeitos plantados (18 casos): projeto de exemplo (`base/`), os casos (`casos.py`) e o `avaliar.py` (`--conferir` não custa; a rodada de verdade abre uma sessão por caso) |
 | `avaliacao/ganho/` | benchmark do ganho do plugin: o Claude Code sem e com o `padrao` nas mesmas tarefas do SWE-bench Verified (sympy); `rodar.py` (`--conferir` não custa; `--rodar` abre sessões pagas) e `tarefas.json` com só os ids |
 | `docs/como-funciona.md` | para quem mantém: peças, decisões dos hooks, skills, testes e publicação (o README é para quem usa) |
+| `README.en.md` | versão curta do README em inglês, para quem não lê português; a referência é o `README.md` (mudou ali o que ela repete — tabelas, requisitos, números medidos, peças do `PADRAO_DESLIGAR` —, mude nela) |
 | `CHANGELOG.md` | o que cada versão muda para quem usa (Segurança, e quando pede o `/padrao:aplicar`); uma entrada por versão publicada, e as releases do GitHub saem dele |
 | `AGENT_LEARNINGS.md` | erros do agente neste repositório e a abordagem certa; lido sob demanda (modelo e `docs/agente/padrao-*.md` em `skills/aplicar/modelos/`) |
 
