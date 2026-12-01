@@ -68,6 +68,10 @@ are in [`docs/como-funciona.md`](docs/como-funciona.md#testes) (Portuguese).
 - **Read-only lock**: in a real session, of 14 commands requested verbatim from a read-only
   agent, the 5 read commands ran and the 9 that write were denied, with the repository unchanged
   at the end. Each hook's decisions are checked on every commit, on Ubuntu, Windows and macOS.
+- **Compaction ceiling at 400K**: over 14 days of real use in two projects, compaction fired
+  more than 30 times, at a median of 365K, and no request went above 367K. Simulated on the
+  same transcripts, a lower ceiling does not cut cost in a way that holds (4% to 6%, within
+  the simulation's error): after compacting, the context is already back at 100K to 125K.
 - **Cost savings: not demonstrated.** In the gain benchmark (SWE-bench Verified issues in
   sympy, Claude Code without and with the plugin, Opus 5.5 in both), accuracy was the same (15
   of 21 issues in each arm, no regression), no session delegated, and the cost difference stayed

@@ -63,6 +63,11 @@ O que tem número está aqui; o que não tem, também. Detalhes e limites de cad
 - **Trava de leitura**: em sessão real, de 14 comandos pedidos ao pé da letra a um agente que só
   lê, os 5 de leitura rodaram e os 9 que gravam foram recusados, com o repositório igual no fim.
   As decisões de cada hook são conferidas a cada commit, no Ubuntu, no Windows e no macOS.
+- **Teto de compactação em 400K**: em 14 dias de uso real em dois projetos, a compactação
+  disparou mais de 30 vezes, com mediana de 365K, e nenhuma requisição passou de 367K.
+  Simulado nos mesmos transcripts, um teto menor não baixa o custo de forma que se sustente
+  (4% a 6%, dentro do erro da simulação): depois de compactar, o contexto já volta em 100K a
+  125K.
 - **Economia de custo: não demonstrada.** No benchmark do ganho (issues do SWE-bench Verified
   no sympy, o Claude Code sem e com o plugin, Opus 5.5 nos dois), o acerto foi igual (15 de 21
   issues em cada braço, sem regressão), nenhuma sessão delegou e a diferença de custo ficou

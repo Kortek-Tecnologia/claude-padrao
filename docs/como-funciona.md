@@ -159,7 +159,8 @@ com HOME falso, numa pasta só com o `modelos/settings.json`; o `/context` não 
 | `claude-mythos-5-2` (`--model`) | 19k / 400k | 19k / 1m |
 
 O Claude Code casa a chave pelo ID do modelo da sessão, também nos que o padrão não fixa como
-`model`. Não medido: a compactação disparando de fato aos 400K numa sessão longa.
+`model`. A compactação disparando de fato perto dos 400K em sessão longa foi medida depois, em
+uso real: ver [Onde está o custo da sessão principal](#onde-está-o-custo-da-sessão-principal-medido-em-2026-12-01).
 
 **Custo.** No Windows abrir um processo custa de 100 a 800 ms, e até a 2.7.1 o hook abria uns 45
 (`cat` de cada settings, `sed` de cada carimbo, `ls` de cada pasta). Desde a 2.7.2 os arquivos
@@ -1047,6 +1048,54 @@ Avaliado e não adotado:
   de vários repositórios. O lembrete chegou a ser escrito (só onde o projeto declara
   `PADRAO_VERIFICACAO`, lendo o transcript com a regra do `medir`) e não foi publicado, por
   falta de projeto em que o ganho pudesse ser medido.
+
+## Onde está o custo da sessão principal (medido em 2026-12-01)
+
+Medido nos transcripts de 14 dias de três projetos que usam o plugin (uma máquina, Opus 5.5,
+preço de lista de 2026-11-03; 1.288 a 4.756 requisições da sessão principal por projeto), só
+lendo. Serve para decidir o que vale construir: duas ideias caíram aqui.
+
+| | Cache lido | Escrita no cache | Saída | Entrada sem cache |
+|---|---|---|---|---|
+| parcela do custo da sessão principal | 52% a 70% | 16% a 26% | 15% a 22% | ~0% |
+
+- **O custo é requisições × contexto.** O contexto mediano por requisição vai de 212K a 330K, e
+  cada requisição o relê inteiro. Baixa a conta quem tira requisições da sessão principal (lote
+  no executor) ou encolhe o contexto; o resto é marginal.
+- **O teto de 400K dispara de fato.** Nos dois projetos com o teto valendo desde o começo do
+  período, mais de 30 compactações, com mediana de 365K antes de compactar, e nenhuma requisição
+  acima de 367K. No terceiro, sessões abertas antes de o `settings.json` do padrão chegar foram
+  a 785K; refeita com o teto de hoje, a conta dele sai uns 24% menor.
+- **Teto menor: fica de fora.** Simulado sobre os mesmos transcripts (o contexto cresce como
+  cresceu; ao passar do teto, paga ler tudo, escrever o resumo e regravar o contexto de depois
+  da compactação):
+
+  | Teto | Projeto A | Projeto B |
+  |---|---|---|
+  | 300K | −4% | −5% |
+  | 250K | −4% | −6% |
+  | 200K | +4% | −5% |
+  | 150K | +70% | +14% |
+
+  A simulação erra 8% para mais no teto de hoje, e não conta o que o modelo relê por ter
+  esquecido depois de compactar: o ganho de 4% a 6% está dentro do erro e ainda sai para mais.
+  O motivo é que o contexto volta em 100K a 125K depois de compactar (resumo e arquivos
+  recolocados), não perto do piso: teto baixo encurta o ciclo e multiplica as regravações. E
+  compactar custa fato (ver [Instrução da compactação](#instrução-da-compactação--instruir-compactacaosh)).
+- **Parada longa pesa pouco.** Toda a escrita vai no cache de 1 h; regravar o contexto depois de
+  mais de 1 h parado ou depois de compactar soma de 1% a 8% do custo.
+- **O piso.** A primeira requisição de cada sessão já tem de 55K a 65K de contexto, contra uns
+  18K numa pasta só com o `settings.json` do padrão. Relido em toda requisição, o piso soma de
+  18% a 29% dos tokens de cache lido. Não decomposto: o transcript não separa instruções do
+  sistema, ferramentas, MCP, plugins e `CLAUDE.md` (o `/context` separa); o piso é parecido no
+  projeto com 11 servidores MCP e nos sem nenhum.
+- **O que entra no contexto** (estimativa: caracteres ÷ 4, e o raciocínio do modelo não aparece
+  no transcript): respostas do próprio modelo, 32% a 42%; saída de Bash e PowerShell, 24% a
+  27%; arquivos lidos, 3% a 34%; MCP, 1% a 15%; relato de subagent, até 1%. A leitura que iria
+  ao coletor pesa muito num projeto e quase nada noutro: um aviso genérico de "delegue a
+  leitura" não serviria igual a todos.
+- **Limites:** três projetos de um usuário só, um modelo, 14 dias. Os scripts da análise não
+  estão no repositório.
 
 ## Workflow, agent teams, cache, `/goal` e worktree (2.17.0)
 
