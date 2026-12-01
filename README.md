@@ -7,7 +7,7 @@ mantém assim com hooks, não com disciplina: configuração **no projeto** e gl
 que só leem **travados em leitura**, documentação **curta e verdadeira**, e modelos da
 **família 5.5** com papéis fixos — Opus decide, Sonnet executa lote com ficha, Haiku coleta
 (padrão; ver [Configurar](#configurar)).
-Funciona no Windows (Git Bash) e no Linux.
+Funciona no Windows (Git Bash) e no Linux. No macOS os hooks passam no CI (bash 3.2, awk do BSD e zsh); as skills ainda não foram exercitadas lá.
 
 - [O que ele resolve](#o-que-ele-resolve) · [Comece em cinco minutos](#comece-em-cinco-minutos)
 - [O que foi medido](#o-que-foi-medido)
@@ -60,7 +60,7 @@ O que tem número está aqui; o que não tem, também. Detalhes e limites de cad
   saturou: serve de regressão, não de prova de que ele acha qualquer bug.
 - **Trava de leitura**: em sessão real, de 14 comandos pedidos ao pé da letra a um agente que só
   lê, os 5 de leitura rodaram e os 9 que gravam foram recusados, com o repositório igual no fim.
-  As decisões de cada hook são conferidas a cada commit, no Ubuntu e no Windows.
+  As decisões de cada hook são conferidas a cada commit, no Ubuntu, no Windows e no macOS.
 - **Economia de custo: não demonstrada.** No benchmark do ganho (issues do SWE-bench Verified
   no sympy, o Claude Code sem e com o plugin, Opus 5.5 nos dois), o acerto foi igual (15 de 21
   issues em cada braço, sem regressão), nenhuma sessão delegou e a diferença de custo ficou
@@ -574,7 +574,7 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
 - **Trava de leitura, fechada por padrão.** Cada segmento do comando precisa começar por um
   leitor conhecido e não gravar; sed e awk só com `--sandbox`. A regra olha o comando como o
   shell o entrega (sem aspas, com `$(…)` e comentário acompanhados); crase, heredoc, `$"…"` e a conta do
-  shell (`$((…))`) são recusados, e `git`, `sort`, `find`, `test` e afins não levam `$(…)`. Se o próprio hook falhar, a
+  shell (`$((…))`) são recusados, e `git`, `sort`, `find`, `test` e afins não levam `$(…)`. O que só o zsh expande (o shell do macOS) também é negado: `$X[…]`, `$=X`, a variável com modificador (`$X:s@a@b@`) onde pode virar opção, e conta em argumento do `printf` — com chaves é texto e passa (`${X}[0-9]`, `${REV}:arquivo`). Se o próprio hook falhar, a
   chamada é bloqueada; se o `jq` falhar, o agente que só lê é negado. Fica um caso: entrar (`cd`, `git -C`) num repositório bare versionado com
   config hostil — `git config --global safe.bareRepository explicit` fecha.
 - **Lembrete da documentação, aberto por padrão.** É lembrete na hora certa, não trava: recusa o
@@ -630,7 +630,7 @@ bash scripts/testar.sh
 claude plugin validate --strict .
 ```
 
-O CI roda o `testar.sh` no Ubuntu e no Windows e
+O CI roda o `testar.sh` no Ubuntu, no Windows e no macOS (lá, também contra o zsh de verdade) e
 valida os diagramas Mermaid a cada push. Publicar: suba a `version` em
 `.claude-plugin/plugin.json` — o aviso de versão nova compara com ela — e dê push. Mudou um
 modelo que vai para o projeto (`skills/aplicar/modelos/`): suba também o carimbo dele. Detalhes,

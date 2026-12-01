@@ -136,3 +136,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: acrescentei três casos com `cmd_de x5`, `x6` e `x7` sem ver que os casos seguintes já usavam esses ids; o lembrete recusa uma vez por sessão, então o caso vizinho passou a divergir e o `testar.sh` (4 minutos) teve de rodar de novo.
 - Evitar: escolher id de sessão olhando só as linhas de cima do ponto de inserção.
 - Fazer: antes de inserir caso do `cobrar-docs.sh` ou do `cobrar-pergunta.sh`, `grep -n 'cmd_de <id>' scripts/testar.sh` e usar um id que não existe no arquivo.
+
+### Arquivo de casos com comando de remoção, escrito por heredoc (2026-11-30)
+- Erro: gravei por heredoc um arquivo de casos de teste que tinha uma linha com `find … -delete`; a checagem de segurança do Claude Code recusou o comando inteiro (ela não distingue texto de teste de remoção), e nada rodou.
+- Evitar: pôr texto de comando que apaga (`rm`, `find -delete`) dentro de heredoc ou de `python -c` num comando do Bash.
+- Fazer: gravar o arquivo de casos pelo Write e chamar só o script; e preferir caso que cria um arquivo-sentinela (`touch PWN`, `sort -oPWN`) a caso que apaga.

@@ -28,6 +28,15 @@ jobs:
       - run: jq --version && python --version && awk --version | head -n 1
       - run: bash scripts/testar.sh
 
+  # macOS: o sh é o bash 3.2, o awk e o sed são os do BSD, e o zsh de verdade (o shell padrão
+  # de lá) está na imagem: os casos do zsh do testar.sh rodam nele, e não só a decisão.
+  testar-macos:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: jq --version && python3 --version && zsh --version && bash --version | head -n 1
+      - run: bash scripts/testar.sh
+
   diagramas:
     runs-on: ubuntu-26.04
     steps:

@@ -21,7 +21,8 @@
 #   sai como M_GT, para ninguém o confundir com redirecionamento.
 #
 # O que o corte não acompanha fica anotado em SEG_RUIM (vazio = nada): crase,
-# heredoc (`<<`), `$'...'`, `$"..."`, `${...}` com operador, a conta do shell
+# heredoc (`<<`), `$'...'`, `$"..."`, `${...}` com operador, as marcas e o subscrito
+# do zsh (`$=X`, `$~X`, `$^X`, `$X[...]`), a conta do shell
 # (`$((...))`, `$[...]`, `((...))`: ele executa a substituição escrita nela, mesmo
 # entre aspas simples) e barra invertida no fim da linha. A trava nega o comando inteiro; o cobrar-docs.sh ignora a anotação, e
 # para ele o corte segue o de sempre (parte na crase e nas chaves).
@@ -29,7 +30,17 @@
 # Com -v listar=1 o arquivo funciona sozinho: lê o comando da entrada e imprime
 # um segmento por linha, sem as marcas.
 
-BEGIN { M_GT = "\001"; M_SUB = "\002" }
+BEGIN { M_GT = "\001"; M_SUB = "\002"; NAO_NOME = " \t\n\r!\"#$%&\047()*+,-./:;<=>?@[\\]^`{|}~\001\002" }
+
+# nome_var(D): D é o texto logo depois de um `$` (e das marcas do zsh). Devolve quantos
+# caracteres o shell toma como nome de variável: letra, dígito, `_` e todo caractere fora
+# do ASCII — o zsh aceita identificador acentuado (`$é`), e ali o bash vê só texto —, ou
+# um dos especiais (`$@`, `$?`...). 0 se nenhum.
+function nome_var(d,    j) {
+  for (j = 1; j <= length(d); j++) if (index(NAO_NOME, substr(d, j, 1))) break
+  if (j > 1) return j - 1
+  return (d ~ /^[@*#?$!-]/) ? 1 : 0
+}
 
 function ruim(porque) { if (SEG_RUIM == "") SEG_RUIM = porque }
 
@@ -46,7 +57,7 @@ function inofensivo(resto,    fim) {
 # palavra atual começou (o número colado antes de um `>` é o descritor, e some
 # com ele). ps/pq/pp/pw = a pilha das substituições abertas: o comando de fora,
 # as aspas dele, os parênteses abertos dentro dela e o wi de fora.
-function segmentar(t, seg,    i, c, d, k, q, s, n, ip, wi, np, ps, pq, pp, pw) {
+function segmentar(t, seg,    i, c, d, k, m, r, q, s, n, ip, wi, np, ps, pq, pp, pw) {
   SEG_RUIM = ""
   gsub("[" M_GT M_SUB "]", "", t)
   q = ""; s = ""; n = 0; np = 0; ip = 1; wi = 0
@@ -90,6 +101,16 @@ function segmentar(t, seg,    i, c, d, k, q, s, n, ip, wi, np, ps, pq, pp, pw) {
       } else if (d == "\047" && q == "") ruim("$'...'")
       else if (d == "\"" && q == "") ruim("$ colado em aspas duplas (o bash entrega so o texto: tire o $)")
       else if (d == "[") ruim("$[...], a conta do shell (ele executa a substituicao que estiver nela)")
+      # zsh: `$=X`, `$~X` e `$^X` partem o valor em palavras ou o tratam como curinga; e
+      # `$X[...]` é subscrito, que ele expande de novo — a substituição escrita ali executa
+      # mesmo entre aspas simples (`echo $PWD['$(touch f)']`). `${X}[...]` é texto.
+      if (d != "{" && d != "(") {
+        r = substr(t, i + 1); k = 0
+        if (match(r, /^[=~^+#]+/)) { k = RLENGTH; r = substr(r, k + 1) }
+        m = nome_var(r)
+        if (m && index("=~^", d)) ruim("$=VAR, $~VAR ou $^VAR (marcas de expansao do zsh): escreva ${VAR}")
+        if ((m || k) && substr(r, m + 1, 1) == "[") ruim("$VAR[...] (no zsh e subscrito, e ele executa a substituicao que estiver nele): escreva ${VAR}[...]")
+      }
     }
     if (q == "\"") {
       if (c == "\"") q = ""

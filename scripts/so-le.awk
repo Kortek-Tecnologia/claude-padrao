@@ -26,6 +26,12 @@
 # leva `-v`: o bash avalia o índice de `a[...]` e executa a substituição que
 # estiver nele, mesmo entre aspas simples (`test -v 'a[$(touch f)]'`).
 #
+# O comando pode rodar em zsh (o shell padrão do macOS), que expande mais que o
+# bash: a variável seguida de `:` leva modificador (`sort $HOME:s@/root@-o@ f`
+# grava), o `printf` faz a conta do argumento numérico e o `test -t` a do
+# operando — e a conta executa a substituição escrita num subscrito. O subscrito
+# solto (`$X[...]`) e as marcas `$=X`, `$~X`, `$^X` são negados no corte.
+#
 # Opção longa vale abreviada (`--outp`, `--in-pl`, `--pro`, `--op`): por isso
 # cada regra casa o menor prefixo que já não é ambíguo, e não o nome inteiro.
 #
@@ -55,9 +61,10 @@ function junta(ch) {
 # quando vier vazia ou partir a palavra (`$1-o`, `a$IFS-o`). GLOB diz se há
 # curinga fora de aspas; EXP, se há alguma expansão de variável (ela pode partir
 # a palavra em duas: `a${IFS}b`, `"$@"`). VAR_RUIM traz o nome da variável que o
-# próprio comando preenche (`_`, `BASH...`), e WEXP[n] diz se a palavra n tem
-# alguma expansão de variável.
-function palavras(s, w,    i, c, d, k, q, n, aberta, nome, ini) {
+# próprio comando preenche (`_`, `BASH...`, `ZSH...`), e WEXP[n] diz se a palavra n tem
+# alguma expansão de variável. A variável seguida de `:` também conta em EXP_OPCAO: no
+# zsh ali começa um modificador (`$X:s@a@-o@`), que troca o valor.
+function palavras(s, w,    i, c, d, k, q, n, aberta, nome, ini, chaves) {
   n = 0; q = ""; aberta = 0; ini = 0; PAL = ""; PECA = ""; APOS = 0; EXP_OPCAO = 0; GLOB = 0; EXP = 0; VAR_RUIM = ""
   for (i = 1; i <= length(s); i++) {
     c = substr(s, i, 1)
@@ -66,14 +73,19 @@ function palavras(s, w,    i, c, d, k, q, n, aberta, nome, ini) {
     if (c == "\\") { i++; junta(substr(s, i, 1)); aberta = 1; continue }
     if (c == "$") {
       d = substr(s, i + 1); k = 0; nome = ""
-      if (match(d, /^[A-Za-z_][A-Za-z0-9_]*/)) { k = RLENGTH; nome = substr(d, 1, k) }
-      else if (match(d, /^[{][A-Za-z_][A-Za-z0-9_]*[}]/)) { k = RLENGTH; nome = substr(d, 2, k - 2) }
-      else if (d ~ /^[0-9@*#?$!-]/) k = 1
+      # o nome como o zsh o lê (nome_var, em segmentos.awk): com acento e com todos os
+      # dígitos do posicional (`$é-o` e `$10-o` viram `-o` nele; no bash são texto)
+      chaves = 0
+      if (match(d, /^[{][A-Za-z_][A-Za-z0-9_]*[}]/)) { k = RLENGTH; nome = substr(d, 2, k - 2); chaves = 1 }
+      else { k = nome_var(d); if (k) nome = substr(d, 1, k) }
       if (k) {
         EXP = 1
-        if (nome == "_" || nome ~ /^BASH/) VAR_RUIM = nome
+        if (nome == "_" || nome ~ /^(BASH|ZSH)/) VAR_RUIM = nome
         ini = 1
         if (PECA ~ /^-[A-Za-z0-9-]*$/) EXP_OPCAO = 1
+        # zsh: `$X:s@a@-o@` e os outros modificadores trocam o valor, que pode virar opção
+        # (`${X}:s...` é texto nos dois shells)
+        if (!chaves && substr(s, i + k + 1, 1) == ":") EXP_OPCAO = 1
         if (q == "") { PECA = ""; APOS = 1 } else if (PECA == "") APOS = 1
         PAL = PAL substr(s, i, k + 1); aberta = 1; i += k
         continue
@@ -91,6 +103,32 @@ function palavras(s, w,    i, c, d, k, q, n, aberta, nome, ini) {
   }
   if (aberta) { w[++n] = PAL; WEXP[n] = ini }
   return n
+}
+
+# tipos_printf(FMT): uma letra por argumento que o formato consome, na ordem: `n` onde o
+# argumento é número (conversão numérica, `%(...)T` e cada `*` de largura ou precisão) e
+# `s` onde é texto (%s %b %q %c). O formato se repete enquanto houver argumento.
+function tipos_printf(fmt,    tipos, p, c) {
+  tipos = ""
+  gsub(/%%/, "", fmt)
+  while ((p = index(fmt, "%")) > 0) {
+    fmt = substr(fmt, p + 1)
+    while (fmt != "" && index("-+ #0\047", substr(fmt, 1, 1))) fmt = substr(fmt, 2)
+    if (substr(fmt, 1, 1) == "*") { tipos = tipos "n"; fmt = substr(fmt, 2) }
+    else while (substr(fmt, 1, 1) ~ /^[0-9]$/) fmt = substr(fmt, 2)
+    if (substr(fmt, 1, 1) == ".") {
+      fmt = substr(fmt, 2)
+      if (substr(fmt, 1, 1) == "*") { tipos = tipos "n"; fmt = substr(fmt, 2) }
+      else while (substr(fmt, 1, 1) ~ /^[0-9]$/) fmt = substr(fmt, 2)
+    }
+    # `%(...)T` (bash): o texto entre parênteses é do strftime, não conversão
+    if (substr(fmt, 1, 1) == "(") { tipos = tipos "n"; p = index(fmt, ")"); fmt = p ? substr(fmt, p + 2) : ""; continue }
+    while (fmt != "" && index("hjlLtz", substr(fmt, 1, 1))) fmt = substr(fmt, 2)
+    c = substr(fmt, 1, 1)
+    tipos = tipos ((c != "" && index("sbqQc", c)) ? "s" : "n")
+    fmt = substr(fmt, 2)
+  }
+  return tipos
 }
 
 # motivo(SEG): por que o segmento é negado, ou "" se é leitura. As regras de
@@ -117,13 +155,27 @@ function motivo(s,    w, nw, i, n, t, f, fim, sub_git, grava) {
     gsub("%[-+ #0-9.*]*[(][^)]*[)]T", "", t)
     gsub("%[-+ #0-9.*\047]*[hjlLtz]*[sdiouxXeEfFgGaAcbqQ]", "", t)
     if (index(t, "%")) return "printf com conversao fora da lista (%n grava variavel do shell)"
+    # zsh: na conversão numérica (e na largura `*`) o printf faz a conta do argumento, e a
+    # conta executa a substituição escrita num subscrito (`printf %d 'path[$(touch f)]'`).
+    # O argumento que cai numa conversão numérica tem de ser número escrito.
+    t = tipos_printf(w[f]); n = length(t)
+    # A conta é pela posição escrita, e o shell conta depois de expandir: a variável vazia
+    # e a substituição sem saída somem, o curinga e a lista viram várias palavras
+    # (`printf "%s %d" $X 1 "path[...]"` põe o terceiro no %d).
+    if (index(t, "n") && (EXP || GLOB || index(s, M_SUB))) return "printf com conversao numerica e variavel, substituicao ou curinga entre os argumentos (a palavra que some ou se parte muda qual argumento e o numero): escreva os valores ou use %s"
+    if (n)
+      for (i = f + 1; i <= nw; i++)
+        if (substr(t, (i - f - 1) % n + 1, 1) == "n" && w[i] !~ /^[-+]?(0[xX][0-9a-fA-F]+|[0-9]+[.]?[0-9]*|[.][0-9]+)$/) return "printf com conversao numerica e argumento que nao e numero escrito (o zsh faz a conta do argumento e executa a substituicao que estiver nela): use %s"
     return ""
   }
   if (w[1] == "test" || w[1] == "[") {
     if (index(s, M_SUB)) return "substituicao de comando em test (ela pode virar -v, que executa): rode o comando antes e escreva o valor"
     if (EXP_OPCAO) return "variavel onde pode virar opcao de test: escreva o valor"
-    for (i = 2; i <= nw; i++)
+    for (i = 2; i <= nw; i++) {
       if (w[i] == "-v" || index(w[i], "$(") || index(w[i], "`")) return "test -v ou texto com substituicao (o bash avalia o indice de a[...] e executa o que estiver nele)"
+      # zsh: `-t` faz a conta do operando (`[ -t 'path[...]' ]`)
+      if (w[i] == "-t" && w[i + 1] !~ /^[0-9]+$/) return "test -t com operando que nao e numero escrito (o zsh faz a conta dele)"
+    }
     return ""
   }
   if (w[1] ~ /^(cat|grep|egrep|fgrep|head|tail|wc|ls|stat|diff|cmp|echo|printf|jq|test|\[|readlink|realpath|basename|dirname|true|false|cd|pwd|cut|tr|column|nl)$/) return ""

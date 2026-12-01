@@ -400,12 +400,12 @@ flowchart TD
 | `sed`, `awk` | sem `--sandbox` logo após o nome; com `-i` (sed) ou `-d/-p/-o/-D/-W` (gawk), que o sandbox não impede |
 | `git` | subcomando fora de `log show diff blame grep status ls-files ls-tree rev-parse rev-list cat-file shortlog merge-base name-rev describe`; `-c`, `--config-env`, `--output`, `--ext-diff`, `--exec-path`, `--git-dir`, `--work-tree`, `-O`; antes do subcomando, opção global que não seja `-C dir`, `--no-pager` ou outra sem valor da lista do `so-le.awk` |
 | `sort`, `uniq`, `find`, `file`, `rg` | opção que grava ou executa (`-o`, dois operandos — o `-` da entrada padrão conta, e depois de `--` tudo conta —, `-exec`/`-delete`/`-fprint`, `-C`, `--pre`/`--hostname-bin`) |
-| `printf` | opção (`-v` grava variável do shell); opção ou formato com variável ou substituição; no formato, conversão fora da lista conhecida (o `%n` grava variável e tem muitas grafias: `%ln`, `%'n`) |
-| `test`, `[` | `-v` (o bash avalia o índice de `a[…]` e executa a substituição que estiver nele), texto com `$(` ou crase, substituição de comando, variável colada a um `-` |
-| qualquer segmento | `$_` e `$BASH…`: o shell as preenche com texto do próprio comando |
+| `printf` | opção (`-v` grava variável do shell); opção ou formato com variável ou substituição; no formato, conversão fora da lista conhecida (o `%n` grava variável e tem muitas grafias: `%ln`, `%'n`); no zsh, argumento que cai em conversão numérica ou em `*` e não é número escrito, e variável, substituição ou curinga entre os argumentos de um formato com conversão numérica |
+| `test`, `[` | `-v` (o bash avalia o índice de `a[…]` e executa a substituição que estiver nele), texto com `$(` ou crase, substituição de comando, variável colada a um `-` ou seguida de `:`, `-t` com operando que não é número escrito (o zsh faz a conta dele) |
+| qualquer segmento | `$_`, `$BASH…` e `$ZSH…`: o shell as preenche com texto do próprio comando |
 | `sort`, `uniq`, `file`, `rg`, `sed`, `awk`, `find`, `git` | substituição de comando em qualquer ponto (`sort a $(echo -o f)`); variável onde possa virar opção (`-$X`, `$1-o`); curinga ou variável no `uniq` |
 | qualquer segmento | `>` fora de aspas que não seja `>/dev/null`, `2>&1` ou `>&2` (o alvo tem de terminar a palavra: `>&1x` grava); primeira palavra que vem de substituição (`$(echo touch) f`) |
-| o comando inteiro | crase, heredoc (`<<`), `${…}` com operador, `$'…'`, `$"…"`, a conta do shell (`$((…))`, `$[…]`, `((…))`), barra invertida no fim da linha |
+| o comando inteiro | crase, heredoc (`<<`), `${…}` com operador, `$'…'`, `$"…"`, a conta do shell (`$((…))`, `$[…]`, `((…))`), as marcas e o subscrito do zsh (`$=X`, `$~X`, `$^X`, `$X[…]`), barra invertida no fim da linha |
 
 - **A regra olha o que o shell entrega, não o que foi escrito.** Até a 2.11.1 as opções eram
   casadas no texto cru e o corte não acompanhava o shell; rodados num sandbox, passavam e
@@ -459,8 +459,41 @@ flowchart TD
 
   Os 159 comandos da lista anterior do `testar.sh` deram a mesma decisão. Custo: `test` e `[`
   não levam mais `$(…)` (`[ -z "$(git status --porcelain)" ]` é recusado: rode o comando e
-  leia a saída). Não medido: a sessão real com um agente que só lê, nem o zsh (a trava foi
-  escrita e testada contra o bash).
+  leia a saída). Não medido: a sessão real com um agente que só lê. (O zsh só entrou na
+  2.18.1, abaixo.)
+- **O que o zsh expande a mais** (2.18.1). A trava foi escrita contra o bash, e no macOS o
+  comando roda em zsh. Sondados contra o zsh 5.9 de verdade (contêiner; a decisão da trava ao
+  lado do que o shell fez numa pasta nova), estes passavam e gravavam ou executavam:
+  - `sort $HOME:s@/root@-oPWN@ a.txt` e `git log $HOME:s@/root@--out@put=PWN`: depois da
+    variável o zsh aplica modificador (`:s`, `:t`, `:h`…), também entre aspas duplas, e o
+    valor trocado vira opção. A variável seguida de `:` conta como a que pode virar opção
+    (`EXP_OPCAO`): negada nos comandos com opção que grava e no `test`; em `echo`, `cat` e
+    afins segue (`echo "$PATH:/x"`).
+  - `sort $TERM[6]oPWN a.txt` e `echo $PWD['$(touch f)']`: `$X[...]` é subscrito, e o zsh
+    expande de novo o que está nele — a substituição executa mesmo entre aspas simples, em
+    qualquer comando, com variável que não existe, com `$@`, `$#`, `$?` e `$$`. O corte nega
+    o comando inteiro; `${X}[...]` é texto nos dois shells e passa.
+  - `$=X`, `$~X` e `$^X` (partem o valor em palavras ou o tratam como curinga): negados.
+  - `sort $é-oPWN a.txt` e `sort $10-oPWN a.txt`: o zsh aceita nome acentuado e lê o
+    posicional com todos os dígitos; vazios, sobra o `-oPWN`. No bash os dois são texto. O nome
+    agora é lido como o zsh o lê (`nome_var`, em `segmentos.awk`).
+  - `printf '%d' 'path[$(touch f)]'` e `printf '%*s' 'path[…]' a`: o `printf` do zsh faz a
+    conta do argumento numérico. O argumento que cai em conversão numérica (ou em `*`) tem de
+    ser número escrito; `%s`, `%b`, `%q` e `%c` seguem livres (`tipos_printf`). E com
+    conversão numérica no formato não entra variável, substituição nem curinga entre os
+    argumentos: a palavra que some ou se parte muda qual deles cai no número
+    (`printf '%s %d' $X 1 'path[$(touch f)]'`, achado pelo revisor e confirmado no zsh).
+  - `[ -t 'path[$(touch f)]' ]`: o `-t` faz a conta do operando; só leva número escrito. O
+    `-eq` e os outros não fazem ("integer expression expected").
+  - `$ZSH_EXECUTION_STRING` e as outras `$ZSH…` entram com as `$BASH…`: trazem o texto do
+    comando.
+
+  O que o corte já partia continua negado no zsh: `ls *(e:'touch f':)`, `cat =(touch f)`,
+  `ls &! touch f`. O comentário (`ls # ; touch f`) é comentário também no `zsh -c`. Custo:
+  `git show "$REV:arquivo"`, `grep -E "$P[0-9]+" f` e `printf '%d\n' "$(wc -l <f)"` são
+  recusados (com chaves passam: `${REV}:arquivo`, `${P}[0-9]+`; no `printf`, use `%s`). O `testar.sh` roda os casos no zsh quando ele existe (o job de macOS do CI): o que
+  a trava deixa passar não pode gravar. Não medido: zsh com opções do usuário (`setopt`) ou
+  alias globais vindos do retrato do shell, nem outra versão que a 5.9.
 - **O jq que falha fecha, como o jq ausente** (2.15.2). Com a entrada cortada o jq não devolvia
   nada, o awk não via o tipo do agente e a chamada seguia. Agora o `so-le.awk` sai com 3 quando
   não recebe o cabeçalho, e a `trava-leitura.sh` nega o agente que só lê (o tipo sai por regex).
@@ -1211,7 +1244,7 @@ modelos não mudou e o Code Mode segue opcional.
 
 ## Testes
 
-`bash scripts/testar.sh` (e o CI, no Ubuntu) confere:
+`bash scripts/testar.sh` (e o CI, no Ubuntu, no Windows e no macOS) confere:
 
 - as decisões dos seis hooks, inclusive sem `jq` e as brechas já fechadas da trava (opção
   entre aspas, com barra, com variável e vinda de `$(…)`; comentário, heredoc e várias linhas),
