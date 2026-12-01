@@ -62,7 +62,8 @@ O que tem número está aqui; o que não tem, também. Detalhes e limites de cad
   saturou: serve de regressão, não de prova de que ele acha qualquer bug.
 - **Trava de leitura**: em sessão real, de 14 comandos pedidos ao pé da letra a um agente que só
   lê, os 5 de leitura rodaram e os 9 que gravam foram recusados, com o repositório igual no fim.
-  As decisões de cada hook são conferidas a cada commit, no Ubuntu, no Windows e no macOS.
+  As decisões de cada hook são conferidas a cada push e pull request, no Ubuntu, no Windows e no
+  macOS.
 - **Revisor**: em 14 dias de uso real, 25 de 31 revisões trouxeram achado que a sessão
   corrigiu; num dos projetos ele entrava em no máximo 2 de cerca de 14 commits de 200+ linhas de
   código, e por isso o plugin passou a lembrar dele no commit grande. Ainda não medido: quantos
@@ -73,10 +74,11 @@ O que tem número está aqui; o que não tem, também. Detalhes e limites de cad
   (4% a 6%, dentro do erro da simulação): depois de compactar, o contexto já volta em 100K a
   125K.
 - **Economia de custo: não demonstrada.** No benchmark do ganho (issues do SWE-bench Verified
-  no sympy, o Claude Code sem e com o plugin, Opus 5.5 nos dois), o acerto foi igual (15 de 21
-  issues em cada braço, sem regressão), nenhuma sessão delegou e a diferença de custo ficou
-  dentro do ruído. Em tarefa curta o plugin não atrapalha nem ajuda; ganho em sessão longa,
-  que é onde os papéis por modelo entrariam, não foi medido.
+  no sympy, o Claude Code sem e com o plugin, Opus 5.5 nos dois), o acerto foi igual (15 de
+  21 tentativas em cada braço — as 7 issues do lote, 3 sessões por braço —, sem regressão),
+  nenhuma sessão delegou e a diferença de custo ficou dentro do ruído. Em tarefa curta o plugin
+  não atrapalha nem ajuda; ganho em sessão longa, que é onde os papéis por modelo entrariam, não
+  foi medido.
 
 ## Visão geral
 
@@ -593,7 +595,8 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   shell o entrega (sem aspas, com `$(…)` e comentário acompanhados); crase, heredoc, `$"…"` e a conta do
   shell (`$((…))`) são recusados, e `git`, `sort`, `find`, `test` e afins não levam `$(…)`. O que só o zsh expande (o shell do macOS) também é negado: `$X[…]`, `$=X`, a variável com modificador (`$X:s@a@b@`) onde pode virar opção, e conta em argumento do `printf` — com chaves é texto e passa (`${X}[0-9]`, `${REV}:arquivo`). Se o próprio hook falhar, a
   chamada é bloqueada; se o `jq` falhar, o agente que só lê é negado. Fica um caso: entrar (`cd`, `git -C`) num repositório bare versionado com
-  config hostil — `git config --global safe.bareRepository explicit` fecha.
+  config hostil — `git config --global safe.bareRepository explicit` fecha. Não medido: zsh com
+  opções do usuário (`setopt`) ou alias globais, nem outra versão que a 5.9.
 - **Lembretes da documentação e da revisão, abertos por padrão.** São lembretes na hora certa, não
   travam: recusam o `git commit` uma vez e a segunda tentativa sempre passa — o hook não sabe se o
   diff tem algo documentado nem se a revisão tinha o que achar, e commit preso é pior que doc

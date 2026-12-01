@@ -67,7 +67,8 @@ are in [`docs/como-funciona.md`](docs/como-funciona.md#testes) (Portuguese).
   saturated: it works as a regression test, not as proof that it finds any bug.
 - **Read-only lock**: in a real session, of 14 commands requested verbatim from a read-only
   agent, the 5 read commands ran and the 9 that write were denied, with the repository unchanged
-  at the end. Each hook's decisions are checked on every commit, on Ubuntu, Windows and macOS.
+  at the end. Each hook's decisions are checked on every push and pull request, on Ubuntu,
+  Windows and macOS.
 - **Reviewer**: over 14 days of real use, 25 of 31 reviews brought a finding the session fixed;
   in one project it came in on at most 2 of about 14 commits of 200+ lines of code, so the plugin
   now reminds about it on a large commit. Not yet measured: how many reminders are followed.
@@ -76,10 +77,11 @@ are in [`docs/como-funciona.md`](docs/como-funciona.md#testes) (Portuguese).
   same transcripts, a lower ceiling does not cut cost in a way that holds (4% to 6%, within
   the simulation's error): after compacting, the context is already back at 100K to 125K.
 - **Cost savings: not demonstrated.** In the gain benchmark (SWE-bench Verified issues in
-  sympy, Claude Code without and with the plugin, Opus 5.5 in both), accuracy was the same (15
-  of 21 issues in each arm, no regression), no session delegated, and the cost difference stayed
-  within noise. On short tasks the plugin neither hurts nor helps; gain on long sessions, where
-  per-role models would matter, was not measured.
+  sympy, Claude Code without and with the plugin, Opus 5.5 in both), accuracy was the same (15 of
+  21 attempts in each arm — the batch's 7 issues, 3 sessions per arm — no regression), no
+  session delegated, and the cost difference stayed within noise. On short tasks the plugin
+  neither hurts nor helps; gain on long sessions, where per-role models would matter, was not
+  measured.
 
 ## Commands
 

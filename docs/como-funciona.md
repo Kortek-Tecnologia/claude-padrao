@@ -406,7 +406,7 @@ flowchart TD
 | `test`, `[` | `-v` (o bash avalia o índice de `a[…]` e executa a substituição que estiver nele), texto com `$(` ou crase, substituição de comando, variável colada a um `-` ou seguida de `:`, `-t` com operando que não é número escrito (o zsh faz a conta dele) |
 | qualquer segmento | `$_`, `$BASH…` e `$ZSH…`: o shell as preenche com texto do próprio comando |
 | `sort`, `uniq`, `file`, `rg`, `sed`, `awk`, `find`, `git` | substituição de comando em qualquer ponto (`sort a $(echo -o f)`); variável onde possa virar opção (`-$X`, `$1-o`); curinga ou variável no `uniq` |
-| qualquer segmento | `>` fora de aspas que não seja `>/dev/null`, `2>&1` ou `>&2` (o alvo tem de terminar a palavra: `>&1x` grava); primeira palavra que vem de substituição (`$(echo touch) f`) |
+| qualquer segmento | `>` fora de aspas que não seja `>/dev/null`, `>>/dev/null` (com ou sem espaço antes de `/dev/null`), `>&N` (`2>&1`, `>&2`) ou `>&-` (o alvo tem de terminar a palavra: `>&1x` grava); primeira palavra que vem de substituição (`$(echo touch) f`) |
 | o comando inteiro | crase, heredoc (`<<`), `${…}` com operador, `$'…'`, `$"…"`, a conta do shell (`$((…))`, `$[…]`, `((…))`), as marcas e o subscrito do zsh (`$=X`, `$~X`, `$^X`, `$X[…]`), barra invertida no fim da linha |
 
 - **A regra olha o que o shell entrega, não o que foi escrito.** Até a 2.11.1 as opções eram

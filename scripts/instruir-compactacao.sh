@@ -4,8 +4,9 @@
 # nos subagents (a entrada do subagent traz `agent_type`), na compactação automática e no
 # `/compact`.
 #
-# - Sessão principal: a mesma lista da seção `Compact instructions` do bloco do CLAUDE.md,
-#   que é texto e depende de o modelo que resume segui-la; aqui ela chega na hora.
+# - Sessão principal: a lista da seção `Compact instructions` do bloco do CLAUDE.md mais as
+#   autorizações (commit, push, deploy) com o escopo de cada uma; o CLAUDE.md é texto e depende
+#   de o modelo que resume segui-lo; aqui a instrução chega na hora.
 # - Subagent: o que ele já coletou ou fez. O coletor e o leitor compactam aos 100K
 #   (`autoCompactWindow` no frontmatter: acima disso o Haiku paga a requisição inteira no
 #   preço alto), e um resumo que solta os fatos já lidos devolve a coleta pela metade.
