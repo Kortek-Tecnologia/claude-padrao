@@ -27,6 +27,7 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 | `avaliacao/revisor/` | avaliação do `padrao:revisor` com defeitos plantados (18 casos): projeto de exemplo (`base/`), os casos (`casos.py`) e o `avaliar.py` (`--conferir` não custa; a rodada de verdade abre uma sessão por caso) |
 | `avaliacao/ganho/` | benchmark do ganho do plugin: o Claude Code sem e com o `padrao` nas mesmas tarefas do SWE-bench Verified (sympy); `rodar.py` (`--conferir` não custa; `--rodar` abre sessões pagas) e `tarefas.json` com só os ids |
 | `docs/como-funciona.md` | para quem mantém: peças, decisões dos hooks, skills, testes e publicação (o README é para quem usa) |
+| `CHANGELOG.md` | o que cada versão muda para quem usa (Segurança, e quando pede o `/padrao:aplicar`); uma entrada por versão publicada, e as releases do GitHub saem dele |
 | `AGENT_LEARNINGS.md` | erros do agente neste repositório e a abordagem certa; lido sob demanda (modelo e `docs/agente/padrao-*.md` em `skills/aplicar/modelos/`) |
 
 ## Regras
@@ -46,7 +47,8 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 - Python só biblioteca padrão, 3.9+, sempre via `scripts/py.sh`.
 - TypeScript só no mod (`hooks/register.ts`): sem dependência, sem Node nem DOM — tudo de fora vem pelo `$`. A API é de acesso antecipado: confira com `claude plugin validate .` e `claude plugin test .` a cada versão do Claude Code.
 - `version` no `.claude-plugin/plugin.json`: o aviso de versão nova compara com ela.
-  Toda mudança publicada sobe a `version` (semver). O `marketplace.json` da raiz
+  Toda mudança publicada sobe a `version` (semver) e ganha a entrada dela no `CHANGELOG.md`
+  (para quem usa; o `testar.sh` cobra; a release no GitHub sai desse texto). O `marketplace.json` da raiz
   publica este mesmo diretório (`source: "./"`).
 - Repositório público, licença MIT (`LICENSE`). `statusline/statusline.py` é código de
   terceiro (Jhonatan de Souza), usado com permissão e fora da MIT: mantenha o crédito.

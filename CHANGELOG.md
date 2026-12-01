@@ -1,0 +1,168 @@
+# O que mudou
+
+O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga. As marcadas com
+**Segurança** fecham furo na trava de leitura: atualize
+(`claude plugin update padrao@claude-padrao --scope project`). Onde diz **Rode o
+`/padrao:aplicar`**, o texto que ele grava no projeto mudou, e o hook de abertura avisa.
+
+O detalhe de cada mudança (o que foi medido, o que custou) está em
+[docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
+
+## 2.18.2 — 2026-12-01
+
+- Este arquivo, e as releases no GitHub a partir dele. O `testar.sh` cobra uma entrada aqui para
+  a versão do `plugin.json`.
+
+## 2.18.1 — 2026-12-01
+
+**Segurança (macOS).** No macOS o comando do agente roda em zsh, que expande mais que o bash, e a
+trava de leitura tinha sido escrita e testada só contra o bash. Estes comandos passavam por ela
+e gravavam ou executavam no zsh 5.9; no bash são inofensivos:
+
+- `sort $HOME:s@/root@-oX@ a.txt`: o modificador depois da variável monta a opção `-o`;
+- `echo $PWD['$(comando)']`: o zsh expande de novo o que está no subscrito, em qualquer comando;
+- `sort $é-oX a.txt` e `sort $10-oX a.txt`: nome acentuado e posicional de dois dígitos somem no
+  zsh, e sobra a opção;
+- `printf '%d' 'path[$(comando)]'` e `[ -t 'path[$(comando)]' ]`: o zsh faz a conta do argumento;
+- `printf '%s %d' $X 1 'path[$(comando)]'`: a palavra que some desloca os argumentos.
+
+A trava nega essas formas. Passam a ser recusados também `git show "$REV:arquivo"`,
+`grep -E "$P[0-9]+" f` e `printf '%d\n' "$(wc -l <f)"`; com chaves passam (`${REV}:arquivo`,
+`${P}[0-9]+`), e no `printf` use `%s`.
+
+- O CI roda também no macOS (bash 3.2, awk e sed do BSD), e lá os casos da trava rodam no zsh de
+  verdade: o que ela deixa passar não pode gravar.
+- Não medido: zsh com opções do usuário (`setopt`) ou alias globais, e versão diferente da 5.9.
+
+## 2.18.0 — 2026-11-30
+
+**Rode o `/padrao:aplicar`** (o bloco do `CLAUDE.md` e o `padrao-modelos.md` mudaram).
+
+- **Peças desligáveis por projeto.** `PADRAO_DESLIGAR`, no `env` do `.claude/settings.json`,
+  desliga `abertura`, `global`, `modelo`, `docs`, `pendencias`, `compactacao` e `linha`. A trava
+  de leitura não tem chave.
+- **Modelo de cada papel.** `PADRAO_MODELO_PLANO`, `_EXECUCAO`, `_REVISAO` e `_COLETA` trocam o
+  modelo do papel (`haiku`, `sonnet` ou `opus`).
+- O hook de abertura diz o que o projeto configurou, como nota que não pede o `/padrao:aplicar`.
+- Como usar: [Configurar](README.md#configurar).
+
+## 2.17.6 — 2026-11-30
+
+- README: "Comece em cinco minutos" e "Desfazer" (o caminho de volta do `/padrao:aplicar`).
+- `/padrao:aplicar só o plano` mostra o que mudaria e não grava nada; o OK do plano virou
+  pergunta com opções.
+- `CONTRIBUTING`, `SECURITY`, formulários de issue e modelo de PR; o relato privado de
+  vulnerabilidade está ligado no repositório.
+
+## 2.17.5 — 2026-11-30
+
+- O README diz o que foi medido e deixa de prometer economia de custo, que o benchmark não
+  demonstrou.
+
+## 2.17.4 — 2026-11-30
+
+- Benchmark do ganho (`avaliacao/ganho/`): o Claude Code sem e com o plugin nas mesmas tarefas do
+  SWE-bench Verified. Na primeira rodada, acerto igual nos dois braços, nenhuma delegação e
+  diferença de custo dentro do ruído.
+
+## 2.17.3 — 2026-11-30
+
+- O lembrete da documentação não cobra o commit de outro repositório (`cd <pasta> && git commit`
+  ou `git -C <pasta> commit`, com a pasta escrita).
+- Acertos menores no `arrumar`, no `reorganizar`, no `advisor`, na avaliação do revisor e na
+  instrução da compactação.
+
+## 2.17.2 — 2026-11-30
+
+**Rode o `/padrao:aplicar`** (o `padrao-configuracao.md` mudou).
+
+- O `reorganizar` aceita a lista do `arrumar` quando só há commits `arrumar: lote` depois dela.
+- `autoMode` que você decidiu manter fica no global, sem aviso.
+- O inventário do `aplicar` oculta o trecho com cara de credencial em regra de permissão, comando
+  de hook, `command` de MCP e caminho de URL.
+- O texto sobre o `.env` diz o que a regra `Read(...)` cobre e o que passa por fora.
+
+## 2.17.1 — 2026-11-30
+
+**Segurança.** A trava de leitura fecha formas que gravavam, apagavam ou executavam num bash de
+verdade: `$_` e `$BASH…`, `printf -v` e `%n`, `test -v`, a conta do shell (`$((…))`, `$[…]`,
+`((…))`) e `uniq -`. Custo: `echo $((1 + 1))` e `[ -z "$(git status --porcelain)" ]` são
+recusados.
+
+- Correções vindas de uma revisão do plugin inteiro: lembrete das pendências, hook de abertura,
+  `medir`, status line, `opcional.py`.
+
+## 2.17.0 — 2026-11-30
+
+**Rode o `/padrao:aplicar`** (os dois `padrao-*.md` e o `.claude/settings.json` mudaram).
+
+- A política de modelos vale também no `agent()` de workflow e no teammate (pelo mod), e o
+  agente que só lê não sobe como teammate.
+- O hook de abertura acusa variável de ambiente que fura a política
+  (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`,
+  `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`).
+- `workflowSizeGuideline` em `medium` no settings do padrão.
+
+## 2.16
+
+- **2.16.1** (2026-11-24): o hook de modelo abre um `jq` só; o `py.sh` deixa o atalho da Store
+  por último.
+- **2.16.0** (2026-11-24): o `arrumar` acusa estrutura fora da convenção e versão não fixada; o
+  `/padrao:reorganizar` executa a lista "de → para"; instrução do resumo da compactação.
+
+## 2.15
+
+- **2.15.2** (2026-11-23): **Segurança.** A trava de leitura fecha `$"…"`, `git --namespace`,
+  `uniq` com variável, `awk -W` e o `jq` que falha.
+- **2.15.1** (2026-11-23): o `medir` separa os commits de sandbox dos do projeto.
+- **2.15.0** (2026-11-23): lembrete das pendências (hook `Stop`): a resposta que termina com
+  oferta vira pergunta com opções. O `medir` conta os lembretes; o `arrumar` foi repartido para
+  voltar inteiro depois da compactação.
+
+## 2.12 a 2.14
+
+- **2.14.0** (2026-11-23): o `/padrao:aplicar` só roda quando o usuário chama.
+- **2.13.1** (2026-11-23): o `medir` lê transcripts em caminho de mais de 260 caracteres no
+  Windows.
+- **2.13.0** (2026-11-23): `claude plugin validate --strict` passa sem aviso; sai a reserva
+  `subagentStatusLine`.
+- **2.12.1** (2026-11-23): o plugin declara os hosts que as skills alcançam.
+- **2.12.0** (2026-11-23): **Segurança.** A trava de leitura decide sobre o que o shell roda
+  (palavras sem aspas, `$(…)` acompanhado), e não sobre o texto do comando.
+
+## 2.6 a 2.11
+
+- **2.11.1** (2026-11-17): acerto na checagem C6 do `arrumar`.
+- **2.11.0** (2026-11-17): Mythos 5.2 como degrau de escalada da sessão, ao lado do Fable 5.2.
+- **2.10.0** (2026-11-17): o `arrumar` acusa execução de CI desperdiçada.
+- **2.9.0** (2026-11-17): teto de compactação em 400K também no Fable 5.2 e no Mythos 5.2.
+- **2.8.0** (2026-11-17): o `medir` conta a verificação antes do commit.
+- **2.7.2** (2026-11-17): o hook de abertura e o lembrete da documentação abrem menos processos.
+- **2.7.1** (2026-11-17): descrições do marketplace.
+- **2.7.0** (2026-11-17): a linha dos subagents passa a ser um mod.
+- **2.6.0** (2026-11-17): a trava de leitura decide num `awk` só; o CI do Windows passa a reprovar.
+
+## 2.0 a 2.5
+
+- **2.5.2** (2026-11-17): avaliação do revisor com defeitos plantados; tempo-limite da trava.
+- **2.5.1** (2026-11-17): o hook de abertura acusa o `settings.local.json`; CI no Windows.
+- **2.5.0** (2026-11-17): checagens de segurança e de CI no `arrumar`.
+- **2.4.2** (2026-11-17): **Segurança.** A trava de leitura recusa opção longa abreviada.
+- **2.4.1** (2026-11-16): o `medir` conta o advisor.
+- **2.4.0** (2026-11-16): Code Mode e Fable como advisor, opcionais e desligados por padrão.
+- **2.3.0** (2026-11-10): linha dos subagents pelo plugin; oferta de LSP no `aplicar`.
+- **2.2.1** (2026-11-10): o `AGENTS.md` continua carregando depois do `aplicar`.
+- **2.2.0** (2026-11-10): lembrete da documentação antes do commit, por hook.
+- **2.1.0** (2026-11-10): delegação pela evidência, teto de contexto e carimbo dos modelos.
+- **2.0.2** (2026-11-03): documentação organizada, com fluxogramas.
+- **2.0.1** (2026-11-03): correções do teste de ponta a ponta.
+- **2.0.0** (2026-11-03): o `arrumar` com um OK só; trava de leitura fechada por padrão; global
+  sem `bypassPermissions`.
+
+## 1.0
+
+- **1.0.4** (2026-11-03): decidir e seguir no que é reversível.
+- **1.0.3** (2026-10-21): licença MIT e repositório público.
+- **1.0.2** (2026-10-21): revisor e executor travados em Sonnet.
+- **1.0.1** (2026-10-21): trava de modelo do coletor e do leitor.
+- **1.0.0** (2026-10-21): primeira versão.

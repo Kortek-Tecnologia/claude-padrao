@@ -52,6 +52,8 @@ das skills. Se rodou, diga no PR o que rodou e o resultado.
 - Mudou comportamento: atualize o `README.md` e o `docs/como-funciona.md`.
 - Suba a `version` do `.claude-plugin/plugin.json` (semver): o aviso de versão nova compara
   com ela.
+- Escreva a entrada da versão no `CHANGELOG.md`, para quem usa: o que muda, se fecha furo
+  (**Segurança**) e se pede o `/padrao:aplicar` (o teste cobra a entrada).
 - Mudou `claude-md.md` ou `agente/padrao-*.md` em `skills/aplicar/modelos/`: suba o carimbo
   `modelo X` da primeira linha, registre a soma em `scripts/testar.sh` e copie o arquivo para
   `docs/agente/` (o teste cobra as três coisas).

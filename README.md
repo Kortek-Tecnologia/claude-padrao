@@ -533,6 +533,9 @@ os `docs/agente/padrao-*.md` numa versão nova: o hook de abertura avisa (compar
 `modelo X` da primeira linha de cada um) — rode `/padrao:aplicar` de novo no projeto, que os
 regrava.
 
+O que mudou em cada versão, quais fecham furo de segurança e quais pedem o `/padrao:aplicar`:
+[CHANGELOG.md](CHANGELOG.md).
+
 **Projeto de um marketplace antigo** (`padrao@kortek-tools` ou `padrao@padrao`), de dentro dele:
 
 ```
@@ -623,6 +626,7 @@ statusline/       status line principal
 docs/             como funciona por dentro
 avaliacao/        avaliação do revisor com defeitos plantados e benchmark do ganho (rodam à parte: custam)
 .github/          CI (testes e validação dos diagramas), CONTRIBUTING, SECURITY e modelos de issue e de PR
+CHANGELOG.md      o que mudou em cada versão
 ```
 
 ```

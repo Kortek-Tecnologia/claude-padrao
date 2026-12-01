@@ -1494,3 +1494,16 @@ Mudou `claude-md.md` ou `agente/padrao-*.md`: suba o `modelo X` da 1ª linha par
 registre-o com a soma em `scripts/testar.sh` — é o carimbo que faz o hook de abertura avisar o
 projeto que ficou com o texto antigo.
 O `marketplace.json` publica este mesmo diretório (`source: "./"`).
+
+Toda versão tem a entrada dela no `CHANGELOG.md`, escrita para quem usa: o que muda, se fecha
+furo (**Segurança**) e se pede o `/padrao:aplicar` (carimbo que subiu). O `testar.sh` cobra a
+entrada da versão do `plugin.json`. A release no GitHub sai desse texto, depois do push e do CI
+verde, e é passo manual (publica para fora: quem publica decide):
+
+```
+v=$(jq -r .version .claude-plugin/plugin.json)
+awk -v v="$v" '/^## /{achou = ($2 == v)} achou' CHANGELOG.md | sed 1d >/tmp/notas.md
+gh release create "v$v" --target "$(git rev-parse HEAD)" --title "padrao $v" --notes-file /tmp/notas.md
+```
+
+As versões agrupadas no arquivo (`## 2.16`, `## 2.15`…) não têm release própria.
