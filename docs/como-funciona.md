@@ -511,6 +511,9 @@ flowchart TD
   delimitador, e o gawk chama `system()` por chamada indireta (`@f`); nenhum filtro de texto
   fecha isso. O `--sandbox` do GNU sed recusa `e/r/w`, e o do gawk, `system`, redirecionamento e
   extensões. O mawk não tem a opção: falha, e fica fechado.
+- **`so-le.sh` é o núcleo da trava sem o filtro de `agent_type`**: o `testar.sh` passa os casos
+  por ele e pelo `trava-leitura.sh`; `segmentos.sh` é o `segmentar` do `cobrar-docs.sh`, sobre o
+  mesmo `segmentos.awk`.
 - **Um jq e um awk por chamada.** No Windows abrir um processo custa de 100 a 800 ms (antivírus
   corporativo). Até a 2.5.2 a trava abria uns 20 por comando (`jq`, `sed`, `awk`, `grep`, um par
   por segmento): com quatro sessões do revisor em paralelo, estourou os 10 s do hook em 5 de 12
