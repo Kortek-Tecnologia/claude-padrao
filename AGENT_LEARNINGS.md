@@ -64,7 +64,7 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 
 ### Argumento que começa por barra no Git Bash (2026-11-16)
 - Erro: rodei `claude -p "/advisor"` pelo Git Bash; o MSYS trocou o argumento por `C:/Program Files/Git/advisor`, o comando virou prompt comum e a sondagem (paga) teve de ser repetida. Repeti logo depois, com `/exit` passado a um script Node que digitava na sessão.
-- Evitar: passar a programa nativo do Windows (`claude`, `node`, `python`), pelo Git Bash, argumento que começa por `/` e não é caminho (slash command, opção no estilo `/x`).
+- Evitar: passar a programa nativo do Windows (`claude`, `node`, `python`, `jq`), pelo Git Bash, argumento que começa por `/` e não é caminho (slash command, opção no estilo `/x`, texto de usuário num `jq --arg`: `/usr/bin/pytest` chegou trocado ao `jq` de um hook, e só um teste que compara com o Python mostrou).
 - Fazer: `MSYS_NO_PATHCONV=1` no comando (ou rodar pelo PowerShell) e conferir a saída antes de concluir.
 
 ### Saída de comando pago passada por filtro (2026-11-10)
@@ -141,3 +141,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: gravei por heredoc um arquivo de casos de teste que tinha uma linha com `find … -delete`; a checagem de segurança do Claude Code recusou o comando inteiro (ela não distingue texto de teste de remoção), e nada rodou.
 - Evitar: pôr texto de comando que apaga (`rm`, `find -delete`) dentro de heredoc ou de `python -c` num comando do Bash.
 - Fazer: gravar o arquivo de casos pelo Write e chamar só o script; e preferir caso que cria um arquivo-sentinela (`touch PWN`, `sort -oPWN`) a caso que apaga.
+
+### Recomendar peça nova pelo número do `medir`, sem ler o que já foi descartado (2026-12-01)
+- Erro: li "196 de 211 commits sem verificação" no `/padrao:medir` como falta de teste e recomendei um lembrete por hook; o lote foi feito e testado antes de eu achar, no `docs/como-funciona.md`, a decisão da 2.16.0 que já descartava esse gate: o pre-commit do projeto roda as suítes dentro do `git commit`, e o `medir` não vê o que roda ali. O trabalho ficou guardado num branch, sem publicar.
+- Evitar: propor hook ou skill a partir de uma contagem do `medir` sem conferir o que a contagem deixa de fora (a própria saída avisa: pre-commit, teste não declarado, commit só de documentação).
+- Fazer: antes de recomendar peça nova, `grep -n -i '<tema>' docs/como-funciona.md` (a seção "o que ficou de fora" guarda o que já foi medido e recusado) e conferir no projeto medido o que já faz o papel (`git config core.hooksPath`, `.githooks/`, CI).

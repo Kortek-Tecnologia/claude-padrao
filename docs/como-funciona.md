@@ -1041,6 +1041,12 @@ Avaliado e não adotado:
 - **Gate de verificação antes do commit.** Medido com a verificação declarada (ver `medir`): no
   projeto que tem testes, o pre-commit do git já os roda a cada commit; no outro não achei o que
   rodar. Um hook do plugin repetiria o primeiro e não teria o que cobrar no segundo.
+  Reavaliado em 2026-12-01 com três projetos, e a conclusão se manteve: num, o pre-commit roda
+  as suítes dos arquivos alterados (por isso o `medir` mostra quase todo commit "sem nenhuma");
+  noutro, o teste é do Gradle, leva minutos e roda no CI depois do push; o terceiro é uma pasta
+  de vários repositórios. O lembrete chegou a ser escrito (só onde o projeto declara
+  `PADRAO_VERIFICACAO`, lendo o transcript com a regra do `medir`) e não foi publicado, por
+  falta de projeto em que o ganho pudesse ser medido.
 
 ## Workflow, agent teams, cache, `/goal` e worktree (2.17.0)
 
