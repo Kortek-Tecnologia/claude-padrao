@@ -1086,9 +1086,17 @@ lendo. Serve para decidir o que vale construir: duas ideias caíram aqui.
   mais de 1 h parado ou depois de compactar soma de 1% a 8% do custo.
 - **O piso.** A primeira requisição de cada sessão já tem de 55K a 65K de contexto, contra uns
   18K numa pasta só com o `settings.json` do padrão. Relido em toda requisição, o piso soma de
-  18% a 29% dos tokens de cache lido. Não decomposto: o transcript não separa instruções do
-  sistema, ferramentas, MCP, plugins e `CLAUDE.md` (o `/context` separa); o piso é parecido no
-  projeto com 11 servidores MCP e nos sem nenhum.
+  18% a 29% dos tokens de cache lido, e é parecido no projeto com 11 servidores MCP e nos sem
+  nenhum. Decomposto em parte, neste repositório (`claude -p "/context"`, v2.1.333, custo
+  zero): 26,1K ao abrir — ferramentas do Claude Code 11,2K, `CLAUDE.md` 7,2K, skills 5K (quase
+  todas embutidas ou do claude.ai), instruções do sistema 1,9K, agentes do plugin 0,4K. A parte
+  do plugin soma uns 2,4K: o bloco que ele grava no `CLAUDE.md` (~1,9K), os quatro agentes e a
+  skill `atualizar-docs` (~0,13K). As sessões de verdade daqui abrem com 50K a 61K: os ~30K a
+  mais são da sessão interativa (mais ferramentas, o primeiro pedido, a saída do hook de
+  abertura), que o `-p` não mostra e ficou sem separar. Ao alcance do projeto fica só o
+  tamanho do `CLAUDE.md` (o maior dos medidos tem 35 KB, perto de 16K tokens, uns 3% do custo
+  daquele projeto): é o que o `/padrao:arrumar só o CLAUDE.md` enxuga. O piso não é alavanca do
+  plugin.
 - **O que entra no contexto** (estimativa: caracteres ÷ 4, e o raciocínio do modelo não aparece
   no transcript): respostas do próprio modelo, 32% a 42%; saída de Bash e PowerShell, 24% a
   27%; arquivos lidos, 3% a 34%; MCP, 1% a 15%; relato de subagent, até 1%. A leitura que iria
