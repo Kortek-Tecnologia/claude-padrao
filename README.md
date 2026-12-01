@@ -63,6 +63,10 @@ O que tem número está aqui; o que não tem, também. Detalhes e limites de cad
 - **Trava de leitura**: em sessão real, de 14 comandos pedidos ao pé da letra a um agente que só
   lê, os 5 de leitura rodaram e os 9 que gravam foram recusados, com o repositório igual no fim.
   As decisões de cada hook são conferidas a cada commit, no Ubuntu, no Windows e no macOS.
+- **Revisor**: em 14 dias de uso real, 25 de 31 revisões trouxeram achado que a sessão
+  corrigiu; num dos projetos ele entrava em no máximo 2 de cerca de 14 commits de 200+ linhas de
+  código, e por isso o plugin passou a lembrar dele no commit grande. Ainda não medido: quantos
+  lembretes são atendidos.
 - **Teto de compactação em 400K**: em 14 dias de uso real em dois projetos, a compactação
   disparou mais de 30 vezes, com mediana de 365K, e nenhuma requisição passou de 367K.
   Simulado nos mesmos transcripts, um teto menor não baixa o custo de forma que se sustente
@@ -250,6 +254,7 @@ Lê os transcripts locais do projeto (últimos 14 dias) e mostra quem fez o quê
 ```
 hook de modelo: 1 correção(ões) de papel fixo (Explore=1) · 1 recusa(s)
 documentação antes do commit: 3 commit(s) · 3 com a atualizar-docs antes · 1 lembrete(s) do hook
+revisão antes do commit grande: 1 lembrete(s) do hook · 1 seguido(s) de revisão
 pendências ao encerrar: 4 lembrete(s) do hook · 3 com pergunta em seguida
 verificação antes do commit: 3 commit(s) · 2 com teste ou build · 1 com revisor · 0 com executor · 1 sem nenhuma
 subagents (tipo: modelo em que rodou × chamadas):
@@ -331,6 +336,7 @@ modelos, e cada comando só grava ou tira uma chave. Sem argumento, mostra o est
 | Trava de leitura | Bash, MCP e ferramentas que gravam, nos agentes que só leem | deixa `Explore`, coletor, leitor e revisor só lerem: grava, redireciona ou executa → recusa, dizendo o motivo |
 | `atualizar-docs` | antes de cada commit | corrige só a documentação que o diff deixou falsa (porta, comando, variável, caminho); roda num subagent em Sonnet, fora do contexto da sessão |
 | Lembrete da documentação | todo `git commit` que o Claude roda | se a `atualizar-docs` não rodou desde o commit anterior, recusa uma vez e manda rodá-la; a repetição passa; mudança só de documentação (`.md`, `.mdx`, `.rst`, `.adoc`) passa sem lembrete |
+| Lembrete da revisão | `git commit` da sessão principal com 200+ linhas de código alteradas | se não houve `padrao:revisor` (nem `code-review` ou `security-review`) na sessão, recusa uma vez e manda chamar o revisor, passando a ele a saída da verificação do projeto; a repetição passa; só conta código-fonte, e em dúvida sobre onde o commit roda não lembra |
 | Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar: na sessão, plano, decisões, arquivos alterados, última verificação e autorizações; no subagent, a tarefa e os fatos já coletados. `/compact <foco>` vale sozinho |
 | Lembrete das pendências | todo fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto ("quer que eu…?", "não fiz commit", "sugiro…"), recusa uma vez e manda só perguntar, com opções, a recomendada primeiro (nada além disso por conta própria) |
 | Status lines | sempre; a dos subagents, onde o plugin está ligado | modelo, effort, contexto, limites e cache na linha; uma linha por subagent, que vem de um mod do próprio plugin (2.1.326+), com o custo e o aviso de Haiku acima de 100K |
@@ -452,6 +458,7 @@ para você; o local vence). Ela lista as peças separadas por vírgula e/ou espa
 | `global` | só as conferências do que mora no `~/.claude` (e no `~/.claude.json`); as do projeto e o aviso de versão nova seguem |
 | `modelo` | a política de modelos: o hook e o mod deixam o subagent subir no modelo pedido (o agente que só lê segue recusado como teammate) |
 | `docs` | o lembrete de rodar a `atualizar-docs` antes do `git commit` |
+| `revisao` | o lembrete de chamar o `padrao:revisor` antes do `git commit` de 200+ linhas de código |
 | `pendencias` | o lembrete de transformar oferta ou pendência em pergunta com opções, no fim do turno |
 | `compactacao` | a instrução do que preservar ao compactar |
 | `linha` | a linha dos subagents do plugin: fica a do Claude Code |
@@ -507,8 +514,8 @@ Requisitos:
   e o Code Mode, a v2.1.323.
 - Windows: **Git Bash** (os hooks rodam em `bash`).
 - **jq** — `winget install jqlang.jq` | `sudo apt install jq`. Sem ele, os agentes que só leem
-  ficam sem Bash e o hook de abertura se cala: falha fechado. O lembrete da documentação
-  também se cala, e o commit segue.
+  ficam sem Bash e o hook de abertura se cala: falha fechado. Os lembretes da documentação e da revisão
+  também se calam, e o commit segue.
 - **Python 3.9+** para as skills (`scripts/py.sh` acha `python3`, `python` ou `py`).
 - **GNU sed 4.3+ e gawk** para os agentes que só leem usarem sed e awk (só com `--sandbox`; o Git
   Bash traz os dois). Com o mawk, padrão do Debian/Ubuntu, o awk deles fica negado.
@@ -587,13 +594,18 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   shell (`$((…))`) são recusados, e `git`, `sort`, `find`, `test` e afins não levam `$(…)`. O que só o zsh expande (o shell do macOS) também é negado: `$X[…]`, `$=X`, a variável com modificador (`$X:s@a@b@`) onde pode virar opção, e conta em argumento do `printf` — com chaves é texto e passa (`${X}[0-9]`, `${REV}:arquivo`). Se o próprio hook falhar, a
   chamada é bloqueada; se o `jq` falhar, o agente que só lê é negado. Fica um caso: entrar (`cd`, `git -C`) num repositório bare versionado com
   config hostil — `git config --global safe.bareRepository explicit` fecha.
-- **Lembrete da documentação, aberto por padrão.** É lembrete na hora certa, não trava: recusa o
-  `git commit` uma vez e a segunda tentativa sempre passa — o hook não sabe se o diff tem algo
-  documentado, e commit preso é pior que doc velha. Vê só o commit que o Claude roda pelo Bash ou
+- **Lembretes da documentação e da revisão, abertos por padrão.** São lembretes na hora certa, não
+  travam: recusam o `git commit` uma vez e a segunda tentativa sempre passa — o hook não sabe se o
+  diff tem algo documentado nem se a revisão tinha o que achar, e commit preso é pior que doc
+  velha. O da revisão vale só para a sessão principal e para diff de 200+ linhas de código-fonte
+  (json, html, yml, lock e markdown não contam), e só quando se sabe que o commit roda no
+  repositório da sessão; faltando os dois pedidos, sai uma recusa só. Cada um desliga à parte
+  (`PADRAO_DESLIGAR=docs`, `=revisao`). Vê só o commit que o Claude roda pelo Bash ou
   pelo PowerShell (o seu, no terminal, não passa por ele) e não cobra os lotes do
   `/padrao:arrumar`, o commit de outro repositório (`cd <pasta>` ou `git -C <pasta>` literal, de
   outra raiz git que a da sessão) nem a mudança só de documentação (quando o comando não muda de
-  pasta e todo caminho do `git status` é `.md`, `.mdx`, `.rst` ou `.adoc`). Se o hook falhar, o commit
+  pasta ou só entra no próprio repositório, e todo caminho do `git status` é `.md`, `.mdx`, `.rst` ou
+  `.adoc`). O revisor chamado por Workflow ainda não conta como revisão. Se o hook falhar, o commit
   segue.
 - **Leitura de `.env` negada.** O `.claude/settings.json` do padrão nega `Read` em `.env`,
   `.env.local`, `.env.*.local` e `.env.production`, na raiz e em qualquer subpasta; vale também

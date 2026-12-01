@@ -17,6 +17,8 @@ projeto e conta:
   comandos de verificação dele em `env.PADRAO_VERIFICACAO` do `.claude/settings.json`;
 - commits da sessão principal: quantos tiveram a `padrao:atualizar-docs` antes e
   quantas vezes o hook da documentação precisou lembrar;
+- commits grandes (200+ linhas de código) sem revisão: quantas vezes o mesmo hook lembrou do
+  `padrao:revisor` e quantas dessas vezes a revisão veio antes da próxima tentativa de commit;
 - lembretes do hook das pendências (fim de turno) e quantos tiveram um
   `AskUserQuestion` em seguida, no mesmo turno;
 - custo estimado a preço de lista por modelo, o contexto por requisição da
@@ -51,6 +53,11 @@ RECUSA = ("fora da politica", "roda em model=", "Subagent sem modelo", "e travad
 
 # Recusa do hook da documentação (cobrar-docs.sh): o commit tentado sem a skill.
 LEMBRETE = "antes deste commit, rode a skill"
+
+# Recusa da peça `revisao` do mesmo hook: diff grande sem o padrao:revisor. O texto que pede
+# as duas coisas também traz "rode a skill padrao:atualizar-docs" e conta nos dois lembretes.
+LEMBRETE_REVISAO = "antes deste commit, chame o padrao:revisor"
+LEMBRETE_REVISAO_DOCS = "rode a skill padrao:atualizar-docs"
 
 # Cobrança do hook das pendências (cobrar-pergunta.sh): o Claude Code a grava como mensagem
 # do usuário que começa por "Stop hook feedback". O texto também aparece em leitura do
@@ -423,6 +430,7 @@ def main() -> None:
     uso_advisor: dict = {}
     recusas = sessoes = sem_delegar = 0
     commits = com_docs = lembretes = 0
+    lembretes_rev = rev_atendidos = 0
     pendencias = com_pergunta = em_sandboxes = 0
     # verificação antes do commit: [teste ou build, revisor, executor] e os sem nenhuma
     com_verif = [0, 0, 0]
@@ -441,6 +449,8 @@ def main() -> None:
         verif = [False, False, False]
         # o hook das pendências cobrou e o turno ainda não teve AskUserQuestion
         aguarda_pergunta = False
+        # o hook cobrou a revisão e ainda não veio revisor nem a próxima tentativa de commit
+        aguarda_rev = False
         for o, _ in linhas(arq, desde):
             ativa = True
             msg = o.get("message")
@@ -460,10 +470,17 @@ def main() -> None:
                         isinstance(c, dict)
                         and c.get("type") == "tool_result"
                         and c.get("tool_use_id") in ids_commit
-                        and LEMBRETE in json.dumps(c.get("content"), ensure_ascii=False)
+                        and (
+                            LEMBRETE in (txt := json.dumps(c.get("content"), ensure_ascii=False))
+                            or LEMBRETE_REVISAO in txt
+                        )
                     ):
                         # o hook recusou: a tentativa não é commit
-                        lembretes += 1
+                        if LEMBRETE in txt or LEMBRETE_REVISAO_DOCS in txt:
+                            lembretes += 1
+                        if LEMBRETE_REVISAO in txt:
+                            lembretes_rev += 1
+                            aguarda_rev = True
                         commits -= 1
                         teve_docs, vista = ids_commit.pop(c["tool_use_id"])
                         com_docs -= teve_docs
@@ -498,6 +515,19 @@ def main() -> None:
                 nome_skill = str(i.get("skill") or "") if c.get("name") == "Skill" else ""
                 if "review" in nome_skill or "verify" in nome_skill:
                     verif[1] = True
+                # lembrete de revisão atendido: revisor ou revisão antes da próxima tentativa de commit
+                if aguarda_rev and (
+                    (c.get("name") in ("Agent", "Task") and i.get("subagent_type") == "padrao:revisor")
+                    or nome_skill in ("code-review", "security-review")
+                ):
+                    rev_atendidos += 1
+                    aguarda_rev = False
+                if (
+                    c.get("name") in ("Bash", "PowerShell")
+                    and c.get("id") not in ids_commit
+                    and faz_commit(str(i.get("command") or ""))
+                ):
+                    aguarda_rev = False
                 if c.get("name") in ("Bash", "PowerShell") and verifica(str(i.get("command") or ""), extra):
                     verif[0] = True
                 if c.get("name") == "Skill" and "atualizar-docs" in nome_skill:
@@ -555,6 +585,8 @@ def main() -> None:
           + (f" ({correcoes})" if correcoes else "") + f" · {recusas} recusa(s)")
     print(f"documentação antes do commit: {commits} commit(s) · {com_docs} com a atualizar-docs antes"
           f" · {lembretes} lembrete(s) do hook")
+    print(f"revisão antes do commit grande: {lembretes_rev} lembrete(s) do hook"
+          f" · {rev_atendidos} seguido(s) de revisão")
     print(f"pendências ao encerrar: {pendencias} lembrete(s) do hook · {com_pergunta} com pergunta em seguida")
     print(f"verificação antes do commit: {commits} commit(s) · {com_verif[0]} com teste ou build"
           f" · {com_verif[1]} com revisor · {com_verif[2]} com executor · {sem_verif} sem nenhuma")

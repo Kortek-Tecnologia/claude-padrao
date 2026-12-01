@@ -27,6 +27,9 @@ Leitura:
   primeira tentativa. Commit sem a skill = o Claude repetiu depois do lembrete sem rodá-la (às
   vezes com razão: dois commits do mesmo diff), o commit era só de documentação (o hook o deixa
   passar sem lembrete), ou o hook não rodou naquela sessão.
+- Revisão antes do commit grande: quantas vezes o hook recusou o commit de 200+ linhas de código sem
+  revisão (lembrete) e quantas dessas vezes o `padrao:revisor` (ou `code-review`/`security-review`)
+  veio antes da próxima tentativa de commit. Poucos seguidos = o lembrete está sendo ignorado.
 - Pendências ao encerrar: quantas vezes o hook de fim de turno cobrou (a resposta fechava com
   oferta ou item em aberto) e em quantas o Claude abriu o `AskUserQuestion` em seguida. Muito
   lembrete sem pergunta = a detecção por frases está disparando à toa, ou o Claude encerrou de

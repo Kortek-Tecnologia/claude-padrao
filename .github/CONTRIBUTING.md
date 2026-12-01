@@ -25,7 +25,7 @@ código.
 - Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: onde um
   `case` ou um glob resolve, não abra `cat`, `sed` nem `ls`.
 - A trava de leitura e a conferência do padrão falham fechadas (sem `jq`, negam ou se calam). O
-  lembrete da documentação e o das pendências falham abertos. Mantenha cada um como está.
+  lembretes da documentação e da revisão e o das pendências falham abertos. Mantenha cada um como está.
 - Python só com a biblioteca padrão, rodado por `scripts/py.sh`.
 - TypeScript só no mod (`hooks/register.ts`), sem dependência.
 - Arquivos em LF.

@@ -767,6 +767,231 @@ espera "DOCS nao e docs" deny "$(PADRAO_DESLIGAR=DOCS docs "$(cmd_de y2 'git com
 espera "virgulas sobrando" PASSA "$(PADRAO_DESLIGAR=" ,,docs, " docs "$(cmd_de y3 'git commit -m x')")"
 espera "docs,pendencias desligados" PASSA "$(PADRAO_DESLIGAR="docs,pendencias" docs "$(cmd_de x5 'git commit -m x')")"
 espera "valor vazio" deny "$(PADRAO_DESLIGAR= docs "$(cmd_de x6 'git commit -m x')")"
+# Revisao antes do commit grande (peca `revisao` do cobrar-docs.sh): diff de codigo com 200+
+# linhas (acrescentadas + removidas, mais os arquivos novos nao rastreados) sem o revisor e
+# recusado UMA vez, junto com a doc; o revisor (Agent) ou a skill code-review/security-review
+# anotam. Repositorio de teste proprio; extensao fora da lista de codigo nao conta.
+RV=$(mktemp -d)
+git -C "$RV" init -q && git -C "$RV" config user.email t@t && git -C "$RV" config user.name t
+awk 'BEGIN { for (i = 1; i <= 100; i++) print "t=" i }' >"$RV/t.py"; printf '# x\n' >"$RV/README.md"
+git -C "$RV" add -A 2>/dev/null && git -C "$RV" commit -qm base
+rv_de() { jq -cn --arg s "$1" --arg c "$2" --arg a "${3:-}" --arg d "$(cygpath -w "$RV" 2>/dev/null || printf '%s' "$RV")" \
+  '{session_id: $s, cwd: $d, tool_name: "Bash", tool_input: {command: $c}} + (if $a == "" then {} else {agent_type: $a} end)'; }
+agente_de() { jq -cn --arg s "$1" --arg t "$2" '{session_id: $s, tool_name: "Agent", tool_input: {subagent_type: $t, prompt: "x"}}'; }
+rv_raw() { printf '%s' "$1" | CLAUDE_PLUGIN_DATA="$DADOS" sh "$D/cobrar-docs.sh"; }
+dec_de() { printf '%s' "$1" | jq -r '.hookSpecificOutput.permissionDecision' 2>/dev/null; }
+rzn_de() { printf '%s' "$1" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null; }
+tem() { case "$2" in *"$3"*) ;; *) echo "divergiu: cobrar-docs: $1: sem '$3' em: $2"; FALHAS=$((FALHAS + 1)) ;; esac; }
+nao_tem() { case "$2" in *"$3"*) echo "divergiu: cobrar-docs: $1: tem '$3' em: $2"; FALHAS=$((FALHAS + 1)) ;; esac; }
+gera() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) print "x=" i }' >"$2"; }
+limpa() { git -C "$RV" checkout -q . 2>/dev/null; git -C "$RV" clean -fdq 2>/dev/null; }
+sem_nota() { [ ! -e "$DADOS/$2-$1" ] || { echo "divergiu: cobrar-docs: anotacao $2-$1 existe"; FALHAS=$((FALHAS + 1)); }; }
+com_nota() { [ -e "$DADOS/$2-$1" ] || { echo "divergiu: cobrar-docs: anotacao $2-$1 nao existe"; FALHAS=$((FALHAS + 1)); }; }
+# 1. diff grande sem anotacao: o texto das duas; a repeticao passa e as duas anotacoes somem
+gera 250 "$RV/big.py"
+r=$(rv_raw "$(rv_de rv1 'git commit -m x')")
+espera "diff grande" deny "$(dec_de "$r")"
+t=$(rzn_de "$r")
+tem "as duas: revisor" "$t" 'chame o padrao:revisor'
+tem "as duas: skill" "$t" 'rode a skill padrao:atualizar-docs'
+tem "as duas: numero" "$t" 'pelo menos 200 linhas'
+tem "as duas: rotina" "$t" 'lembrete de rotina, nao e erro nem vai para o AGENT_LEARNINGS'
+com_nota rv1 docs; sem_nota rv1 revisao
+espera "diff grande, repeticao" PASSA "$(docs "$(rv_de rv1 'git commit -m x')")"
+sem_nota rv1 docs; sem_nota rv1 revisao
+# 2. a skill da documentacao rodou: so a revisao
+docs "$(skill_de rv2 padrao:atualizar-docs)" >/dev/null
+r=$(rv_raw "$(rv_de rv2 'git commit -m x')")
+espera "so revisao" deny "$(dec_de "$r")"
+t=$(rzn_de "$r")
+tem "so revisao: revisor" "$t" 'chame o padrao:revisor'
+tem "so revisao: repita" "$t" 'Se o diff ja foi revisado'
+nao_tem "so revisao: sem a skill" "$t" 'atualizar-docs'
+espera "so revisao, repeticao" PASSA "$(docs "$(rv_de rv2 'git commit -m x')")"
+sem_nota rv2 docs
+# 3. revisor anotado + skill passa; revisor sem a skill: o texto de hoje
+espera "Agent revisor nao fala" PASSA "$(docs "$(agente_de rv3 padrao:revisor)")"
+com_nota rv3 revisao
+docs "$(skill_de rv3 padrao:atualizar-docs)" >/dev/null
+espera "revisor e skill" PASSA "$(docs "$(rv_de rv3 'git commit -m x')")"
+sem_nota rv3 docs; sem_nota rv3 revisao
+docs "$(agente_de rv4 padrao:revisor)" >/dev/null
+r=$(rv_raw "$(rv_de rv4 'git commit -m x')")
+espera "revisor sem a skill" deny "$(dec_de "$r")"
+t=$(rzn_de "$r")
+tem "revisor sem a skill: texto de hoje" "$t" 'antes deste commit, rode a skill'
+nao_tem "revisor sem a skill: sem pedir o revisor" "$t" 'chame o padrao:revisor'
+# 4. code-review e security-review contam; o revisor sem prefixo tambem; o executor nao anota
+docs "$(skill_de rv5 code-review)" >/dev/null; docs "$(skill_de rv5 padrao:atualizar-docs)" >/dev/null
+espera "code-review conta" PASSA "$(docs "$(rv_de rv5 'git commit -m x')")"
+docs "$(skill_de rv6 security-review)" >/dev/null; docs "$(skill_de rv6 padrao:atualizar-docs)" >/dev/null
+espera "security-review conta" PASSA "$(docs "$(rv_de rv6 'git commit -m x')")"
+docs "$(agente_de rv7 padrao:executor)" >/dev/null; docs "$(agente_de rv7 Explore)" >/dev/null
+sem_nota rv7 revisao
+docs "$(agente_de rv8 revisor)" >/dev/null
+com_nota rv8 revisao
+docs "$(skill_de rv8b outra-skill)" >/dev/null; sem_nota rv8b revisao
+# 5. limite: 199 linhas so pedem a doc; 200 pedem a revisao
+gera 199 "$RV/big.py"
+r=$(rv_raw "$(rv_de rv9 'git commit -m x')")
+espera "199 linhas" deny "$(dec_de "$r")"
+nao_tem "199 linhas: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+gera 200 "$RV/big.py"
+r=$(rv_raw "$(rv_de rv10 'git commit -m x')")
+tem "200 linhas: revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+# 6. so json/html nao contam; arquivo de codigo novo e nao rastreado conta; o rastreado alterado tambem
+limpa
+gera 500 "$RV/dados.json"; gera 500 "$RV/pagina.html"
+r=$(rv_raw "$(rv_de rv11 'git commit -m x')")
+espera "json e html" deny "$(dec_de "$r")"
+nao_tem "json e html: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+limpa; gera 300 "$RV/novo.ts"
+tem "arquivo novo de codigo" "$(rzn_de "$(rv_raw "$(rv_de rv12 'git commit -m x')")")" 'chame o padrao:revisor'
+limpa; gera 200 "$RV/mais.txt"; cat "$RV/mais.txt" >>"$RV/t.py"; rm -f "$RV/mais.txt"
+tem "arquivo rastreado alterado" "$(rzn_de "$(rv_raw "$(rv_de rv12b 'git commit -m x')")")" 'chame o padrao:revisor'
+# 7. subagent (agent_type) nao e cobrado pela revisao
+gera 300 "$RV/novo.ts"
+r=$(rv_raw "$(rv_de rv13 'git commit -m x' padrao:executor)")
+espera "subagent" deny "$(dec_de "$r")"
+nao_tem "subagent: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+# 8. PADRAO_DESLIGAR: revisao, docs, as duas
+r=$(PADRAO_DESLIGAR=revisao rv_raw "$(rv_de rv14 'git commit -m x')")
+espera "revisao desligada" deny "$(dec_de "$r")"
+nao_tem "revisao desligada: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+PADRAO_DESLIGAR=revisao docs "$(agente_de rv15 padrao:revisor)" >/dev/null
+sem_nota rv15 revisao
+PADRAO_DESLIGAR=revisao docs "$(skill_de rv15 code-review)" >/dev/null
+sem_nota rv15 revisao
+r=$(PADRAO_DESLIGAR=docs rv_raw "$(rv_de rv16 'git commit -m x')")
+espera "docs desligada, diff grande" deny "$(dec_de "$r")"
+t=$(rzn_de "$r")
+tem "docs desligada: revisor" "$t" 'chame o padrao:revisor'
+nao_tem "docs desligada: sem a skill" "$t" 'atualizar-docs'
+espera "docs desligada, repeticao" PASSA "$(PADRAO_DESLIGAR=docs docs "$(rv_de rv16 'git commit -m x')")"
+limpa; gera 5 "$RV/pouco.py"
+espera "docs desligada, diff pequeno" PASSA "$(PADRAO_DESLIGAR=docs docs "$(rv_de rv17 'git commit -m x')")"
+sem_nota rv17 docs; sem_nota rv17 revisao
+gera 300 "$RV/novo.ts"
+espera "as duas desligadas" PASSA "$(PADRAO_DESLIGAR=docs,revisao docs "$(rv_de rv18 'git commit -m x')")"
+sem_nota rv18 docs; sem_nota rv18 revisao
+espera "as duas desligadas, a skill nao anota" PASSA "$(PADRAO_DESLIGAR="revisao, docs" docs "$(skill_de rv18 padrao:atualizar-docs)")"
+sem_nota rv18 docs
+# 9. cd/git -C literal para o proprio repositorio: vale como `mesmo`; em duvida nao lembra da revisao
+RVP=$(cygpath -m "$RV" 2>/dev/null || printf "%s" "$RV")
+limpa; printf '# y\n' >"$RV/README.md"
+espera "cd para o proprio repositorio, so documentacao" PASSA "$(docs "$(rv_de rv19 "cd $RV && git commit -m x")")"
+sem_nota rv19 docs
+espera "cd (caminho com barras), so documentacao" PASSA "$(docs "$(rv_de rv19b "cd $RVP && git commit -m x")")"
+sem_nota rv19b docs
+espera "git -C para o proprio repositorio, so documentacao" PASSA "$(docs "$(rv_de rv19c "git -C $RV commit -m x")")"
+limpa; gera 300 "$RV/novo.ts"
+tem "cd para o proprio repositorio, diff grande" "$(rzn_de "$(rv_raw "$(rv_de rv20 "cd $RV && git commit -m x")")")" 'chame o padrao:revisor'
+tem "cd (caminho com barras), diff grande" "$(rzn_de "$(rv_raw "$(rv_de rv20b "cd $RVP && git commit -m x")")")" 'chame o padrao:revisor'
+tem "git -C para o proprio repositorio, diff grande" "$(rzn_de "$(rv_raw "$(rv_de rv20c "git -C $RV commit -m x")")")" 'chame o padrao:revisor'
+r=$(rv_raw "$(rv_de rv21 'cd "$X" && git commit -m x')")
+espera "cd com variavel, diff grande" deny "$(dec_de "$r")"
+nao_tem "cd com variavel: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+r=$(rv_raw "$(rv_de rv21b 'cd sub && git commit -m x')")
+nao_tem "cd para pasta inexistente: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+# o caminho com barra invertida (cygpath -w) nao e literal para o shell: em duvida, so a doc
+if command -v cygpath >/dev/null 2>&1; then
+  RVW=$(cygpath -w "$RV")
+  r=$(rv_raw "$(rv_de rv21c "cd $RVW && git commit -m x")")
+  espera "cd com caminho do Windows (barra invertida)" deny "$(dec_de "$r")"
+  nao_tem "cd com caminho do Windows: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+fi
+# 10. sem HEAD: nao e grande; sem jq e sem CLAUDE_PLUGIN_DATA o commit passa (falha aberta)
+RN=$(mktemp -d); git -C "$RN" init -q; gera 300 "$RN/novo.ts"
+r=$(printf '%s' "$(jq -cn --arg d "$(cygpath -w "$RN" 2>/dev/null || printf '%s' "$RN")" '{session_id: "rv22", cwd: $d, tool_name: "Bash", tool_input: {command: "git commit -m x"}}')" | CLAUDE_PLUGIN_DATA="$DADOS" sh "$D/cobrar-docs.sh")
+espera "sem HEAD" deny "$(dec_de "$r")"
+nao_tem "sem HEAD: sem revisor" "$(rzn_de "$r")" 'chame o padrao:revisor'
+espera "sem jq, diff grande" PASSA "$(CLAUDE_PLUGIN_DATA="$DADOS" semjq cobrar-docs.sh "$(rv_de rv23 'git commit -m x')")"
+espera "sem CLAUDE_PLUGIN_DATA, diff grande" PASSA "$(rv_de rv23 'git commit -m x' | env -u CLAUDE_PLUGIN_DATA sh "$D/cobrar-docs.sh")"
+espera "a revisao anotada pelo Agent sem jq" PASSA "$(CLAUDE_PLUGIN_DATA="$DADOS" semjq cobrar-docs.sh "$(agente_de rv23 padrao:revisor)")"
+# 11. varredura: a anotacao de revisao e a de doc com mais de 7 dias somem quando ha anotacao nova
+if touch -d '10 days ago' "$DADOS/revisao-velha" "$DADOS/docs-velha2" 2>/dev/null; then
+  docs "$(agente_de varre padrao:revisor)" >/dev/null
+  [ ! -e "$DADOS/revisao-velha" ] && [ ! -e "$DADOS/docs-velha2" ] && [ -e "$DADOS/revisao-varre" ] ||
+    { echo "divergiu: cobrar-docs nao varreu revisao-*/docs-* velhas (ou varreu a nova)"; FALHAS=$((FALHAS + 1)); }
+  touch -d '10 days ago' "$DADOS/revisao-velha3" 2>/dev/null
+  docs "$(skill_de varre2 security-review)" >/dev/null
+  [ ! -e "$DADOS/revisao-velha3" ] || { echo "divergiu: cobrar-docs: a skill de revisao nao varreu"; FALHAS=$((FALHAS + 1)); }
+fi
+# 12. hooks.json: o cobrar-docs.sh tambem no matcher Agent, depois da trava de modelo, e ele nao trava
+[ "$(jq -r '[.hooks.PreToolUse[] | select(.matcher == "Agent") | .hooks[] | .command | capture("scripts/(?<n>[a-z-]+)\\.sh").n] | join(",")' hooks/hooks.json | tr -d '\r')" = "travar-modelo-subagent,cobrar-docs" ] &&
+  [ "$(jq -r '[.hooks.PreToolUse[] | select(.matcher == "Agent") | .hooks[] | select(.command | contains("cobrar-docs.sh")) | .onFailure] | join(",")' hooks/hooks.json | tr -d '\r')" = continue ] ||
+  { echo "divergiu: hooks.json: cobrar-docs.sh no matcher Agent (depois da trava de modelo, onFailure continue)"; FALHAS=$((FALHAS + 1)); }
+# Correcoes da revisao do lote: depois de UMA recusa a repeticao passa, rodando so a skill ou so o
+# revisor; texto so de documentacao inteiro; formas de mudar de pasta em duvida; sessao em subpasta;
+# renomeacao no numstat; espaco no caminho; extensao em maiusculas; Agent que nao e do revisor.
+TXT_DOCS='padrao: lembrete de rotina, nao e erro nem vai para o AGENT_LEARNINGS: antes deste commit, rode a skill padrao:atualizar-docs (ela acerta a doc que o diff deixou falsa) e repita o commit. Se ela ja rodou sobre este diff, so repita: o lembrete sai uma vez por commit.'
+em_dir() { jq -cn --arg s "$1" --arg c "$2" --arg d "$3" --arg t "${4:-Bash}" '{session_id: $s, cwd: $d, tool_name: $t, tool_input: {command: $c}}'; }
+rv_dir() { cygpath -w "$1" 2>/dev/null || printf '%s' "$1"; }
+limpa; gera 250 "$RV/big.py"
+# o fluxo: recusa das duas, so a skill, repeticao passa (as anotacoes somem); o simetrico com o revisor
+r=$(rv_raw "$(rv_de rw1 'git commit -m x')")
+tem "fluxo skill: recusa das duas" "$(rzn_de "$r")" 'chame o padrao:revisor'
+docs "$(skill_de rw1 padrao:atualizar-docs)" >/dev/null
+espera "so a skill depois da recusa" PASSA "$(docs "$(rv_de rw1 'git commit -m x')")"
+sem_nota rw1 docs; sem_nota rw1 revisao
+r=$(rv_raw "$(rv_de rw2 'git commit -m x')")
+tem "fluxo revisor: recusa das duas" "$(rzn_de "$r")" 'chame o padrao:revisor'
+docs "$(agente_de rw2 padrao:revisor)" >/dev/null
+espera "so o revisor depois da recusa" PASSA "$(docs "$(rv_de rw2 'git commit -m x')")"
+sem_nota rw2 docs; sem_nota rw2 revisao
+# a recusa so de documentacao, inteira
+limpa; gera 5 "$RV/pouco.py"
+t=$(rzn_de "$(rv_raw "$(rv_de rw3 'git commit -m x')")")
+[ "$t" = "$TXT_DOCS" ] || { echo "divergiu: cobrar-docs: texto so de documentacao mudou: $t"; FALHAS=$((FALHAS + 1)); }
+# popd no texto do commit nao tira a isencao da mudanca so de documentacao
+limpa; printf '# z\n' >"$RV/README.md"
+espera "popdown no texto, so documentacao" PASSA "$(docs "$(rv_de rw4 'git commit -m "fix popdown menu"')")"
+sem_nota rw4 docs
+# formas de mudar de pasta ou de repositorio: duvida (doc como antes, sem revisao, sem a isencao)
+limpa; gera 300 "$RV/novo.ts"
+for forma in 'GIT_DIR=x git commit -m x' 'git --git-dir=x commit -m x' 'git --work-tree=x commit -m x' 'GIT_WORK_TREE=x git commit -m x' 'chdir x && git commit -m x' 'pushd x && git commit -m x'; do
+  n=$((n + 1)); r=$(rv_raw "$(rv_de "rwf$n" "$forma")")
+  espera "duvida: $forma" deny "$(dec_de "$r")"
+  nao_tem "duvida: $forma" "$(rzn_de "$r")" 'chame o padrao:revisor'
+done
+for forma in 'Set-Location /x; git commit -m x' 'set-location /x; git commit -m x' 'Push-Location /x; git commit -m x' 'push-location /x; git commit -m x'; do
+  n=$((n + 1)); r=$(rv_raw "$(em_dir "rwf$n" "$forma" "$(rv_dir "$RV")" PowerShell)")
+  espera "duvida (PowerShell): $forma" deny "$(dec_de "$r")"
+  nao_tem "duvida (PowerShell): $forma" "$(rzn_de "$r")" 'chame o padrao:revisor'
+done
+limpa; printf '# w\n' >"$RV/README.md"
+espera "so documentacao com Set-Location: cobra como antes" deny "$(docs "$(em_dir rw5 'Set-Location /x; git commit -m x' "$(rv_dir "$RV")" PowerShell)")"
+# Agent que nao e do revisor sai sem anotar, mesmo citando commit no prompt
+docs "$(jq -cn '{session_id: "rw6", tool_name: "Agent", tool_input: {subagent_type: "padrao:executor", prompt: "faca git commit -m x"}}')" >/dev/null
+sem_nota rw6 revisao; sem_nota rw6 docs
+docs "$(jq -cn '{session_id: "rw7", tool_name: "Agent", tool_input: {subagent_type: "padrao:revisor", prompt: "revise antes do git commit"}}')" >/dev/null
+com_nota rw7 revisao
+# repositorio com sessao em subpasta, renomeacao, espaco no caminho e extensao em maiusculas
+RR=$(mktemp -d)
+git -C "$RR" init -q && git -C "$RR" config user.email t@t && git -C "$RR" config user.name t
+mkdir -p "$RR/sub" "$RR/dir"; printf 'a\n' >"$RR/sub/f.py"; printf '# x\n' >"$RR/README.md"
+gera 300 "$RR/velho.py"; gera 300 "$RR/dir/antes.py"
+git -C "$RR" add -A 2>/dev/null && git -C "$RR" commit -qm base
+gera 250 "$RR/sub/f.py"
+tem "sessao em subpasta, diff rastreado" "$(rzn_de "$(rv_raw "$(em_dir rw8 'git commit -m x' "$(rv_dir "$RR/sub")")")")" 'chame o padrao:revisor'
+git -C "$RR" checkout -q .
+# renomeacao com alteracao: `velho.py => novo.py` e `dir/{antes.py => depois.py}` (100 acrescentadas + 100 removidas)
+git -C "$RR" mv velho.py novo.py; git -C "$RR" mv dir/antes.py dir/depois.py
+for f in novo.py dir/depois.py; do awk 'NR <= 100 { print "y=" NR; next } { print }' "$RR/$f" >"$RR/t.tmp" && mv "$RR/t.tmp" "$RR/$f"; done
+git -C "$RR" add -A 2>/dev/null
+git -C "$RR" diff HEAD --numstat | grep -q ' => \|=>' || echo "divergiu: o git de teste nao detectou renomeacao (numstat sem =>)"
+tem "renomeacao e alteracao" "$(rzn_de "$(rv_raw "$(em_dir rw9 'git commit -m x' "$(rv_dir "$RR")")")")" 'chame o padrao:revisor'
+git -C "$RR" reset -q --hard
+# so a renomeacao `old => new` (um arquivo): 200 linhas mudadas conta
+git -C "$RR" mv velho.py novo.py; awk 'NR <= 100 { print "y=" NR; next } { print }' "$RR/novo.py" >"$RR/t.tmp" && mv "$RR/t.tmp" "$RR/novo.py"; git -C "$RR" add -A 2>/dev/null
+tem "renomeacao simples" "$(rzn_de "$(rv_raw "$(em_dir rw9b 'git commit -m x' "$(rv_dir "$RR")")")")" 'chame o padrao:revisor'
+git -C "$RR" reset -q --hard
+gera 250 "$RR/novo com espaco.py"
+tem "arquivo novo com espaco no caminho" "$(rzn_de "$(rv_raw "$(em_dir rw10 'git commit -m x' "$(rv_dir "$RR")")")")" 'chame o padrao:revisor'
+rm -f "$RR/novo com espaco.py"; gera 250 "$RR/GRANDE.PY"
+tem "extensao em maiusculas" "$(rzn_de "$(rv_raw "$(em_dir rw11 'git commit -m x' "$(rv_dir "$RR")")")")" 'chame o padrao:revisor'
+rm -rf "$RR"
+rm -rf "$RV" "$RN"
 rm -rf "$DADOS" "$REPO" "$OUTRO"
 # Pendência em aberto no fim do turno (cobrar-pergunta.sh, evento Stop): recusa uma vez a
 # resposta que termina com oferta ou pendência; passam a continuação, a resposta sem
@@ -894,6 +1119,9 @@ case "$(conferir | jq -r .systemMessage)" in *"PADRAO_DESLIGAR"*) echo "divergiu
 [ -z "$(desl abertura)" ] || { echo "divergiu: conferir-padrao falou com PADRAO_DESLIGAR=abertura: $(desl abertura)"; FALHAS=$((FALHAS + 1)); }
 [ -z "$(desl 'docs, abertura')" ] || { echo "divergiu: conferir-padrao falou com 'docs, abertura'"; FALHAS=$((FALHAS + 1)); }
 case "$(desl docs)" in *"chaves fora do padrao: foo"*"desligado neste projeto (PADRAO_DESLIGAR): docs"*) ;; *) echo "divergiu: conferir-padrao com PADRAO_DESLIGAR=docs: $(desl docs)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(desl revisao)" in *"desligado neste projeto (PADRAO_DESLIGAR): revisao"*) ;; *) echo "divergiu: conferir-padrao com PADRAO_DESLIGAR=revisao: $(desl revisao)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(desl revisao)" in *"valor sem efeito"*) echo "divergiu: conferir-padrao tratou revisao como valor sem efeito"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(desl 'revisao, docs')" in *"desligado neste projeto (PADRAO_DESLIGAR): docs, revisao"*) ;; *) echo "divergiu: conferir-padrao com 'revisao, docs': $(desl 'revisao, docs')"; FALHAS=$((FALHAS + 1)) ;; esac
 case "$(desl 'compactacao, linha  modelo')" in *"desligado neste projeto (PADRAO_DESLIGAR): modelo, compactacao, linha"*) ;; *) echo "divergiu: conferir-padrao nao listou as pecas na ordem da tabela"; FALHAS=$((FALHAS + 1)) ;; esac
 case "$(desl global)" in *"chaves fora do padrao"*) echo "divergiu: conferir-padrao acusou o global com PADRAO_DESLIGAR=global"; FALHAS=$((FALHAS + 1)) ;; esac
 case "$(desl global)" in *"desligado neste projeto (PADRAO_DESLIGAR): global"*) ;; *) echo "divergiu: conferir-padrao sem a linha de desligado com global"; FALHAS=$((FALHAS + 1)) ;; esac
@@ -1351,6 +1579,48 @@ mkdir -p "$FUNDO" && cp -R "$CASA/.claude" "$FUNDO/"
 med=$(HOME="$FUNDO" USERPROFILE="$(nativo "$FUNDO")" sh "$D/py.sh" skills/medir/medir-modelos.py --projeto "$PROJ" 2>&1 | tr -d '\r')
 printf '%s\n' "$med" | grep -Eq '^  total      US\$ 0\.00 · subagents 0%$' ||
   { echo "divergiu: medir-modelos em caminho de mais de 260 caracteres: $med"; FALHAS=$((FALHAS + 1)); }
+rm -rf "$CASA" "$PROJ"
+# medir: o lembrete de revisao do cobrar-docs.sh. c1 recusado e seguido do revisor antes da
+# proxima tentativa (conta); c3 recusado e ignorado (a revisao que vem depois de c4 nao conta);
+# c5 recusado com o texto das duas (conta nos dois lembretes, sem revisao em seguida); c7 recusado e
+# seguido da skill code-review (conta). Dos 8 commits tentados, 4 recusados: 4 commits.
+CASA=$(mktemp -d); PROJ=$(nativo "$(mktemp -d)")
+chave=$(sh "$D/py.sh" -c 'import re, sys; from pathlib import Path; print(re.sub(r"[^A-Za-z0-9]", "-", str(Path(sys.argv[1]).resolve())))' "$PROJ" | tr -d '\r')
+mkdir -p "$CASA/.claude/projects/$chave"
+agora=$(date -u +%Y-%m-%dT%H:%M:%S)
+# os textos de recusa vem da saida real do cobrar-docs.sh sobre um diff grande (nao de parafrase)
+MD=$(mktemp -d); MR=$(mktemp -d)
+git -C "$MR" init -q && git -C "$MR" config user.email t@t && git -C "$MR" config user.name t
+printf 'a\n' >"$MR/a.txt"; git -C "$MR" add -A 2>/dev/null && git -C "$MR" commit -qm base
+awk 'BEGIN { for (i = 1; i <= 250; i++) print "x=" i }' >"$MR/big.py"
+hook_de() { jq -cn --arg s "$1" --arg d "$(cygpath -w "$MR" 2>/dev/null || printf '%s' "$MR")" '{session_id: $s, cwd: $d, tool_name: "Bash", tool_input: {command: "git commit -m x"}}' |
+  CLAUDE_PLUGIN_DATA="$MD" sh "$D/cobrar-docs.sh" | jq -r '.hookSpecificOutput.permissionDecisionReason' | tr -d '\r'; }
+duas_tx=$(hook_de mdA)
+jq -cn '{session_id: "mdB", tool_name: "Skill", tool_input: {skill: "padrao:atualizar-docs"}}' | CLAUDE_PLUGIN_DATA="$MD" sh "$D/cobrar-docs.sh"
+rev_tx=$(hook_de mdB)
+case "$duas_tx" in *"chame o padrao:revisor"*"rode a skill padrao:atualizar-docs"*) ;; *) echo "divergiu: medir: texto das duas vazio ou diferente: $duas_tx"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$rev_tx" in *"chame o padrao:revisor"*) ;; *) echo "divergiu: medir: texto so da revisao vazio: $rev_tx"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$rev_tx" in *"atualizar-docs"*) echo "divergiu: medir: texto so da revisao cita a skill"; FALHAS=$((FALHAS + 1)) ;; esac
+rm -rf "$MD" "$MR"
+tentativa() { printf '{"type":"assistant","timestamp":"%s","message":{"id":"%s","content":[{"type":"tool_use","id":"%s","name":"Bash","input":{"command":"git commit -m x"}}]}}\n' "$agora" "m$1" "$1"; }
+recusa() { printf '{"type":"user","timestamp":"%s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"%s","is_error":true,"content":"%s"}]}}\n' "$agora" "$1" "$2"; }
+{
+  tentativa c1; recusa c1 "$rev_tx"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"r1","content":[{"type":"tool_use","id":"a1","name":"Agent","input":{"subagent_type":"padrao:revisor","prompt":"x"}}]}}\n' "$agora"
+  tentativa c2
+  tentativa c3; recusa c3 "$rev_tx"
+  tentativa c4
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"r2","content":[{"type":"tool_use","id":"a2","name":"Agent","input":{"subagent_type":"padrao:revisor","prompt":"x"}}]}}\n' "$agora"
+  tentativa c5; recusa c5 "$duas_tx"
+  tentativa c6
+  tentativa c7; recusa c7 "$rev_tx"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"r3","content":[{"type":"tool_use","id":"s1","name":"Skill","input":{"skill":"code-review"}}]}}\n' "$agora"
+  tentativa c8
+} >"$CASA/.claude/projects/$chave/s.jsonl"
+med=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/medir/medir-modelos.py --projeto "$PROJ" | tr -d '\r')
+for re in '^revisão antes do commit grande: 4 lembrete\(s\) do hook · 2 seguido\(s\) de revisão$' '^documentação antes do commit: 4 commit\(s\) · 0 com a atualizar-docs antes · 1 lembrete\(s\) do hook$'; do
+  printf '%s\n' "$med" | grep -Eq "$re" || { echo "divergiu: medir-modelos (revisao) sem /$re/: $med"; FALHAS=$((FALHAS + 1)); }
+done
 rm -rf "$CASA" "$PROJ"
 
 # Checagens do arrumar: todo item traz os cinco campos, e o padrão de segredo casa token nos

@@ -331,7 +331,7 @@ fi
 # sem mais nada a avisar (quem desligou não pode esquecer). `abertura` já saiu lá em cima.
 if [ -n "${PADRAO_DESLIGAR:-}" ]; then
   validas=
-  for peca in global modelo docs pendencias compactacao linha; do
+  for peca in global modelo docs revisao pendencias compactacao linha; do
     desligada "$peca" && validas="${validas:+$validas, }$peca"
   done
   [ -n "$validas" ] && nota "desligado neste projeto (PADRAO_DESLIGAR): $validas"
@@ -348,7 +348,7 @@ if [ -n "${PADRAO_DESLIGAR:-}" ]; then
     corte=${item#????????????????????}
     [ "$corte" = "$item" ] || item=${item%"$corte"}
     case "$item" in
-      "" | abertura | global | modelo | docs | pendencias | compactacao | linha) ;;
+      "" | abertura | global | modelo | docs | revisao | pendencias | compactacao | linha) ;;
       leitura | trava) trava=1; sem_efeito="${sem_efeito:+$sem_efeito, }$item" ;;
       *)
         quantos=$((quantos + 1))

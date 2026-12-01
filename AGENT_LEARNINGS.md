@@ -120,7 +120,7 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 ### Patch por script Python em heredoc, com barra invertida no texto (2026-11-30)
 - Erro: mandei trocas de texto num `py.sh - <<'PY'` com `\n`, `\ ` e `\uXXXX` dentro das strings; o script quebrou com `SyntaxError` numa vez e, na outra, juntou cinco casos de teste numa linha só do `testar.sh` (refiz à mão).
 - Evitar: escrever barra invertida dentro de string Python não crua num heredoc — o que chega ao interpretador não é o que foi digitado, e o erro só aparece no arquivo alterado.
-- Fazer: troca que tem barra invertida vai pelo Edit; se for script, grave-o com o Write, use `chr(92)` ou string crua, e confira a linha alterada (`sed -n 'Np' arquivo | cat -A`) antes de seguir.
+- Fazer: troca que tem barra invertida vai pelo Edit; se for script, grave-o com o Write, use `chr(92)` ou string crua, e confira a linha alterada (`sed -n 'Np' arquivo | cat -A`) antes de seguir. Reincidiu em 2026-12-01 num script gravado pelo Write com literal não cru: um `\r` virou retorno de carro cru no `testar.sh` e um `\n` partiu uma string em duas linhas; a suíte passava. Antes de fechar o lote, `git ls-files --eol -m` (arquivo com byte de controle aparece como `w/-text`).
 
 ### `case` com dois trechos da mesma saída, no `testar.sh` (2026-11-30)
 - Erro: um caso novo conferia dois trechos com um padrão só (`*'trecho A'*'trecho B'*`) e reprovou, porque na saída o B vinha antes do A.
@@ -146,3 +146,13 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: li "196 de 211 commits sem verificação" no `/padrao:medir` como falta de teste e recomendei um lembrete por hook; o lote foi feito e testado antes de eu achar, no `docs/como-funciona.md`, a decisão da 2.16.0 que já descartava esse gate: o pre-commit do projeto roda as suítes dentro do `git commit`, e o `medir` não vê o que roda ali. O trabalho ficou guardado num branch, sem publicar.
 - Evitar: propor hook ou skill a partir de uma contagem do `medir` sem conferir o que a contagem deixa de fora (a própria saída avisa: pre-commit, teste não declarado, commit só de documentação).
 - Fazer: antes de recomendar peça nova, `grep -n -i '<tema>' docs/como-funciona.md` (a seção "o que ficou de fora" guarda o que já foi medido e recusado) e conferir no projeto medido o que já faz o papel (`git config core.hooksPath`, `.githooks/`, CI).
+
+### Ajudante do `testar.sh` usado antes de ser definido (2026-12-01)
+- Erro: um bloco novo de casos do `cobrar-docs.sh` chamou `nativo()`, que só é definida mais abaixo no arquivo; a variável ficou vazia, o comando virou `cd  && git commit` e três casos divergiram (uma rodada de 10 minutos refeita).
+- Evitar: usar função do `testar.sh` sem conferir em que linha ela nasce; o script roda de cima para baixo.
+- Fazer: `grep -n '^nome()' scripts/testar.sh` antes de usar um ajudante; se ele vem depois do ponto de inserção, escreva a conversão direto (`cygpath -m "$X" 2>/dev/null || printf '%s' "$X"`).
+
+### `git commit` de teste rodado direto no Bash da sessão (2026-12-01)
+- Erro: para exercitar o `cobrar-docs.sh` da árvore de trabalho, o executor rodou um `git commit` de repositório de teste direto no Bash; o hook do plugin publicado, ativo nas sessões deste repositório, recusou o comando antes de ele rodar.
+- Evitar: comando de teste com `git commit` no texto, mandado pelo Bash da sessão: quem responde é o hook publicado, não o da árvore.
+- Fazer: gravar o roteiro de teste num arquivo com o Write e rodar `bash arquivo`; o commit de dentro do script não passa pelo hook da sessão.

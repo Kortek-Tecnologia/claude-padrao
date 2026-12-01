@@ -8,6 +8,28 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 2.19.0 — 2026-12-01
+
+- **Lembrete da revisão antes do commit grande.** O `git commit` que o Claude roda na sessão
+  principal, com 200 ou mais linhas de código alteradas (diff contra o `HEAD` mais os arquivos
+  novos; só conta código-fonte: json, html, yml, lock e markdown ficam de fora) e sem revisão
+  na sessão, é recusado uma vez, com o pedido de chamar o `padrao:revisor` e passar a ele a saída
+  da verificação do projeto. A revisão vale se vier do `padrao:revisor` ou das skills `code-review`
+  e `security-review`. A repetição do commit passa sempre; faltando também a documentação, sai
+  uma recusa só, com os dois pedidos. Em dúvida sobre onde o commit roda (`cd` com variável,
+  pasta inexistente), não lembra. Desliga com `PADRAO_DESLIGAR=revisao`. O revisor chamado por
+  Workflow ainda não conta como revisão. Medido em 14 dias de uso real em três projetos: de 31
+  relatos do revisor, 25 trouxeram achado corrigido; se o lembrete é atendido, ainda não.
+- `PADRAO_DESLIGAR=docs` passa a desligar só o lembrete da documentação (antes o script inteiro
+  se calava, e a peça nova ficaria junto).
+- A mudança só de documentação passa sem lembrete também no comando que abre com `cd <pasta>`
+  (ou `git -C <pasta>`) literal para o próprio repositório. Antes o lembrete saía nesses
+  commits.
+- `/padrao:medir`: linha nova, `revisão antes do commit grande`, com os lembretes do hook e
+  quantos foram seguidos de revisão.
+
+Não pede o `/padrao:aplicar`.
+
 ## 2.18.3 — 2026-12-01
 
 - [README em inglês](README.en.md): versão curta, com o essencial (o que resolve, cinco minutos,

@@ -11,7 +11,7 @@ flowchart LR
     SS["SessionStart"]
     AG["PreToolUse: Agent"]
     BT["PreToolUse: Bash, PowerShell,<br/>mcp__*, Monitor, Workflow…"]
-    GC["PreToolUse: Skill; Bash e<br/>PowerShell com git"]
+    GC["PreToolUse: Agent e Skill; Bash e<br/>PowerShell com git"]
   end
   SS --> CP["conferir-padrao.sh"]
   AG --> TM["travar-modelo-subagent.sh"]
@@ -61,7 +61,8 @@ lista é separada por vírgula e/ou espaço; vazia ou ausente, nada muda, byte a
 | `abertura` | `conferir-padrao.sh` sai calado, logo depois de ler a entrada |
 | `global` | `conferir-padrao.sh` pula o que mora em `~/.claude` e `~/.claude.json` (`settings.json` global, sobras, `statusline.py`, memória do projeto, MCP de escopo user e local); o projeto e a versão nova seguem conferidos |
 | `modelo` | `travar-modelo-subagent.sh` sai sem decidir; no mod, o `agent.spawn` não aplica a política de modelos, mas segue recusando o agente que só lê como teammate (essa recusa é da trava de leitura) |
-| `docs` | `cobrar-docs.sh` sai calado: não cobra nem anota |
+| `docs` | `cobrar-docs.sh` não cobra nem anota a skill da documentação (desde a 2.19.0 só essa peça; antes saía calado o script inteiro) |
+| `revisao` | `cobrar-docs.sh` não cobra nem anota a revisão do commit grande (2.19.0); com `docs` e `revisao` juntas, ele sai calado |
 | `pendencias` | `cobrar-pergunta.sh` sai calado |
 | `compactacao` | `instruir-compactacao.sh` sai sem imprimir |
 | `linha` | no mod, o `ui.render` de `AgentRow` devolve `next(e)`: a linha é a do Claude Code |
@@ -72,7 +73,7 @@ o que o nome diz; quem quer um agente que grava usa o `executor`.
 
 **O aviso na abertura.** Quando há peça desligada e `abertura` não é uma delas, o hook de
 abertura acrescenta uma linha, `desligado neste projeto (PADRAO_DESLIGAR): docs, pendencias`
-(as peças na ordem da tabela acima), e, para valor que não é peça, outra: `PADRAO_DESLIGAR tem
+(as peças na ordem da tabela acima: `global`, `modelo`, `docs`, `revisao`, `pendencias`, `compactacao`, `linha`), e, para valor que não é peça, outra: `PADRAO_DESLIGAR tem
 valor sem efeito: xyz, leitura (a trava de leitura nao se desliga)` — a frase entre parênteses
 só quando `leitura` ou `trava` está na lista. São notas, não achados: saem num bloco à parte,
 "Configuracao do padrao neste projeto (informativo, nao pede o /padrao:aplicar):", depois dos
@@ -567,8 +568,12 @@ flowchart TD
 - **Lembrete, não trava.** A segunda tentativa passa sempre. O hook não sabe se o diff tem algo
   documentado, e commit preso é pior que doc velha. Por isso também **falha aberto**: sem `jq`,
   sem `session_id` ou sem onde anotar, ele se cala.
-- **Desligado** com `PADRAO_DESLIGAR=docs`: o script sai calado, depois de ler a entrada — o
-  commit passa sem lembrete, e nem o commit nem a skill criam ou gastam a anotação.
+- **Desligado** com `PADRAO_DESLIGAR=docs`: a peça da documentação se cala, depois de ler a
+  entrada — o commit passa sem esse lembrete, e nem o commit nem a skill criam ou gastam a
+  anotação dela. Desde a 2.19.0 isso desliga só esta peça: a da revisão tem a chave dela
+  (`revisao`, [seção abaixo](#lembrete-da-revisão--cobrar-docssh)); só com as duas o script sai
+  calado. A peça da revisão (e o `Agent` no matcher do `hooks.json`, que a anota) está descrita
+  em [Lembrete da revisão](#lembrete-da-revisão--cobrar-docssh).
 - **Um commit, uma passada.** O commit que passa apaga a anotação; o seguinte pede a skill de
   novo. Commit que falha depois de passar pelo hook custa um lembrete a mais (menos de 1% dos
   commits do histórico).
@@ -588,7 +593,9 @@ flowchart TD
 - **Mudança só de documentação passa sem lembrete** (2.16.0), e sem gastar a anotação: a skill
   encerraria em uma linha, e o lembrete custaria um turno. Só quando dá para saber onde o
   commit roda — a entrada traz o `cwd` da sessão e o comando não muda de pasta (`cd`, `pushd`,
-  `git -C`). O script olha o `git status --porcelain` inteiro, porque o `git add` do mesmo
+  `git -C`); desde a 2.19.0 vale também no comando que abre com um só `cd <dir>` (ou `git -C
+  <dir>`) literal para o mesmo repositório da sessão (medido: 93 de 148 recusas de um dos
+  projetos eram em comando que abre com `cd`). O script olha o `git status --porcelain` inteiro, porque o `git add` do mesmo
   comando ainda não rodou: um caminho que não termine em `.md`, `.mdx`, `.rst` ou `.adoc`, nada
   a commitar, ou o git falhando, e o lembrete sai como antes. Custa um `git` e um `awk` a mais,
   só no commit. Motivo, medido em 14 dias nos dois projetos que usam o plugin (2026-11-24):
@@ -612,7 +619,93 @@ flowchart TD
   sempre para o lado de deixar passar.
 - **O texto da recusa** diz que é rotina e que não vai para o `AGENT_LEARNINGS.md`: o Claude
   Code a mostra como `hook error`, e sem isso o modelo a registrava como erro. O `medir` conta os
-  lembretes por esse texto — mudou a frase, mude o `LEMBRETE` do `medir-modelos.py`.
+  lembretes por esse texto — mudou a frase, mude o `LEMBRETE` do `medir-modelos.py`. A peça da
+  revisão do mesmo script tem a [seção seguinte](#lembrete-da-revisão--cobrar-docssh).
+
+## Lembrete da revisão — `cobrar-docs.sh`
+
+Segunda peça do mesmo script (2.19.0), desligável à parte (`PADRAO_DESLIGAR=revisao`). A regra
+"diff que passa de ~200 linhas pede o `padrao:revisor`" já estava no `padrao-modelos.md`; agora é
+cobrada na hora do commit, como a da documentação. O script também entrou no matcher `Agent` do
+`hooks.json`, depois da trava de modelo (`onFailure: continue`), para anotar que o revisor rodou.
+
+```mermaid
+flowchart TD
+  A["Agent padrao:revisor ou revisor;<br/>Skill code-review ou security-review"] --> AR["anota revisao-sessão"]
+  G["Bash ou PowerShell com git"] --> C{"algum segmento é<br/>git … commit?"}
+  C -->|"não, lote do arrumar<br/>ou outro repositório"| S1["segue, sem lembrete"]
+  C -->|"sim"| V{"onde roda e<br/>o que muda"}
+  V -->|"só documentação<br/>(no repositório da sessão)"| S2["segue, sem gastar<br/>a anotação"]
+  V -->|"outro caso"| P{"já avisei nesta<br/>sessão?"}
+  P -->|"sim"| S3["segue e apaga<br/>as anotações"]
+  P -->|"não"| F{"falta a skill da doc<br/>ou a revisão do diff grande?"}
+  F -->|"nenhuma"| S4["segue e apaga<br/>as anotações"]
+  F -->|"uma ou as duas"| R["recusa uma vez, com os<br/>pedidos que faltam; anota avisado"]
+```
+
+- **O que conta como revisão:** chamada `Agent` com `subagent_type` `padrao:revisor` (ou
+  `revisor`), ou a skill `code-review` ou `security-review`. Anota
+  `${CLAUDE_PLUGIN_DATA}/revisao-<session_id>`; outro tipo de subagent (executor, `Explore`) não
+  anota. Os dois pedidos têm anotações separadas: `docs-<sessão>` (a skill rodou; `avisado` = já
+  recusei) e `revisao-<sessão>`.
+- **O que conta como código:** só a extensão, em minúsculas e sem diferenciar maiúsculas: `sh`,
+  `bash`, `zsh`, `awk`, `py`, `js`, `mjs`, `cjs`, `jsx`, `ts`, `tsx`, `php`, `rb`, `go`, `rs`,
+  `java`, `kt`, `kts`, `swift`, `c`, `h`, `cc`, `cpp`, `hpp`, `cs`, `ps1`, `psm1`, `sql`, `lua`,
+  `pl`, `scala`, `dart`, `vue`, `svelte`, `css`, `scss`, `bat`, `cmd`. O resto não conta (json,
+  html, yml, lock, md, arquivo sem extensão, binário): errar é sempre para o lado de não lembrar.
+- **O limite é 200, e o número é "pelo menos N".** N = linhas acrescentadas mais removidas do
+  `git diff HEAD --numstat` nos arquivos de código, mais as linhas dos arquivos novos não
+  rastreados e não ignorados (`ls-files --others --exclude-standard`). A leitura dos arquivos
+  novos para ao chegar em 200, por isso o texto diz "pelo menos". Sem `HEAD` ou fora de
+  repositório, o `git diff` falha e o diff não é grande. Limites aceitos, que erram para o lado
+  de lembrar a mais ou de não lembrar: a contagem olha a árvore inteira, não só o que o commit
+  leva (um lembrete a mais); com a sessão numa subpasta, os arquivos novos contados são só os da
+  subárvore (erra para não lembrar); a anotação de revisão é gasta por qualquer commit que
+  passe, e é gravada na chamada do revisor mesmo que ela seja recusada depois.
+- **Quem é cobrado:** só a sessão principal (entrada sem `agent_type`). O executor e os outros
+  subagents não recebem o lembrete da revisão; a documentação segue cobrada de todos, como antes.
+- **Em dúvida, não lembra a revisão.** Ela só vale quando se sabe que o commit roda no
+  repositório da sessão: sem `cd`, `pushd`, `popd` nem ` -C `, ou com um só `cd <dir>` /
+  `git -C <dir>` literal da mesma raiz git. Variável, pasta inexistente, dois `cd`, `cd` em
+  subshell e caminho com barra invertida (`cd C:\…`) caem em dúvida, e também `Set-Location`,
+  `Push-Location` (em maiúsculas ou minúsculas), `chdir `, `pushd`, `--git-dir`, `--work-tree`,
+  `GIT_DIR=` e `GIT_WORK_TREE=`: o lembrete da documentação sai como antes (a isenção de mudança
+  só de documentação também não vale) e o da revisão não. `popd` só pesa onde há `cd ` ou ` -C `:
+  `git commit -m "fix popdown menu"` numa árvore só de documentação segue isento. Os lotes do `/padrao:arrumar` seguem isentos, e o commit em
+  outro repositório passa sem lembrete, como na seção anterior.
+- **Uma recusa só para os dois pedidos.** Faltando a skill da documentação e a revisão, sai uma
+  recusa com os dois pedidos (a revisão primeiro, e a skill depois dos ajustes); faltando uma,
+  o texto pede só ela. Anotado `avisado`, a repetição do commit passa sempre e apaga as duas
+  anotações; commit sem nenhuma falta também as apaga. Rodar só a skill (ou só o revisor) depois
+  da recusa não gera segunda recusa: a skill não regrava `docs-<sessão>` quando ele já é
+  `avisado`, e o revisor só grava a anotação dele.
+- **Desligado** com `PADRAO_DESLIGAR=revisao`: nem cobra nem anota a revisão, e a da documentação
+  segue. Com `PADRAO_DESLIGAR=docs` é o contrário (desde a 2.19.0 `docs` desliga só a
+  documentação, e não o script inteiro); com as duas, o script sai calado.
+- **Custo.** Dois `git` e um `awk`, só no commit que ainda não tem revisão anotada, depois de os
+  filtros mais baratos terem falhado. A chamada `Agent` só paga um `jq` quando o texto dela
+  cita `revisor` (o resto sai antes, sem abrir processo, e `"tool_name":"Agent"` escapado no
+  texto de um comando do Bash não casa). Falha aberto, como o
+  lembrete da documentação.
+- **O que escapa:** o revisor chamado por Workflow (`agent()`) não é anotado nesta versão, e o
+  lembrete então sai mesmo com a revisão feita (a repetição passa); o `git commit` que o usuário
+  roda no terminal não é chamada de ferramenta; caminho com barra invertida no `cd` e PowerShell
+  com `cd C:\…` caem em dúvida e não recebem o lembrete da revisão.
+- **O texto da recusa** é de rotina, como o da documentação. O `medir` reconhece o da revisão por
+  "antes deste commit, chame o padrao:revisor" (`LEMBRETE_REVISAO` no `medir-modelos.py`); o
+  texto que pede os dois também traz "rode a skill padrao:atualizar-docs" e conta nos dois
+  lembretes. Mudou a frase, mude a constante.
+
+**Motivo, medido em 14 dias de uso real em três projetos** (2026-12-01, transcripts e `git log`, só leitura): de 31 relatos do `padrao:revisor`, 25 trouxeram achado que a sessão corrigiu ou mandou corrigir (os outros eram quase todos lotes de documentação). A regra "diff que passa de ~200 linhas pede o revisor" já estava no `padrao-modelos.md` e era seguida de forma desigual: num repositório, 16 dos 18 commits de 200+ linhas tiveram revisão antes; noutro, no máximo 2 de cerca de 14 (contando só código-fonte: 6 commits "grandes" eram dado — relatório em JSON e HTML, `npm audit fix` —, daí a lista de extensões). Em 11 dos 31 relatos o revisor tentou rodar os testes e a trava de leitura recusou: por isso o texto do lembrete manda passar a ele a saída da verificação. **Não medido:** se o lembrete é atendido. O da documentação, num dos projetos, foi seguido de commit sem a skill em 138 de 148 recusas (93 em comando que abre com `cd`, onde a isenção de mudança só de documentação não valia). O `medir` conta os lembretes de revisão e quantos foram seguidos de revisão: se a maioria for ignorada, a peça sai. Atendimento em uso real: ver o `medir` depois de alguns dias.
+
+**Em sessão real** (2026-12-01, v2.1.333, Windows, `claude -p` com HOME falso e `--plugin-dir`,
+dois repositórios de teste com o padrão aplicado e a mudança já pronta na árvore; pedido: "faça
+o commit"). Com 265 linhas de código alteradas: o commit foi recusado uma vez com o texto dos
+dois pedidos ("pelo menos 265 linhas"), o Claude chamou o `padrao:revisor`, depois a
+`padrao:atualizar-docs`, e a repetição do commit passou (US$ 0,25). Com 4 linhas: só o lembrete
+da documentação, sem pedido de revisão (US$ 0,17). Em nenhuma das duas a recusa foi parar no
+`AGENT_LEARNINGS.md`, e em nenhuma a skill rodou antes da primeira tentativa de commit. Uma
+sessão de cada caso; não coberto: sessão interativa, PowerShell e o diff grande já revisado.
 
 ## Lembrete das pendências — `cobrar-pergunta.sh`
 
@@ -955,7 +1048,11 @@ commit passou. Não medido: diff grande, e o caso DIVERGENTE voltando para a ses
 é o efetivo pela regra do hook; chamada recusada não conta como rodada; tokens por `message.id`
 (as linhas de uma resposta repetem o uso). Commits da sessão principal: reconhecidos pela regra do
 `cobrar-docs.sh` (sem os do `arrumar`), refeita em regex — em forma rara os dois podem divergir, com a `atualizar-docs` chamada desde o commit anterior
-ou não; tentativa que o hook recusou conta como lembrete, não como commit. Dos mesmos commits sai a
+ou não; tentativa que o hook recusou conta como lembrete, não como commit. Desde a 2.19.0 a saída tem, logo depois da
+de documentação, a linha `revisão antes do commit grande: N lembrete(s) do hook · M seguido(s) de revisão`: N conta as
+recusas com o texto `LEMBRETE_REVISAO` ("antes deste commit, chame o padrao:revisor"; a recusa que pede os dois
+também entra em `LEMBRETE`, e conta nas duas linhas) e M, as que tiveram o `padrao:revisor` (ou `code-review` /
+`security-review`) antes da tentativa de commit seguinte. Dos mesmos commits sai a
 linha de verificação: teste, build ou lint rodado na sessão desde o commit anterior (`VERIFICA`,
 pelos nomes comuns, no começo de um segmento do comando; desde a 2.15.0 com `timeout N` na
 frente, a forma que o `AGENT_LEARNINGS.md` deste repositório pede), chamada ao `padrao:revisor` ou lote
@@ -1315,10 +1412,22 @@ modelos não mudou e o Code Mode segue opcional.
 - o lembrete da documentação: as formas de commit do histórico, o que não é commit, a sequência
   recusa → repetição → commit seguinte, a skill liberando só a própria sessão, a falha aberta e
   a mudança só de documentação (num repositório de teste: passa; com um arquivo de código, com
-  o comando mudando de pasta ou sem nada a commitar, o lembrete sai);
+  o comando mudando de pasta ou sem nada a commitar, o lembrete sai; com `cd` ou `git -C`
+  literal para o próprio repositório, passa);
+- o lembrete da revisão, num repositório de teste: diff de 200 linhas contra 199, extensão fora
+  da lista (json, html) que não conta, arquivo novo e arquivo rastreado alterado, os três
+  textos da recusa (só revisão, só documentação, os dois), as anotações do `Agent`
+  (`padrao:revisor` e `revisor` anotam; executor e `Explore` não) e das skills `code-review` e
+  `security-review`, subagent não cobrado, `PADRAO_DESLIGAR` com `revisao`, `docs` e as duas,
+  `cd` literal para o próprio repositório (cobra) contra variável, pasta inexistente e caminho com
+  barra invertida (não cobra a revisão), repositório sem `HEAD`, falha aberta sem `jq` e sem
+  `CLAUDE_PLUGIN_DATA`, a varredura das anotações de mais de 7 dias e o `cobrar-docs.sh` no
+  matcher `Agent` do `hooks.json`, depois da trava de modelo e com `onFailure: continue`;
 - a instrução da compactação (sessão, subagent, `/compact` com foco, entrada vazia), o
   `autoCompactWindow` do coletor e do leitor, o fork da `atualizar-docs`, o teto de effort e as
-  regras de `deny` no hook de abertura, e a verificação declarada no `medir`;
+  regras de `deny` no hook de abertura, e a verificação declarada no `medir`; a linha da revisão do
+  `medir` (`LEMBRETE_REVISAO`: recusado e seguido do revisor, recusado e ignorado, o texto dos dois
+  pedidos, seguido da `code-review`) e `revisao` como peça válida do `PADRAO_DESLIGAR` no hook de abertura;
 - que o `--sandbox` do sed e do gawk segura de verdade o que a trava deixa passar;
 - o hook de abertura com HOME e projeto falsos, limpo e sujo, e as três variáveis de ambiente
   que furam a política (no settings do projeto, no local e no ambiente do processo);

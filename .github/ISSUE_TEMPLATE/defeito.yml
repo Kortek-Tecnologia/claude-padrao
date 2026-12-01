@@ -30,6 +30,7 @@ body:
         - Hook de modelo ou o mod (agent.spawn, linha dos subagents)
         - Trava de leitura
         - Lembrete da documentação
+        - Lembrete da revisão
         - Lembrete das pendências
         - Instrução da compactação
         - /padrao:aplicar

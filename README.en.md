@@ -68,6 +68,9 @@ are in [`docs/como-funciona.md`](docs/como-funciona.md#testes) (Portuguese).
 - **Read-only lock**: in a real session, of 14 commands requested verbatim from a read-only
   agent, the 5 read commands ran and the 9 that write were denied, with the repository unchanged
   at the end. Each hook's decisions are checked on every commit, on Ubuntu, Windows and macOS.
+- **Reviewer**: over 14 days of real use, 25 of 31 reviews brought a finding the session fixed;
+  in one project it came in on at most 2 of about 14 commits of 200+ lines of code, so the plugin
+  now reminds about it on a large commit. Not yet measured: how many reminders are followed.
 - **Compaction ceiling at 400K**: over 14 days of real use in two projects, compaction fired
   more than 30 times, at a median of 365K, and no request went above 367K. Simulated on the
   same transcripts, a lower ceiling does not cut cost in a way that holds (4% to 6%, within
@@ -123,6 +126,7 @@ The full description of each command, with diagrams, is in the
 | Read-only lock | Bash, MCP and writing tools, in read-only agents | lets `Explore`, `coletor`, `leitor` and `revisor` only read: anything that writes, redirects or executes is denied, with the reason |
 | `atualizar-docs` | before each commit | fixes only the documentation the diff made false (port, command, variable, path); runs in a Sonnet subagent |
 | Docs reminder | every `git commit` Claude runs | if `atualizar-docs` has not run since the previous commit, refuses once and asks for it; the retry passes; a docs-only change passes without a reminder |
+| Review reminder | a main-session `git commit` with 200+ changed lines of code | if no `padrao:revisor` (or `code-review` / `security-review`) ran in the session, refuses once and asks for the reviewer, passing it the project's verification output; the retry passes; only source code counts, and when it cannot tell where the commit runs it stays quiet |
 | Compaction instruction | every compaction | tells the summary what to keep: plan, decisions, changed files, last verification, authorizations |
 | Open-items reminder | every end of turn in the main session | if the answer ends with an offer or an open item ("want me to…?", "I did not commit"), refuses once and asks Claude to turn it into a question with options |
 | Status lines | always | model, effort, context, limits and cache; one line per subagent |
@@ -158,6 +162,7 @@ local file wins). It lists the pieces, separated by commas and/or spaces:
 | `global` | only the checks on what lives in `~/.claude`; the project checks and the new-version notice stay |
 | `modelo` | the model policy: a subagent starts on the requested model (read-only agents are still refused as teammates) |
 | `docs` | the reminder to run `atualizar-docs` before `git commit` |
+| `revisao` | the reminder to call `padrao:revisor` before a `git commit` of 200+ lines of code |
 | `pendencias` | the open-items reminder at the end of the turn |
 | `compactacao` | the instruction on what to keep when compacting |
 | `linha` | the plugin's subagent status line: Claude Code's own stays |
@@ -250,7 +255,7 @@ If you only installed and never ran `/padrao:aplicar`, step 4 is enough.
   a versioned bare repository with a hostile config (`git config --global
   safe.bareRepository explicit` closes it). Not measured: zsh with user options (`setopt`) or
   global aliases, and zsh versions other than 5.9.
-- **Docs reminder and open-items reminder, open by default.** They are reminders, not locks:
+- **Docs, review and open-items reminders, open by default.** They are reminders, not locks:
   each refuses once and the retry passes, and if the hook fails the commit or the turn goes
   through. The open-items reminder recognizes phrases in Portuguese and English and errs both
   ways.
