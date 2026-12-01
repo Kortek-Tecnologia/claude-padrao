@@ -11,25 +11,25 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 
 | Caminho | Conteúdo |
 |---|---|
-| `hooks/register.ts` | o mod (TypeScript, 2.1.326+), declarado em `modules` no `hooks.json`: a linha dos subagents (hook `ui.render` em `AgentRow`) e a política de modelos no `agent.spawn` (o modelo de cada papel é o padrão, lido de `env.PADRAO_MODELO_*` por `lerPapeis`) — as decisões do `travar-modelo-subagent.sh` também no `agent()` de workflow e no teammate, e o agente que só lê recusado como teammate; falha fechado (`.catch`); testes em `hooks/register.test.tsx` (`claude plugin test .`) |
-| `hooks/hooks.json` | SessionStart → `conferir-padrao.sh`; PreToolUse `Agent` → `travar-modelo-subagent.sh` e, depois dele, `cobrar-docs.sh` (anota o revisor); PreToolUse Bash, PowerShell, `mcp__*` e as ferramentas que executam ou gravam (regex no matcher) → `trava-leitura.sh`; PreToolUse `Skill` e Bash/PowerShell com `git` (`if`) → `cobrar-docs.sh`; Stop → `cobrar-pergunta.sh`; PreCompact → `instruir-compactacao.sh` |
-| `scripts/conferir-padrao.sh` | só avisa (nunca corrige): global sujo (o effort salvo pelo `/effort` passa: o projeto vence; de `env`, só a variável do Code Mode), modelos fora da 5.5, conectores/plugins do app claude.ai ligados, auto memory ligado, checkpoints desligados ou `fallbackModel` no projeto, regra de `permissions.deny` do padrão ausente, variável de ambiente que fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`; nos settings do projeto ou exportada no shell), bloco do `CLAUDE.md` ou `docs/agente/padrao-*.md` de outro modelo (carimbo), versão nova no marketplace; à parte, como nota que não pede o `aplicar`, o que o projeto configurou por `env.PADRAO_*` (peça desligada, modelo de papel trocado, valor sem efeito) |
-| `scripts/travar-modelo-subagent.sh` | corrige `Plan`=opus, `Explore`/`coletor`/`leitor`=haiku e `revisor`/`executor`=sonnet (`updatedInput`) — o modelo de cada papel é esse padrão e vem de `env.PADRAO_MODELO_PLANO/EXECUCAO/REVISAO/COLETA` (só haiku, sonnet ou opus; outro valor cai no padrão; o `padrao:*` sem `model` também é corrigido quando o papel foi trocado); recusa `model` fora de haiku/sonnet/opus (o Fable 5.2 e o Mythos 5.2 são degrau só da sessão); sem `model` vale o `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`; `fork` passa |
-| `scripts/trava-leitura.sh`, `so-le.sh`, `so-le.awk`, `segmentos.awk`, `segmentos.sh` | trava de leitura dos agentes que só leem (coletor, revisor, leitor, `Explore`): Bash por segmento contra uma lista de comandos de leitura (sed e awk só com `--sandbox`), qualquer outra ferramenta do matcher fechada. A regra mora em `so-le.awk` (decide sobre as palavras sem aspas, como o shell as entrega — o bash e o zsh, que expande mais: subscrito, modificador, nome acentuado) e o corte em `segmentos.awk` (acompanha aspas, `$(...)` e comentário; o que não acompanha — crase, heredoc, `$"…"` — nega o comando inteiro) (um jq e um awk por chamada; POSIX awk, sem `[[:classe:]]` nem `{n}`); `segmentos.sh` é o `segmentar` do `cobrar-docs.sh`, sobre o mesmo awk |
-| `scripts/cobrar-docs.sh` | dois lembretes no commit, desligáveis à parte (`PADRAO_DESLIGAR=docs`, `=revisao`): a documentação (`git commit` sem a `padrao:atualizar-docs` desde o commit anterior é recusado uma vez, a repetição passa) e a revisão (commit da sessão principal com 200+ linhas de código sem `padrao:revisor`, `code-review` ou `security-review` na sessão, recusado uma vez; o hook do `Agent` e o da `Skill` anotam a revisão); anotação por sessão em `${CLAUDE_PLUGIN_DATA}`; falha aberta; não cobra os lotes do `arrumar`, o commit de outro repositório (`cd <dir>` ou `git -C <dir>` literal, de outra raiz git) nem a mudança só de documentação (pelo `git status` da pasta da sessão) |
-| `scripts/instruir-compactacao.sh` | instrução do resumo da compactação (evento `PreCompact`, stdout): uma lista para a sessão e outra para o subagent (entrada com `agent_type`); cala no `/compact <foco>`; sem `jq`, sem abrir processo, nunca bloqueia |
-| `scripts/cobrar-pergunta.sh` | lembrete das pendências (evento `Stop`): resposta final com oferta ou pendência em aberto é recusada uma vez por turno, mandando só perguntar no `AskUserQuestion` (nada além disso por conta própria); detecção por frases (pt e en); falha aberta |
-| `scripts/py.sh` | acha `python3`/`python`/`py` 3.9+ e roda com `-I`; o atalho da Store (pasta `WindowsApps`) fica por último, por abrir devagar |
-| `scripts/opcional.py` | os dois opcionais, fora da política de modelos e desligados por padrão: Code Mode (`env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` no settings global, o único em que vale) e Fable como advisor (`advisorModel` no `.claude/settings.local.json` do projeto); liga, desliga e mostra o estado |
-| `agents/` | `coletor` (haiku), `leitor` (haiku, sem CLAUDE.md), `revisor` (sonnet), `executor` (sonnet); coletor e leitor compactam aos 100K (`autoCompactWindow`); teto de turnos em `maxTurns` |
-| `skills/` | os comandos — `aplicar` (+ `inventariar.py`, `modelos/`), `arrumar` (levanta, um OK, executa tudo; o `SKILL.md` fica abaixo de 15 KB para voltar inteiro depois da compactação, com a fase 1 em `levantar.md`, as regras de documentação em `regras-docs.md`, em `checagens.md` os desvios de segurança e de CI da trilha B e, em `padronizacao.md`, os de estrutura de arquivos por convenção e de versões fixadas), `reorganizar` (executa a lista "de → para" de arquivos-fonte que o `arrumar` deixa no relatório; só com verificação que roda), `medir` (+ `medir-modelos.py`) e os opcionais `code-mode` e `advisor` (só chamam o `opcional.py`) — e `atualizar-docs`, fora do menu: o Claude a chama antes de commitar (o `cobrar-docs.sh` cobra), e ela roda num subagent em Sonnet (`context: fork`) |
-| `statusline/` | `statusline.py` (principal; a skill `aplicar` a instala em `~/.claude/`). A linha dos subagents é só o mod (`hooks/register.ts`): a reserva `subagentStatusLine` saiu na 2.13.0 |
-| `avaliacao/revisor/` | avaliação do `padrao:revisor` com defeitos plantados (18 casos): projeto de exemplo (`base/`), os casos (`casos.py`) e o `avaliar.py` (`--conferir` não custa; a rodada de verdade abre uma sessão por caso) |
-| `avaliacao/ganho/` | benchmark do ganho do plugin: o Claude Code sem e com o `padrao` nas mesmas tarefas do SWE-bench Verified (sympy); `rodar.py` (`--conferir` não custa; `--rodar` abre sessões pagas) e `tarefas.json` com só os ids |
-| `docs/como-funciona.md` | para quem mantém: peças, decisões dos hooks, skills, testes e publicação (o README é para quem usa) |
-| `README.en.md` | versão curta do README em inglês, para quem não lê português; a referência é o `README.md` (mudou ali o que ela repete — tabelas, requisitos, números medidos, peças do `PADRAO_DESLIGAR` —, mude nela) |
-| `CHANGELOG.md` | o que cada versão muda para quem usa (Segurança, e quando pede o `/padrao:aplicar`); uma entrada por versão publicada, e as releases do GitHub saem dele |
-| `AGENT_LEARNINGS.md` | erros do agente neste repositório e a abordagem certa; lido sob demanda (modelo e `docs/agente/padrao-*.md` em `skills/aplicar/modelos/`) |
+| `hooks/register.ts` | o mod (TypeScript): linha dos subagents e política de modelos no `agent.spawn`; testes em `hooks/register.test.tsx` |
+| `hooks/hooks.json` | liga os seis hooks aos eventos e ferramentas; o mod entra em `modules` |
+| `scripts/conferir-padrao.sh` | hook de abertura: só avisa o que saiu do padrão, nunca corrige |
+| `scripts/travar-modelo-subagent.sh` | corrige o `model` de cada papel (`env.PADRAO_MODELO_*`) e recusa o que não é haiku, sonnet ou opus |
+| `scripts/trava-leitura.sh`, `so-le.sh`, `so-le.awk`, `segmentos.awk`, `segmentos.sh` | trava dos agentes que só leem; a regra mora em `so-le.awk`, o corte em `segmentos.awk`; `so-le.sh` é o núcleo sem o filtro de `agent_type` (o `testar.sh` exercita ele e o hook); POSIX awk (sem `[[:classe:]]` nem `{n}`) |
+| `scripts/cobrar-docs.sh` | lembretes de documentação e de revisão no commit; falha aberta |
+| `scripts/instruir-compactacao.sh` | instrução do resumo da compactação (`PreCompact`); nunca bloqueia |
+| `scripts/cobrar-pergunta.sh` | lembrete das pendências no fim do turno (`Stop`); falha aberta |
+| `scripts/py.sh` | acha o Python 3.9+ e roda com `-I` |
+| `scripts/opcional.py` | liga e desliga Code Mode e Fable como advisor, fora da política de modelos |
+| `agents/` | `coletor`, `leitor`, `revisor` e `executor`; teto de turnos em `maxTurns` |
+| `skills/` | os comandos; o `SKILL.md` do `arrumar` fica abaixo de 15 KB (volta inteiro depois da compactação); `atualizar-docs` fica fora do menu (o `cobrar-docs.sh` a cobra) |
+| `statusline/` | `statusline.py`, código de terceiro: mantenha o crédito |
+| `avaliacao/revisor/` | avaliação do `padrao:revisor` com defeitos plantados (`--conferir` não custa; a rodada de verdade é paga) |
+| `avaliacao/ganho/` | benchmark do ganho do plugin no SWE-bench Verified (`--rodar` é pago) |
+| `docs/como-funciona.md` | para quem mantém: peças, decisões dos hooks, skills, testes e publicação |
+| `README.en.md` | versão curta do README em inglês; mudou no `README.md` o que ela repete (tabelas, requisitos, números, peças do `PADRAO_DESLIGAR`), mude nela |
+| `CHANGELOG.md` | uma entrada por versão publicada, para quem usa; as releases do GitHub saem dele |
+| `AGENT_LEARNINGS.md` | erros do agente neste repositório e a abordagem certa; lido sob demanda |
 
 ## Regras
 
@@ -68,18 +68,14 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
   `docs/agente/padrao-*.md` são cópias de `skills/aplicar/modelos/` (o `testar.sh` cobra que
   sigam iguais — mudou o modelo, copie de novo). O plugin que roda nas sessões daqui é o
   publicado no marketplace, não a árvore de trabalho; para exercitar a árvore, `--plugin-dir .`.
+- Não documente o que o código responde (assinatura, lista de opções, árvore de pastas). O que muda para quem usa vai no `CHANGELOG.md`, o resto do histórico na mensagem do commit; regra nova só com o porquê; o detalhe de uma peça vai na seção dela em `docs/como-funciona.md`, não aqui.
 
 ## Testes
 
-`bash scripts/testar.sh`: confere as decisões dos
-seis hooks (inclusive sem `jq`; o `conferir-padrao.sh` com HOME falso), a status
-line principal, que nenhum modelo mudou sem subir o carimbo, que o inventário não imprime valor do `env`,
-as contas do `medir-modelos.py` (tokens, custo a preço de lista, faixas de contexto, advisor), o
-`opcional.py` (liga, desliga, não toca em JSON inválido) e que os casos da avaliação do revisor
-estão de pé (`avaliar.py --conferir`), e que o `rodar.py --listar` do benchmark do ganho e as recusas do `--rodar` funcionam sem rede. Não cobre
-o texto das skills. Depois: `claude plugin validate --strict .`. O CI (`.github/workflows/testes.yml`)
-roda o `testar.sh` no Ubuntu (lá o sh é dash e o awk pode ser mawk), no Windows e no macOS (bash 3.2, awk e sed do BSD, e os casos da trava de leitura contra o zsh de verdade). As skills se testam de ponta
-a ponta num sandbox: roteiro em `docs/como-funciona.md#testes`.
+`bash scripts/testar.sh`: decisões dos seis hooks, scripts Python, carimbos e cópias do padrão; não
+cobre o texto das skills. Depois, `claude plugin validate --strict .` (e `claude plugin test .` se o
+mod mudou). O CI roda no Ubuntu (dash, mawk), no Windows (Git Bash) e no macOS (bash 3.2, BSD, zsh).
+Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
 <!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 2.18.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
