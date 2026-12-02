@@ -1,0 +1,66 @@
+# Aplicar — projeto, time e pessoal (passo 4)
+
+Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
+
+- `.claude/settings.json` (time, git): mescle `modelos/settings.json`. As chaves do modelo
+  vencem — `model` é sempre `claude-opus-5-5[1m]`, `effortLevel` `medium`, `modelSettings` com
+  effort `medium` e teto de effort `high` (`maxEffortLevel`: acima disso, `/effort`, seletor e
+  frontmatter rodam em high — passou de high, o degrau é trocar de modelo na sessão) para Opus,
+  Sonnet e Haiku 5.5 e o teto de compactação automática em 400K no
+  Opus, no Fable 5.2 e no Mythos 5.2 (`modelSettings["<modelo>"].autoCompactWindow: 400000`; nos
+  dois últimos só o teto, sem effort: não são do padrão, mas a sessão pode escolhê-los), os aliases
+  (`env.ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` na família 5.5 e
+  `env.ANTHROPIC_DEFAULT_FABLE_MODEL` no Fable 5.2), sem "atualizar", e a memória
+  desligada (`env.CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"`, que vence `autoMemoryEnabled` nos dois
+  sentidos — tire `autoMemoryEnabled` e `autoDreamEnabled` do projeto, se houver), subagent sem
+  `model` em sonnet (`env.CLAUDE_CODE_SUBAGENT_MODEL`) e subagent sem abrir subagent
+  (`env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1"`) e o tamanho de workflow orientado a menos de
+  10 agentes (`workflowSizeGuideline: "medium"`, que vence o `/config`) —, sem
+  `env.CLAUDE_CODE_EFFORT_LEVEL`, `env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e
+  `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (tire do `settings.json` e do `settings.local.json`,
+  se houver: o hook de abertura acusa as três), sem
+  `env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` (versões antigas do padrão o punham: tire, para o
+  `/rewind` voltar), sem
+  `fallbackModel` (tire se houver: sem a chave, indisponibilidade não troca de modelo; o `[]`
+  não é documentado),
+  e `extraKnownMarketplaces.claude-padrao` com `autoUpdate: true` (marketplace de terceiro vem sem
+  atualização automática),
+  exceto `permissions`, `hooks`, `env` (una) e chaves que o projeto tenha e o modelo não cite
+  (preserve). `outputStyle` é do modelo (`Concise`, com maiúscula: o valor é sensível a ela); o
+  que o usuário quer de outro vai no `settings.local.json`, que vence. Em `permissions.ask`, una
+  as regras do modelo às do projeto, como no `deny`: `git push`, `gh pr merge` e a edição dos
+  arquivos do global (`~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude.json`)
+  passam a perguntar, mesmo em bypass ou auto; a regra não pega `git -C pasta push` nem
+  `sh -c 'git push'`. Por isso o próprio Claude Code pede confirmação nos passos deste
+  `/padrao:aplicar` que gravam no global. Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
+  `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
+  e o `cat`/`head`/`tail`/`sed` do Bash não abrem esses arquivos (`grep -r` na pasta e script
+  passam por fora); `.env.example` segue legível, e o hook de abertura acusa a regra que
+  faltar. Some as chaves `time` vindas do global.
+- Verificação do projeto: se o projeto tem um comando de teste, build ou validação que os
+  nomes comuns não cobrem (`scripts/validar.sh`, `make smoke`; `pytest`, `npm test`,
+  `cargo test` e afins já são reconhecidos), ponha uma linha no plano propondo
+  `env.PADRAO_VERIFICACAO` no `.claude/settings.json` com ele — um ou mais, separados por `;`,
+  sem aspas. É o que o `/padrao:medir` conta como verificação antes do commit; sem a chave,
+  nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
+  `Makefile`). Projeto de marketplace antigo: tire
+  `enabledPlugins["padrao@padrao"]`, `enabledPlugins["padrao@kortek-tools"]`,
+  `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum
+  outro plugin `@kortek-tools` estiver ligado) e reinstale como no README do plugin.
+- `.claude/settings.local.json` (pessoal, fora do git): mescle `modelos/settings.local.json`
+  (só `syncClaudeAiPlugins`). Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
+  memória é desligada no `settings.json`. Some as chaves `local`.
+  Sem `statusLine` aqui: ela vem do global (passo 8). O `syncClaudeAiPlugins: false` do modelo
+  corta os plugins `@synced` da conta claude.ai (os do app); ele só vale daqui ou do global — o
+  `.claude/settings.json` do projeto ignora. Plugin do app que o projeto use: instale-o pelo
+  marketplace com `--scope project`.
+- `.gitignore`: `.claude/settings.local.json`, `.claude/backup-global-*/`, `.claude/worktrees/`
+  (as worktrees do Claude Code; sem a linha, o conteúdo delas aparece como arquivo não
+  versionado) e `_audit/` (rascunho
+  do `/padrao:arrumar`; os commits dele não podem levá-lo). `.claude/memoria/` não é mais acrescentado (não remova de
+  projeto que já o tenha).
+- Plugin de LSP aprovado no plano: de dentro do projeto,
+  `claude plugin install <plugin>@claude-plugins-official --scope project` (grava só o
+  `enabledPlugins` do `.claude/settings.json`). Se o marketplace oficial não estiver registrado
+  nesta máquina (`not found in marketplace "claude-plugins-official"`), não o adicione no
+  global: ponha o erro no resumo.
