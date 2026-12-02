@@ -9,29 +9,14 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 
 ## Mapa
 
-| Caminho | Conteúdo |
-|---|---|
-| `hooks/register.ts` | o mod (TypeScript): linha dos subagents e política de modelos no `agent.spawn`; testes em `hooks/register.test.tsx` |
-| `hooks/hooks.json` | liga os seis hooks aos eventos e ferramentas; o mod entra em `modules` |
-| `scripts/conferir-padrao.sh` | hook de abertura: só avisa o que saiu do padrão, nunca corrige |
-| `scripts/travar-modelo-subagent.sh` | corrige o `model` de cada papel (`env.PADRAO_MODELO_*`) e recusa o que não é haiku, sonnet ou opus |
-| `scripts/trava-leitura.sh`, `so-le.sh`, `so-le.awk`, `segmentos.awk`, `segmentos.sh` | trava dos agentes que só leem; a regra mora em `so-le.awk`, o corte em `segmentos.awk`; `so-le.sh` é o núcleo sem o filtro de `agent_type` (o `testar.sh` exercita ele e o hook); POSIX awk (sem `[[:classe:]]` nem `{n}`) |
-| `scripts/cobrar-docs.sh` | lembretes de documentação e de revisão no commit; falha aberta |
-| `scripts/instruir-compactacao.sh` | instrução do resumo da compactação (`PreCompact`); nunca bloqueia |
-| `scripts/cobrar-pergunta.sh` | lembrete das pendências no fim do turno (`Stop`); falha aberta |
-| `scripts/desligada.sh` | `desligada` e `normaliza_lista` do `PADRAO_DESLIGAR`, carregadas com `.` pelos cinco scripts que a usam (não é hook) |
-| `scripts/py.sh` | acha o Python 3.9+ e roda com `-I` |
-| `scripts/opcional.py` | liga e desliga Code Mode e Fable como advisor, fora da política de modelos |
-| `agents/` | `coletor`, `leitor`, `revisor` e `executor`; teto de turnos em `maxTurns` |
-| `skills/` | os comandos; o `SKILL.md` do `arrumar` fica abaixo de 15 KB (volta inteiro depois da compactação); `atualizar-docs` fica fora do menu (o `cobrar-docs.sh` a cobra) |
-| `statusline/` | `statusline.py`, código de terceiro: mantenha o crédito |
-| `avaliacao/revisor/` | avaliação do `padrao:revisor` com defeitos plantados (`--conferir` não custa; a rodada de verdade é paga) |
-| `avaliacao/ganho/` | benchmark do ganho do plugin no SWE-bench Verified (`--rodar` é pago) |
-| `docs/como-funciona.md` | para quem mantém: peças, decisões dos hooks, skills, testes e publicação |
-| `README.en.md` | versão curta do README em inglês; mudou no `README.md` o que ela repete (tabelas, requisitos, números, peças do `PADRAO_DESLIGAR`), mude nela |
-| `CHANGELOG.md` | uma entrada por versão publicada, para quem usa; as releases do GitHub saem dele |
-| `AGENT_LEARNINGS.md` | erros do agente neste repositório e a abordagem certa; lido sob demanda |
-| `.claude/rules/` | regras presas a caminhos (`paths:`): scripts e hooks, Python, mod TypeScript, modelos do `aplicar` |
+Só o que a árvore de pastas e os cabeçalhos dos arquivos não mostram:
+
+- `scripts/so-le.sh`: núcleo da trava sem o filtro de `agent_type`; o `testar.sh` exercita ele e o hook.
+- `scripts/desligada.sh`: não é hook; é carregada com `.` pelos scripts que leem o `PADRAO_DESLIGAR`.
+- `skills/`: o `SKILL.md` do `arrumar` fica abaixo de 15 KB (volta inteiro depois da compactação); `atualizar-docs` fica fora do menu (o `cobrar-docs.sh` a cobra).
+- `avaliacao/`: `--conferir` não custa; a rodada de verdade (`--rodar`) é paga.
+- `README.en.md`: repete tabelas, requisitos, números e peças do `PADRAO_DESLIGAR` do README; mudou lá, mude nela.
+- `.claude/rules/`: regras presas a caminhos (`paths:`).
 
 ## Regras
 
