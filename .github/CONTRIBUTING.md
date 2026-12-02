@@ -42,7 +42,7 @@ O `testar.sh` confere as decisões dos hooks e leva alguns minutos. Regra nova n
 os casos dela em `scripts/testes/` (um arquivo por tema, que o `testar.sh` carrega em ordem, no mesmo
 shell): o que passa e o que é recusado. Regra da trava de leitura vem
 também com o caso no bloco do zsh, que roda o comando no shell de verdade quando ele existe. O
-CI roda o mesmo no Ubuntu, no Windows e no macOS e valida os diagramas Mermaid.
+CI roda o mesmo no Ubuntu, no Windows e no macOS e valida o plugin e os diagramas Mermaid.
 
 O que abre sessão do Claude custa e não é exigido em PR: a avaliação do revisor
 (`avaliacao/revisor/`), o benchmark do ganho (`avaliacao/ganho/`) e o teste de ponta a ponta

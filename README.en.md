@@ -298,7 +298,8 @@ bash scripts/testar.sh
 claude plugin validate --strict .
 ```
 
-CI runs `testar.sh` on Ubuntu, Windows and macOS on every push. How the pieces fit, each hook's
+CI runs `testar.sh` on Ubuntu, Windows and macOS and
+`claude plugin validate --strict` on every push. How the pieces fit, each hook's
 decision tree and the end-to-end test of the skills are in
 [docs/como-funciona.md](docs/como-funciona.md), and the rules for proposing a change in
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) (both in Portuguese).

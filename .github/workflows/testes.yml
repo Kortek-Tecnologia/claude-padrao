@@ -46,3 +46,15 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-audit --no-fund mermaid@11.4.1 jsdom@25.0.1
       - run: node .github/scripts/validar-mermaid.mjs $(git ls-files '*.md')
+
+  # O manifesto, os hooks, as skills e os agents pelo validador do Claude Code, sem login.
+  # Versão fixa: validador novo pode trazer aviso novo; suba de propósito, junto com a correção.
+  plugin:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.334
+      - run: claude plugin validate --strict .
