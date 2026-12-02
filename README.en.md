@@ -190,7 +190,8 @@ Requirements:
 
 - Claude Code **v2.1.326+** for the subagent status line and the model lock on workflows and
   teammates (both come from a plugin mod, on accounts with plugin mods enabled). Without it the
-  rest works. The minimum the manifest declares is v2.1.317.
+  rest works. The minimum the manifest declares is v2.1.317. Fable 5.2 as advisor needs v2.1.321
+  and Code Mode v2.1.323.
 - Windows: **Git Bash** (the hooks run in `bash`).
 - **jq**: `winget install jqlang.jq` | `sudo apt install jq`. Without it the read-only agents
   lose Bash and the session-start hook goes silent: it fails closed.
@@ -211,8 +212,9 @@ gets the plugin when opening it, after accepting the folder trust dialog.
 ## Update
 
 The standard's `.claude/settings.json` turns on `autoUpdate` for the `claude-padrao`
-marketplace. If the installed version falls behind, the session-start hook warns with the
-command:
+marketplace. Claude Code fetches the new version up to 10 minutes after the first message; an open
+session stays on the old one until `/reload-plugins`. If the installed version falls behind, the
+session-start hook warns with the command:
 
 ```
 claude plugin update padrao@claude-padrao --scope project
@@ -257,6 +259,18 @@ If you only installed and never ran `/padrao:aplicar`, step 4 is enough.
   a versioned bare repository with a hostile config (`git config --global
   safe.bareRepository explicit` closes it). Not measured: zsh with user options (`setopt`) or
   global aliases, and zsh versions other than 5.9.
+- **Push, merge and edits to the global config ask first.** The standard's
+  `.claude/settings.json` has `permissions.ask` for `git push`, `gh pr merge` (Bash and
+  PowerShell) and for editing `~/.claude/settings.json`, `~/.claude/CLAUDE.md` and
+  `~/.claude.json`: Claude Code asks even in bypass or auto mode, and matches each command of a
+  compound line (`a && git push`). It does not catch `git -C dir push` or `sh -c 'git push'`.
+  Since `/padrao:aplicar` writes to the global config, Claude Code also asks to confirm those
+  steps.
+- **`Concise` output style.** The standard sets `outputStyle: "Concise"` (built-in): the answer
+  starts with the result, with no preamble or recap, and keeps explanations you asked for,
+  errors, security warnings and destructive-action confirmations complete. To use another
+  style, set `outputStyle` in `.claude/settings.local.json`: the project's value is checked,
+  yours is not.
 - **Docs, review and open-items reminders, open by default.** They are reminders, not locks:
   each refuses once and the retry passes, and if the hook fails the commit or the turn goes
   through. The open-items reminder recognizes phrases in Portuguese and English and errs both

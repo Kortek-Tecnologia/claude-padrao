@@ -49,15 +49,13 @@ das skills. Se rodou, diga no PR o que rodou e o resultado.
 
 ## No mesmo commit
 
-- Mudou comportamento: atualize o `README.md` e o `docs/como-funciona.md`. Se o trecho
-  também está no `README.en.md` (a versão curta em inglês), acerte lá.
-- Suba a `version` do `.claude-plugin/plugin.json` (semver): o aviso de versão nova compara
-  com ela.
-- Escreva a entrada da versão no `CHANGELOG.md`, para quem usa: o que muda, se fecha furo
-  (**Segurança**) e se pede o `/padrao:aplicar` (o teste cobra a entrada).
-- Mudou `claude-md.md` ou `agente/padrao-*.md` em `skills/aplicar/modelos/`: suba o carimbo
-  `modelo X` da primeira linha, registre a soma em `scripts/testar.sh` e copie o arquivo para
-  `docs/agente/` (o teste cobra as três coisas).
+A lista do que entra junto (docs, `version`, `CHANGELOG.md`, carimbo dos modelos) está no
+[modelo de PR](pull_request_template.md) (a `version` sobe porque o aviso de versão nova compara
+com ela; o teste cobra a entrada do CHANGELOG). O `CHANGELOG.md` é para quem usa: o que muda, se fecha
+furo (**Segurança**) e se pede o `/padrao:aplicar`. Se o trecho alterado também está no
+`README.en.md` (a versão curta em inglês), acerte lá. Carimbo: suba o `modelo X` da primeira
+linha, registre a soma em `scripts/testar.sh` e copie o arquivo para `docs/agente/` (o teste
+cobra as três coisas).
 
 ## Segurança
 

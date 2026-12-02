@@ -133,8 +133,9 @@ backup.
 | Item do global | Vai para |
 |---|---|
 | `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` | descartados: o padrão fixa |
-| `env`, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces` | `.claude/settings.json` (time, no git); o `deny` se une às regras do padrão, que negam a leitura de `.env`, `.env.local`, `.env.*.local` e `.env.production` (`.env.example` segue legível) |
+| `env`, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces` | `.claude/settings.json` (time, no git); o `deny` se une às regras do padrão, que negam a leitura de `.env`, `.env.local`, `.env.*.local` e `.env.production` (`.env.example` segue legível), e o `ask` às que perguntam antes de `git push`, `gh pr merge` e da edição de `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` |
 | `env` com nome de segredo (TOKEN, KEY, SECRET, PASS, URL…), idioma, tema | `.claude/settings.local.json` (pessoal, fora do git) |
+| `outputStyle` | o projeto leva o `Concise` do padrão; o seu estilo só vai para o `.claude/settings.local.json` se você quiser mantê-lo (o `aplicar` pergunta) |
 | `permissions.allow` | pergunta regra a regra: do time ou pessoal |
 | `CLAUDE.md` global, memórias | `CLAUDE.md` do projeto, só o que é fato durável dele |
 | agents, skills, commands, rules | `.claude/` do projeto que usa |
@@ -335,12 +336,12 @@ modelos, e cada comando só grava ou tira uma chave. Sem argumento, mostra o est
 | Hook de abertura | ao abrir ou retomar a sessão | avisa (nunca corrige) se algo voltou para o global, se o projeto saiu do padrão (inclusive por chave no `settings.local.json`, que vence a do projeto), se uma variável de ambiente fura a política (`CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, agent teams ligado), se o bloco do `CLAUDE.md` ou os `docs/agente/padrao-*.md` são de outro modelo, ou se há versão nova do plugin |
 | Hook de modelo | toda chamada de subagent | corrige o modelo dos papéis fixos (o padrão de cada papel; ver [Configurar](#configurar)) e recusa modelo fora da política |
 | Trava de modelo no mod | todo agente que vai subir, onde os mods rodam (2.1.326+) | a mesma política no `agent()` de um workflow e no teammate, que o hook de modelo não vê; recusa `Explore`, coletor, leitor e revisor como teammate (a trava de leitura não os reconheceria) |
-| Trava de leitura | Bash, MCP e ferramentas que gravam, nos agentes que só leem | deixa `Explore`, coletor, leitor e revisor só lerem: grava, redireciona ou executa → recusa, dizendo o motivo |
+| Trava de leitura | Bash, MCP e ferramentas que gravam, nos agentes que só leem | deixa `Explore`, coletor, leitor e revisor só lerem: o que grava, redireciona ou executa é recusado, com o motivo (regra em [Segurança e limites](#segurança-e-limites)) |
 | `atualizar-docs` | antes de cada commit | corrige só a documentação que o diff deixou falsa (porta, comando, variável, caminho); roda num subagent em Sonnet, fora do contexto da sessão |
 | Lembrete da documentação | todo `git commit` que o Claude roda | se a `atualizar-docs` não rodou desde o commit anterior, recusa uma vez e manda rodá-la; a repetição passa; mudança só de documentação (`.md`, `.mdx`, `.rst`, `.adoc`) passa sem lembrete |
-| Lembrete da revisão | `git commit` da sessão principal com 200+ linhas de código alteradas | se não houve `padrao:revisor` (nem `code-review` ou `security-review`) na sessão, recusa uma vez e manda chamar o revisor, passando a ele a saída da verificação do projeto; a repetição passa; só conta código-fonte, e em dúvida sobre onde o commit roda não lembra |
+| Lembrete da revisão | `git commit` da sessão principal com 200+ linhas de código alteradas | se não houve revisão na sessão, recusa uma vez e manda chamar o `padrao:revisor`; a repetição passa (condições em [Segurança e limites](#segurança-e-limites)) |
 | Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar: na sessão, plano, decisões, arquivos alterados, última verificação e autorizações; no subagent, a tarefa e os fatos já coletados. `/compact <foco>` vale sozinho |
-| Lembrete das pendências | todo fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto ("quer que eu…?", "não fiz commit", "sugiro…"), recusa uma vez e manda só perguntar, com opções, a recomendada primeiro (nada além disso por conta própria) |
+| Lembrete das pendências | todo fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto, recusa uma vez e manda só perguntar, com opções (detalhes em [Segurança e limites](#segurança-e-limites)) |
 | Status lines | sempre; a dos subagents, onde o plugin está ligado | modelo, effort, contexto, limites e cache na linha; uma linha por subagent, que vem de um mod do próprio plugin (2.1.326+), com o custo e o aviso de Haiku acima de 100K |
 
 Parte das peças desta tabela (a trava de leitura não) pode ser desligada por projeto: ver [Configurar](#configurar).
@@ -400,10 +401,7 @@ flowchart LR
   aplica a política de modelos a cada `agent()` dele. [Agent teams](https://code.claude.com/docs/en/agent-teams)
   fica desligado: com ele, subagent chamado com nome vira teammate — uma sessão inteira a mais
   cada um —, e a trava de leitura não o reconhece. O hook de abertura acusa a variável.
-- **`/goal` e o lembrete das pendências.** Num `/goal` o lembrete só pode sair no fim do
-  primeiro turno; nos seguintes o Claude Code já marca o turno como continuação e o lembrete se
-  cala. No teste, o Claude recebeu o lembrete e o recado do goal juntos e seguiu o goal sem
-  parar para perguntar.
+- **`/goal`:** o lembrete das pendências só sai no 1º turno ([Segurança e limites](#segurança-e-limites)).
 - Agentes do plugin (modelos padrão; o projeto os troca, ver [Configurar](#configurar)):
   `padrao:coletor` e `padrao:leitor` (haiku, só leem; o leitor roda sem o
   `CLAUDE.md`, para análise que não pode se contaminar pela documentação), `padrao:executor` e
@@ -446,7 +444,7 @@ auto memory fica desligado e o contexto do projeto vive no `CLAUDE.md`.
 
 Algumas peças do plugin podem ser desligadas por projeto, com a variável `PADRAO_DESLIGAR` no
 `env` do `.claude/settings.json` (vale para o time) ou do `.claude/settings.local.json` (só
-para você; o local vence). Ela lista as peças separadas por vírgula e/ou espaço:
+para você; o local vence). Ela lista as peças separadas por vírgula, espaço, tab ou quebra de linha:
 
 ```json
 {
@@ -516,8 +514,8 @@ Requisitos:
   e o Code Mode, a v2.1.323.
 - Windows: **Git Bash** (os hooks rodam em `bash`).
 - **jq** — `winget install jqlang.jq` | `sudo apt install jq`. Sem ele, os agentes que só leem
-  ficam sem Bash e o hook de abertura se cala: falha fechado. Os lembretes da documentação e da revisão
-  também se calam, e o commit segue.
+  ficam sem Bash e o hook de abertura se cala: falha fechado. Os lembretes da documentação e da
+  revisão também se calam, e o commit segue.
 - **Python 3.9+** para as skills (`scripts/py.sh` acha `python3`, `python` ou `py`).
 - **GNU sed 4.3+ e gawk** para os agentes que só leem usarem sed e awk (só com `--sandbox`; o Git
   Bash traz os dois). Com o mawk, padrão do Debian/Ubuntu, o awk deles fica negado.
@@ -594,7 +592,8 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   leitor conhecido e não gravar; sed e awk só com `--sandbox`. A regra olha o comando como o
   shell o entrega (sem aspas, com `$(…)` e comentário acompanhados); crase, heredoc, `$"…"` e a conta do
   shell (`$((…))`) são recusados, e `git`, `sort`, `find`, `test` e afins não levam `$(…)`. O que só o zsh expande (o shell do macOS) também é negado: `$X[…]`, `$=X`, a variável com modificador (`$X:s@a@b@`) onde pode virar opção, e conta em argumento do `printf` — com chaves é texto e passa (`${X}[0-9]`, `${REV}:arquivo`). Se o próprio hook falhar, a
-  chamada é bloqueada; se o `jq` falhar, o agente que só lê é negado. Fica um caso: entrar (`cd`, `git -C`) num repositório bare versionado com
+  chamada é bloqueada; o `jq` ausente ou com falha também nega o agente que só lê
+  ([Instalar](#instalar)). Fica um caso: entrar (`cd`, `git -C`) num repositório bare versionado com
   config hostil — `git config --global safe.bareRepository explicit` fecha. Não medido: zsh com
   opções do usuário (`setopt`) ou alias globais, nem outra versão que a 5.9.
 - **Lembretes da documentação e da revisão, abertos por padrão.** São lembretes na hora certa, não
@@ -602,24 +601,39 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   diff tem algo documentado nem se a revisão tinha o que achar, e commit preso é pior que doc
   velha. O da revisão vale só para a sessão principal e para diff de 200+ linhas de código-fonte
   (json, html, yml, lock e markdown não contam), e só quando se sabe que o commit roda no
-  repositório da sessão; faltando os dois pedidos, sai uma recusa só. Cada um desliga à parte
-  (`PADRAO_DESLIGAR=docs`, `=revisao`). Vê só o commit que o Claude roda pelo Bash ou
-  pelo PowerShell (o seu, no terminal, não passa por ele) e não cobra os lotes do
-  `/padrao:arrumar`, o commit de outro repositório (`cd <pasta>` ou `git -C <pasta>` literal, de
-  outra raiz git que a da sessão) nem a mudança só de documentação (quando o comando não muda de
-  pasta ou só entra no próprio repositório, e todo caminho do `git status` é `.md`, `.mdx`, `.rst` ou
-  `.adoc`). O revisor chamado por Workflow ainda não conta como revisão. Se o hook falhar, o commit
-  segue.
+  repositório da sessão (em dúvida, não lembra); `code-review` e `security-review` contam como
+  revisão, e a recusa manda passar ao revisor a saída da verificação do projeto; faltando os dois
+  pedidos, sai uma recusa só. Vê só o commit que o Claude roda pelo Bash ou pelo PowerShell (o
+  seu, no terminal, não passa por ele) e não cobra os lotes do `/padrao:arrumar`, o commit de outro repositório (`cd <pasta>` ou
+  `git -C <pasta>` literal, de outra raiz git que a da sessão) nem a mudança só de documentação
+  (quando o comando não muda de pasta ou só entra no próprio repositório, e todo caminho do
+  `git status` é `.md`, `.mdx`, `.rst` ou `.adoc`). O revisor chamado por Workflow ainda não conta
+  como revisão. Se o hook falhar, o commit segue.
 - **Leitura de `.env` negada.** O `.claude/settings.json` do padrão nega `Read` em `.env`,
   `.env.local`, `.env.*.local` e `.env.production`, na raiz e em qualquer subpasta; vale também
   para `cat`, `head`, `tail` e `sed` sobre o arquivo no Bash. É regra de permissão do Claude Code, não sandbox: comando que
   ele não analisa (`grep -r` na pasta, `source .env`, um laço com o nome do arquivo em variável, um script que lê o
   arquivo) passa, e outro nome (`.env.staging`) não é coberto. O hook de abertura acusa a regra que faltar.
-- **Lembrete das pendências, aberto por padrão.** Reconhece a pendência por frases, em português
-  e inglês, e erra para os dois lados: resposta com outra redação passa, e frase citada pode
-  disparar. Por isso recusa uma vez por turno e deixa o Claude encerrar de novo se não houver
-  pendência. Quando dispara, custa um turno a mais. Em `claude -p` não há como perguntar: o
-  Claude lista as opções com a recomendada marcada. Se o hook falhar, o turno fecha normalmente.
+- **Push, merge e edição do global perguntam.** O `.claude/settings.json` do padrão tem
+  `permissions.ask` para `git push`, `gh pr merge` (Bash e PowerShell) e para editar
+  `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json`: o Claude Code pergunta
+  mesmo em modo bypass ou auto, e casa cada comando de uma linha composta (`a && git push`).
+  Não pega `git -C pasta push` nem `sh -c 'git push'`. Como o `/padrao:aplicar` grava no
+  global, o Claude Code também pede confirmação nesses passos.
+- **Estilo de resposta `Concise`.** O padrão fixa `outputStyle: "Concise"` (estilo embutido):
+  a resposta começa pelo resultado, sem preâmbulo nem recapitulação, e mantém completos a
+  explicação que você pediu, o erro, o aviso de segurança e a confirmação de ação destrutiva.
+  Prefere outro? Ponha o `outputStyle` no `.claude/settings.local.json`: o do projeto avisa,
+  o pessoal não.
+- **Lembrete das pendências, aberto por padrão.** Reconhece a pendência por frases ("quer que
+  eu…?", "não fiz commit", "sugiro…"), em português e inglês, e erra para os dois lados: resposta
+  com outra redação passa, e frase citada pode disparar. Por isso recusa uma vez por turno,
+  manda só perguntar, com opções e a recomendada primeiro, e deixa o Claude encerrar de novo se
+  não houver pendência. Quando dispara, custa um turno a mais. Em `claude -p` não há como
+  perguntar: o Claude lista as opções com a recomendada marcada. Num `/goal` só pode sair no fim
+  do primeiro turno; nos seguintes o Claude Code já marca o turno como continuação e o lembrete
+  se cala (no teste, o Claude recebeu o lembrete e o recado do goal juntos e seguiu o goal sem
+  parar para perguntar). Se o hook falhar, o turno fecha normalmente.
 - **Segredos:** o inventário e o `arrumar` nunca imprimem valor de variável, nem o trecho com cara de segredo em regra, hook ou caminho
   de URL (sai `(oculto)`); o backup não leva o
   `~/.claude.json`, mas guarda o `settings.json` global como era, com os valores do `env`: fica
@@ -636,21 +650,6 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   issue pública com o comando que passa pela trava.
 
 ## Desenvolver
-
-```
-.claude-plugin/   manifesto do plugin e do marketplace (version: semver) e o ícone
-hooks/            hooks.json: abertura, modelo do subagent, trava de leitura, lembrete da doc, lembrete das pendências, instrução da compactação; register.ts: o mod (a linha dos subagents e a trava de modelo no agent.spawn)
-scripts/          os hooks em sh (a regra da trava de leitura em awk), py.sh, opcional.py e testar.sh
-agents/           coletor, leitor, revisor, executor
-skills/           aplicar (+ inventário e modelos), arrumar (+ levantamento, regras de documentação, checagens de segurança e CI, e de padronização: estrutura e versões), reorganizar, medir, code-mode, advisor, atualizar-docs
-statusline/       status line principal
-.claude/          CLAUDE.md deste repositório (contexto de quem mantém, não do plugin)
-docs/             como funciona por dentro
-avaliacao/        avaliação do revisor com defeitos plantados e benchmark do ganho (rodam à parte: custam)
-.github/          CI (testes e validação dos diagramas), CONTRIBUTING, SECURITY e modelos de issue e de PR
-CHANGELOG.md      o que mudou em cada versão
-README.en.md      versão curta deste README, em inglês
-```
 
 ```
 bash scripts/testar.sh

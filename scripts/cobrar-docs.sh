@@ -62,14 +62,10 @@
 # processo nenhum quando não é commit nem a skill (no Windows cada um pesa).
 # `PADRAO_DESLIGAR=docs` (env do settings do projeto) cala a peça da documentação (nem cobra nem
 # anota) e `PADRAO_DESLIGAR=revisao`, a da revisão; com as duas, o script sai calado.
-# desligada PECA: a peça está em PADRAO_DESLIGAR (vírgula e/ou espaço), sem abrir processo.
-desligada() {
-  lista=${PADRAO_DESLIGAR:-}
-  [ -n "$lista" ] || return 1
-  while :; do case "$lista" in *" "*) lista=${lista%% *},${lista#* } ;; *) break ;; esac; done
-  case ",$lista," in *",$1,"*) return 0 ;; esac
-  return 1
-}
+# desligada PECA (scripts/desligada.sh): a peça está em PADRAO_DESLIGAR (vírgula, espaço, tab ou
+# quebra de linha), sem abrir processo. Sem o arquivo, nada fica desligado.
+case "$0" in */*) aqui=${0%/*} ;; *) aqui=. ;; esac
+if [ -r "$aqui/desligada.sh" ]; then . "$aqui/desligada.sh"; else desligada() { return 1; }; fi
 nl='
 '
 entrada=

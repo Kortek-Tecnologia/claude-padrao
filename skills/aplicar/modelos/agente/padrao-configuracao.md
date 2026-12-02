@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.17.2; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.20.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -33,6 +33,15 @@ nomear o arquivo (`grep -r` na pasta), script que o abre nem outro nome (`.env.s
 rode esses sobre arquivo de segredo. Para saber que variáveis existem, leia o `.env.example`. O comando de verificação
 do projeto que os nomes comuns não cobrem fica em `env.PADRAO_VERIFICACAO` (um ou mais,
 separados por `;`): é o que o `/padrao:medir` conta como verificação antes do commit.
+
+`permissions.ask` pergunta antes de `git push` e `gh pr merge` (Bash e PowerShell) e antes de
+editar `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json`, mesmo em bypass ou
+auto; casa cada comando de uma linha composta (`a && git push`), mas não `git -C pasta push` nem
+`sh -c 'git push'`. É a trava que vale: a regra "pare antes" no texto do `CLAUDE.md` sozinha
+não segura. O `/padrao:aplicar` grava no global, então o Claude Code pede confirmação nesses
+passos. `outputStyle: "Concise"` (estilo embutido) abre pelo resultado, sem preâmbulo nem
+recapitulação, e mantém completos a explicação pedida, o erro, o aviso de segurança e a
+confirmação de ação destrutiva; quem prefere outro estilo o põe no `.claude/settings.local.json`.
 
 Dois opcionais, desligados por padrão e fora da política de modelos. O Code Mode
 (`/padrao:code-mode`) é a única variável de `env` que fica no global

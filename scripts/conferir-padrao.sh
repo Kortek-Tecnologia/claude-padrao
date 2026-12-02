@@ -1,7 +1,9 @@
 #!/bin/sh
 # SessionStart: confere se o padrão segue de pé e AVISA (não corrige sozinho).
 # Roda em toda sessão e a 1ª resposta espera por ele: um jq para as settings e
-# versões, outro para o ~/.claude.json (pode ser grande; não vai como argumento).
+# versões, outro para o ~/.claude.json (pode ser grande; não vai como argumento). O conteúdo
+# dos settings também não: no Windows a linha de comando tem teto de ~32 KB e um settings
+# grande faria o jq nem abrir e a conferência se calaria; eles vão pela entrada padrão.
 #
 # 1. Modelos e env: `model`, `effortLevel`, todo campo que o modelo de
 #    settings define em cada chave de `modelSettings` (effort; no Opus, no Fable
@@ -14,6 +16,9 @@
 #    `CLAUDE_CODE_DISABLE_AUTO_MEMORY` vence `autoMemoryEnabled`
 #    nos dois sentidos: por isso basta conferir o env. Checkpoints ligados:
 #    sem `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` (versões antigas o punham).
+#    Também no .claude/settings.json: as regras de `permissions.deny` e `permissions.ask` do
+#    modelo (o projeto pode ter mais) e o `outputStyle` igual ao do modelo; o `outputStyle` do
+#    settings.local.json é preferência pessoal e não é conferido.
 # 2. Global limpo: ~/.claude/settings.json só com permissions.defaultMode,
 #    skipDangerousModePermissionPrompt, autoMode (o que o usuário decidiu manter: só
 #    vale no global), autoMemoryEnabled e statusLine
@@ -67,14 +72,10 @@
 # (e `abertura` não é uma delas), uma linha avisa quais, e outra acusa valor que não é peça.
 # `PADRAO_MODELO_PLANO|EXECUCAO|REVISAO|COLETA` (modelo de cada papel) ganham uma nota quando
 # trocam o padrão do papel e uma por valor inválido; também são notas, e `abertura` as cala.
-# desligada PECA: a peça está em PADRAO_DESLIGAR (vírgula e/ou espaço), sem abrir processo.
-desligada() {
-  lista=${PADRAO_DESLIGAR:-}
-  [ -n "$lista" ] || return 1
-  while :; do case "$lista" in *" "*) lista=${lista%% *},${lista#* } ;; *) break ;; esac; done
-  case ",$lista," in *",$1,"*) return 0 ;; esac
-  return 1
-}
+# desligada PECA (scripts/desligada.sh): a peça está em PADRAO_DESLIGAR (vírgula, espaço, tab ou
+# quebra de linha), sem abrir processo. Sem o arquivo, nada fica desligado.
+case "$0" in */*) aqui=${0%/*} ;; *) aqui=. ;; esac
+if [ -r "$aqui/desligada.sh" ]; then . "$aqui/desligada.sh"; else desligada() { return 1; }; normaliza_lista() { lista=; }; fi
 # (a variável não pode ser `_`: no shell ela vale o último argumento do comando
 # anterior, nunca fica vazia, e o laço não terminaria)
 while IFS= read -r linha || [ -n "$linha" ]; do :; done
@@ -104,9 +105,26 @@ ler "$g/plugins/marketplaces/claude-padrao/.claude-plugin/plugin.json"; t_pub=$L
 # não alfanumérico do caminho vira "-"), seguida de "|"; as demais, os achados.
 # As duas variáveis desligam, só nesta chamada, a conversão de caminho do Git
 # Bash: sem elas um $raiz como /tmp/x chegaria ao jq do Windows já trocado.
-saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
-  --arg proj "$t_proj" --arg local "$t_local" --arg mod "$t_mod" \
-  --arg glob "$t_glob" --arg inst "$t_inst" --arg pub "$t_pub" '
+# Os seis conteúdos entram pela entrada padrão (fd 3, aberto fora do `$(...)`: o bash 3.2 do
+# macOS erra o fim de um `$(...)` com heredoc de parênteses ou aspas soltas), separados por uma
+# linha `#padrao#fim#`, que JSON válido não tem (quebra de linha não cabe em string JSON). O
+# heredoc sem aspas não reprocessa o valor expandido: barra invertida e `$` dos settings ficam
+# como estão. Marcador no meio de um arquivo (que então não é JSON) muda a conta das partes: o
+# jq falha e cai no `*)` abaixo, como com qualquer outro erro.
+exec 3<<EOF
+$t_proj
+#padrao#fim#
+$t_local
+#padrao#fim#
+$t_mod
+#padrao#fim#
+$t_glob
+#padrao#fim#
+$t_inst
+#padrao#fim#
+$t_pub
+EOF
+saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   def obj: (try fromjson catch null) | if type == "object" then . else null end;
   # valor de env presente (qualquer um) / ligado (nao vazio, 0 nem false)
   def preenchida: . != null and (tostring != "");
@@ -117,7 +135,9 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
   # `env` do global: fora a variável do Code Mode, cada nome é chave fora do padrão
   def env_fora: if type == "object"
     then keys - ["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"] | map("env." + .) else ["env"] end;
-  (($raiz | gsub("[^A-Za-z0-9]"; "-")) + "|"),
+  ([inputs] | join("\n") | split("\n#padrao#fim#\n")
+    | if length == 6 then . else error("partes") end) as [$proj, $local, $mod, $glob, $inst, $pub]
+  | (($raiz | gsub("[^A-Za-z0-9]"; "-")) + "|"),
   (($proj | obj) as $P | ($local | obj) as $L | ($mod | obj) as $M | ($glob | obj) as $G
   | (($inst | obj) // {} | .version // "") as $vi
   | (($pub | obj) // {} | .version // "") as $vp
@@ -167,9 +187,23 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
   # as regras de `permissions.deny` do modelo (leitura de .env): o projeto une as dele, mas
   # tem de trazer estas; a comparação é por regra, e o que o projeto tem a mais não conta
   (if $M and $P then
-    (($M.permissions.deny // []) - (try ($P.permissions.deny // []) catch []))
+    (($M.permissions.deny // []) - (try ($P.permissions.deny | if type == "array" then . else [] end) catch []))
     | select(length > 0)
     | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env)"
+  else empty end),
+  # `permissions.ask` do modelo (push, merge e edição do global): mesma comparação por regra
+  (if $M and $P then
+    (($M.permissions.ask // []) - (try ($P.permissions.ask | if type == "array" then . else [] end) catch []))
+    | select(length > 0)
+    | "permissions.ask do projeto sem \(join(", ")) (o padrao pergunta antes de push, merge e edicao do global)"
+  else empty end),
+  # `outputStyle` do modelo no settings do projeto; o do settings.local.json é preferência
+  # pessoal e não é conferido
+  (if $M and $P and (($M.outputStyle // "") != "") then
+    ($M.outputStyle | tostring) as $quer
+    | (($P.outputStyle // "") | tostring) as $tem
+    | select($tem != $quer)
+    | "outputStyle do projeto e '\''\($tem)'\'', o padrao e '\''\($quer)'\'' (.claude/settings.json)"
   else empty end),
   (if $P and (try ($P.env | has("CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING")) catch false) then
     "checkpoints (/rewind) desligados: tire env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING do .claude/settings.json" else empty end),
@@ -185,7 +219,8 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -rn --arg raiz "$raiz" \
     | select(length > 0) | "~/.claude/settings.json tem chaves fora do padrao: \(join(", "))")
   else empty end)
   | "- " + .)
-  ' 2>/dev/null)
+  ' <&3 2>/dev/null)
+exec 3<&-
 case "$saida" in
   *"|"*)
     chave_projeto=${saida%%|*}
@@ -337,10 +372,11 @@ if [ -n "${PADRAO_DESLIGAR:-}" ]; then
   [ -n "$validas" ] && nota "desligado neste projeto (PADRAO_DESLIGAR): $validas"
   sem_efeito=
   trava=
-  # `desligada` deixou a lista normalizada (só vírgulas) em $lista. O texto vem de fora (o env
-  # do settings de um repositório clonado) e vai para o modelo: só a 1ª linha, cada valor em
-  # até 20 caracteres e no máximo 6 valores, sem abrir processo.
-  resto=${lista%%"$nl"*}
+  # O texto vem de fora (o env do settings de um repositório clonado) e vai para o modelo: só a
+  # 1ª linha (normalizada em só vírgulas, em $lista), cada valor em até 20 caracteres e no
+  # máximo 6 valores, sem abrir processo. As peças válidas das outras linhas já valeram acima.
+  normaliza_lista "${PADRAO_DESLIGAR%%"$nl"*}"
+  resto=$lista
   quantos=0
   while [ -n "$resto" ]; do
     item=${resto%%,*}

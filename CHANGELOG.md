@@ -8,6 +8,38 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 2.20.0 — 2026-12-02
+
+**Rode o `/padrao:aplicar`**: o `.claude/settings.json` ganha `permissions.ask` e `outputStyle`,
+o bloco do `CLAUDE.md` e o `padrao-configuracao.md` mudam, e a `statusline.py` do `~/.claude`
+fica diferente da do plugin (o hook de abertura avisa até você rodar).
+
+- **Push, merge e edição do global perguntam.** O padrão traz `permissions.ask` para `git push`,
+  `gh pr merge` (Bash e PowerShell) e para editar `~/.claude/settings.json`,
+  `~/.claude/CLAUDE.md` e `~/.claude.json`. O Claude Code pergunta mesmo em modo bypass ou auto
+  e olha cada comando de uma linha composta (`a && git push`); não pega `git -C pasta push` nem
+  `sh -c 'git push'`. O `/padrao:aplicar` grava no global, então o Claude Code também pede
+  confirmação nesses passos. O `aplicar` une as regras às do projeto, como faz com o `deny`.
+- **Estilo de resposta `Concise`.** O padrão fixa `outputStyle: "Concise"`: a resposta começa
+  pelo resultado, sem preâmbulo nem recapitulação, e mantém completos a explicação pedida, o
+  erro, o aviso de segurança e a confirmação de ação destrutiva. O `outputStyle` que você tinha
+  no global só vai para o `.claude/settings.local.json` se você quiser manter outro estilo (o
+  `aplicar` pergunta).
+- **O hook de abertura confere o `permissions.ask` e o `outputStyle`** do `.claude/settings.json`
+  (regra de `ask` que falta; estilo ausente ou diferente do padrão). O `outputStyle` do
+  `settings.local.json` é preferência pessoal e não avisa.
+- **Settings grandes não calam mais o hook de abertura no Windows.** Eles iam por argumento do
+  `jq` e, acima de ~32 KB, a conferência se calava; agora vão pela entrada padrão.
+- **`PADRAO_DESLIGAR` aceita tab e quebra de linha** entre as peças, além de vírgula e espaço.
+- **O lembrete das pendências** abre o `jq` bem menos (o pré-filtro olha só a última resposta,
+  não o caminho nem o transcript), não bloqueia mais o turno por "dependências:" e reconhece as
+  frases também em maiúsculas (`SUGIRO`, `FIZ`, `FALTA`, `HAVEN'T`…).
+- **A trava de leitura** deixa passar `git log`, `git show` e `git diff` com `-c` e `git diff -O`;
+  só o `-O` do `git grep` (que executa programa) segue negado.
+- **Status line:** não some mais com entrada vazia, e o `git branch` tem timeout de 2 s.
+- **Avaliação do revisor** (`avaliacao/revisor/avaliar.py`): roda com HOME próprio, exige token e
+  tem timeout.
+
 ## 2.19.0 — 2026-12-01
 
 - **Lembrete da revisão antes do commit grande.** O `git commit` que o Claude roda na sessão
