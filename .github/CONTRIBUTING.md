@@ -39,7 +39,8 @@ claude plugin test .
 ```
 
 O `testar.sh` confere as decisões dos hooks e leva alguns minutos. Regra nova num hook vem com
-os casos dela no `testar.sh`: o que passa e o que é recusado. Regra da trava de leitura vem
+os casos dela em `scripts/testes/` (um arquivo por tema, que o `testar.sh` carrega em ordem, no mesmo
+shell): o que passa e o que é recusado. Regra da trava de leitura vem
 também com o caso no bloco do zsh, que roda o comando no shell de verdade quando ele existe. O
 CI roda o mesmo no Ubuntu, no Windows e no macOS e valida os diagramas Mermaid.
 
@@ -54,7 +55,7 @@ A lista do que entra junto (docs, `version`, `CHANGELOG.md`, carimbo dos modelos
 com ela; o teste cobra a entrada do CHANGELOG). O `CHANGELOG.md` é para quem usa: o que muda, se fecha
 furo (**Segurança**) e se pede o `/padrao:aplicar`. Se o trecho alterado também está no
 `README.en.md` (a versão curta em inglês), acerte lá. Carimbo: suba o `modelo X` da primeira
-linha, registre a soma em `scripts/testar.sh` e copie o arquivo para `docs/agente/` (o teste
+linha, registre a soma em `scripts/testes/80-abertura.sh` e copie o arquivo para `docs/agente/` (o teste
 cobra as três coisas).
 
 ## Segurança

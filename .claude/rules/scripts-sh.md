@@ -16,5 +16,5 @@ paths:
   qualquer `jq`/`git`/`awk` (o jq usa `env.NOME`); a trava de leitura não tem chave.
   `PADRAO_VERIFICACAO` é outra coisa: o `medir-modelos.py` e a skill `reorganizar` a leem do
   `.claude/settings.json`, não é do ambiente de hook. `PADRAO_DIR` e `PADRAO_ESPERADO` são nomes
-  internos do `testar.sh`.
+  internos dos testes (`scripts/testes/85-statusline.sh`).
 - awk POSIX: sem `[[:classe:]]` nem `{n}` (o CI roda em mawk e no awk do BSD).

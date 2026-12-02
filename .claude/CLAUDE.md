@@ -59,7 +59,8 @@ arquivo só serve ao Code Review gerenciado do GitHub).
 ## Testes
 
 `bash scripts/testar.sh`: decisões dos seis hooks, scripts Python, carimbos e cópias do padrão; não
-cobre o texto das skills. Depois, `claude plugin validate --strict .` (e `claude plugin test .` se o
+cobre o texto das skills. Os casos moram em `scripts/testes/<tema>.sh`, carregados em ordem pelo
+`testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .` (e `claude plugin test .` se o
 mod mudou). O CI roda no Ubuntu (dash, mawk), no Windows (Git Bash) e no macOS (bash 3.2, BSD, zsh).
 Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
