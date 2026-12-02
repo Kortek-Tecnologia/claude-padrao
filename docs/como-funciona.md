@@ -1453,7 +1453,9 @@ modelos não mudou e o Code Mode segue opcional.
 
 ## Testes
 
-`bash scripts/testar.sh` (e o CI, no Ubuntu, no Windows e no macOS) confere:
+`bash scripts/testar.sh` (e o CI, no Ubuntu, no Windows e no macOS) confere. Os casos moram em
+`scripts/testes/<tema>.sh`, que o `testar.sh` carrega em ordem de nome, no mesmo shell (variável e
+ajudante de um bloco valem nos seguintes; o `testar.sh` só traz a preparação comum e o resumo):
 
 - as decisões dos seis hooks, inclusive sem `jq` e as brechas já fechadas da trava (opção
   entre aspas, com barra, com variável e vinda de `$(…)`; comentário, heredoc e várias linhas),
@@ -1711,7 +1713,7 @@ passaria sem a correção).
 Suba a `version` em `.claude-plugin/plugin.json` (semver) a cada mudança publicada — o
 marketplace pina por ela, e o aviso de versão nova compara com ela —, rode os testes e dê push.
 Mudou `claude-md.md` ou `agente/padrao-*.md`: suba o `modelo X` da 1ª linha para a versão nova e
-registre-o com a soma em `scripts/testar.sh` — é o carimbo que faz o hook de abertura avisar o
+registre-o com a soma em `scripts/testes/80-abertura.sh` — é o carimbo que faz o hook de abertura avisar o
 projeto que ficou com o texto antigo.
 O `marketplace.json` publica este mesmo diretório (`source: "./"`).
 

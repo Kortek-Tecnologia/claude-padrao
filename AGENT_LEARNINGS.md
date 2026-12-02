@@ -140,7 +140,7 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 ### Id de sessão repetido nos casos do `cobrar-docs.sh`, no `testar.sh` (2026-11-30)
 - Erro: acrescentei três casos com `cmd_de x5`, `x6` e `x7` sem ver que os casos seguintes já usavam esses ids; o lembrete recusa uma vez por sessão, então o caso vizinho passou a divergir e o `testar.sh` (4 minutos) teve de rodar de novo.
 - Evitar: escolher id de sessão olhando só as linhas de cima do ponto de inserção.
-- Fazer: antes de inserir caso do `cobrar-docs.sh` ou do `cobrar-pergunta.sh`, `grep -n 'cmd_de <id>' scripts/testar.sh` e usar um id que não existe no arquivo.
+- Fazer: antes de inserir caso do `cobrar-docs.sh` ou do `cobrar-pergunta.sh`, `grep -rn 'cmd_de <id>' scripts/testes/` e usar um id que não existe no arquivo.
 
 ### Arquivo de casos com comando de remoção, escrito por heredoc (2026-11-30)
 - Erro: gravei por heredoc um arquivo de casos de teste que tinha uma linha com `find … -delete`; a checagem de segurança do Claude Code recusou o comando inteiro (ela não distingue texto de teste de remoção), e nada rodou.
@@ -155,7 +155,7 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 ### Ajudante do `testar.sh` usado antes de ser definido (2026-12-01)
 - Erro: um bloco novo de casos do `cobrar-docs.sh` chamou `nativo()`, que só é definida mais abaixo no arquivo; a variável ficou vazia, o comando virou `cd  && git commit` e três casos divergiram (uma rodada de 10 minutos refeita).
 - Evitar: usar função do `testar.sh` sem conferir em que linha ela nasce; o script roda de cima para baixo.
-- Fazer: `grep -n '^nome()' scripts/testar.sh` antes de usar um ajudante; se ele vem depois do ponto de inserção, escreva a conversão direto (`cygpath -m "$X" 2>/dev/null || printf '%s' "$X"`).
+- Fazer: `grep -n '^nome()' scripts/testar.sh scripts/testes/*.sh` (os blocos rodam em ordem de nome, no mesmo shell) antes de usar um ajudante; se ele vem depois do ponto de inserção, escreva a conversão direto (`cygpath -m "$X" 2>/dev/null || printf '%s' "$X"`).
 
 ### `git commit` de teste rodado direto no Bash da sessão (2026-12-01)
 - Erro: para exercitar o `cobrar-docs.sh` da árvore de trabalho, o executor rodou um `git commit` de repositório de teste direto no Bash; o hook do plugin publicado, ativo nas sessões deste repositório, recusou o comando antes de ele rodar.

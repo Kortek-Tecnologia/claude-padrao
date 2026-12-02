@@ -4,7 +4,7 @@
 
 ## Verificação
 
-- [ ] `bash scripts/testar.sh` passou (regra nova de hook com os casos dela no arquivo)
+- [ ] `bash scripts/testar.sh` passou (regra nova de hook com os casos dela em `scripts/testes/`)
 - [ ] `claude plugin validate --strict .` passou
 - [ ] `claude plugin test .` passou, se o mod (`hooks/register.ts`) mudou
 - [ ] `README.md` e `docs/como-funciona.md` dizem o comportamento novo
