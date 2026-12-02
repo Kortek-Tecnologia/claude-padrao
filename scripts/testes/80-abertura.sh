@@ -287,3 +287,11 @@ printf '# Raiz sem bloco\n' >"$PROJ/CLAUDE.md"
 case "$(conf_proj)" in *"bloco do padrao no CLAUDE.md ausente"*) ;; *) echo "divergiu: conferir-padrao nao deu preferencia ao CLAUDE.md da raiz"; FALHAS=$((FALHAS + 1)) ;; esac
 rm -rf "$CASA" "$PROJ"
 
+# O SKILL.md do aplicar segue o mesmo teto do arrumar (volta inteiro depois da compactação);
+# os destinos do plano e o que gravar no projeto moram em plano.md e projeto.md, que ele cita.
+tam=$(wc -c <skills/aplicar/SKILL.md)
+[ "$tam" -le 15000 ] || { echo "divergiu: skills/aplicar/SKILL.md com $tam bytes (teto 15000): mova texto para arquivo de apoio"; FALHAS=$((FALHAS + 1)); }
+for apoio in plano.md projeto.md; do
+  [ -s "skills/aplicar/$apoio" ] && grep -q "$apoio" skills/aplicar/SKILL.md ||
+    { echo "divergiu: aplicar: $apoio ausente ou sem citacao"; FALHAS=$((FALHAS + 1)); }
+done

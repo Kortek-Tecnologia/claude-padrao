@@ -57,75 +57,11 @@ LSP do passo 2: `git ls-files | grep -o '\.[A-Za-z0-9]*$' | sort | uniq -c | sor
 ## 2. Monte o plano e peça OK uma vez
 
 Mostre uma tabela item → destino → ação, cobrindo todo o inventário. Mexe fora do projeto atual
-(global e outros projetos): só com OK. Destinos:
+(global e outros projetos): só com OK.
 
-| Item global | Vai para |
-|---|---|
-| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` (destino `padrao`) | descartados: o `modelos/settings.json` fixa Opus 5.5 1M, effort medium, subagents Sonnet/Haiku 5.5 effort medium, transcripts por 14 dias, workflow orientado a menos de 10 agentes (`medium`), conectores do claude.ai desligados, e sem `fallbackModel` (sem a chave, indisponibilidade não troca de modelo) |
-| `autoMemoryDirectory`, `autoDreamEnabled` (destino `descartar`) | descartados: auto memory desligado |
-| `env.*` que o modelo já define (destino `padrao`) | descartados: o `modelos/settings.json` fixa |
-| chaves `time` (`env.*` comuns, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces`) | `.claude/settings.json` dos projetos que usam; hook que vier com `(oculto)` no comando tem cara de segredo: não o copie do inventário, peça ao usuário para movê-lo à mão |
-| chaves `local` (`env.*` com nome de segredo — TOKEN, KEY, SECRET, PASS, AUTH, URL…; `permissions.additionalDirectories`; `language`, `tui`, `theme`, `switchModelsOnFlag`…) | `.claude/settings.local.json` (fora do git) |
-| `outputStyle` (destino `local`) | o projeto leva o `outputStyle` do modelo (`Concise`); o que o usuário tinha no global só vai para o `.claude/settings.local.json` se ele quiser manter outro estilo: pergunte, com "Concise do padrão" como recomendada |
-| `advisorModel` (destino `local`; o `/advisor` o grava no global) | `.claude/settings.local.json` só dos projetos em que o usuário quer o advisor — pergunte quais; é onde o `/padrao:advisor` o grava |
-| `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (destino `global`) | fica no global: o Claude Code a descarta dos settings de projeto; liga e desliga pelo `/padrao:code-mode` |
-| `permissions.allow` (destino `avaliar`) | pergunte regra a regra: do time → `.claude/settings.json`; liberação pessoal → `.claude/settings.local.json`; regra que vier com `(oculto)` tem cara de segredo: não a copie do inventário, peça ao usuário para movê-la à mão |
-| `permissions.defaultMode`, `skipDangerousModePermissionPrompt` | ficam no global (únicas), se já existem; o padrão não as cria |
-| `autoMode` (só vale em user/managed) | descartar se desatualizado (repo confiável que não existe mais etc.); senão pergunte — mantido, fica no global |
-| destino `avaliar` | pergunte |
-| `settings.local.json` global, `settings.json.*` (backups) | apagar (o Claude Code não lê) |
-| `~/.claude/CLAUDE.md` | `CLAUDE.md` de cada projeto, só o que se aplica a ele |
-| `agents/`, `commands/`, `skills/` (menos `synced/`), `output-styles/`, `rules/`, `workflows/` | `.claude/<mesmo>` dos projetos que usam; de terceiro ou pessoal → também no `.gitignore` |
-| status line (`statusline*`) | substituída pela do padrão (passo 8); a antiga só no backup |
-| `subagentStatusLine` e `~/.claude/subagent-statusline.py` | saem: a linha dos subagents vem do plugin (passo 8) |
-| plugin no escopo user | `claude plugin install <p> --scope project` nos projetos que usam (rode de dentro de cada um); depois `claude plugin uninstall <p> --scope user` |
-| MCP escopo user | `.mcp.json` na raiz dos projetos que usam — pergunte quais; depois `claude mcp remove <nome> --scope user` |
-| MCP escopo local de um projeto | `.mcp.json` daquele projeto; depois, de dentro dele, `claude mcp remove <nome> --scope local` |
-| memória `~/.claude/projects/<x>/memory` ou `<projeto>/.claude/memoria/` | texto no `CLAUDE.md` do projeto, se for fato durável dele; o resto só no backup (ver 5) |
-
-**`AGENTS.md` do projeto entra no plano.** O Claude Code só lê `AGENTS.md` enquanto não há
-`CLAUDE.md` na pasta nem acima dela — e o passo 7 cria o `CLAUDE.md`. Sem import, as instruções
-do time saem do contexto sem aviso. Para cada `AGENTS.md` versionado que o `CLAUDE.md` da mesma
-pasta não importa (`@AGENTS.md` fora de crase), uma linha no plano, com o tamanho (`wc -l`): na
-raiz, `@AGENTS.md` na primeira linha do `CLAUDE.md`; em subpasta, um `<pasta>/CLAUDE.md` só com
-`@AGENTS.md` (ou a linha no que já existir), que carrega quando o Claude lê arquivo de lá. O
-import soma à carga fixa: o que o usuário não quiser importar fica de fora e vai para o resumo.
-
-**Code intelligence (LSP) é oferta, não padrão.** O plugin oficial da linguagem dá ao Claude o
-erro de tipo logo depois de cada `Edit`/`Write` e a navegação por símbolo (ferramenta `LSP`). Só
-funciona com o servidor de linguagem instalado na máquina. Medido num projeto de 13 mil linhas,
-busca e renomeação saíram com o mesmo custo e acerto com e sem ele (o Claude resolveu por grep):
-o ganho esperado é o erro de tipo pego na edição e a navegação em base grande. Para cada
-linguagem com peso no projeto:
-
-| Extensões | Plugin | Binário |
-|---|---|---|
-| `.py` | `pyright-lsp` | `pyright-langserver` — `npm install -g pyright` |
-| `.ts` `.tsx` `.js` `.jsx` | `typescript-lsp` | `typescript-language-server` — `npm install -g typescript-language-server typescript` |
-| `.go` · `.rs` · `.cs` · `.java` | `gopls-lsp` · `rust-analyzer-lsp` · `csharp-lsp` · `jdtls-lsp` | `gopls` · `rust-analyzer` · `csharp-ls` · `jdtls` |
-| `.c` `.cpp` `.h` · `.php` · `.rb` | `clangd-lsp` · `php-lsp` · `ruby-lsp` | `clangd` · `intelephense` · `ruby-lsp` |
-| `.kt` · `.lua` · `.swift` | `kotlin-lsp` · `lua-lsp` · `swift-lsp` | `kotlin-lsp` · `lua-language-server` · `sourcekit-lsp` |
-
-- Binário no `PATH` (`command -v <binário>`) e plugin fora do `enabledPlugins` do projeto → uma
-  linha no plano: instalar `<plugin>@claude-plugins-official` no escopo do projeto. Vale fazer por
-  aqui: com o binário presente, o próprio Claude Code oferece o plugin num diálogo que o instala
-  no escopo do usuário, fora do padrão. O time recebe pelo git; quem não tiver o binário fica sem
-  o servidor, e a sessão segue normal.
-- Binário ausente → não instale. No resumo final, uma linha com o comando que instala o binário
-  (os que a tabela não traz estão no README do plugin, em
-  `github.com/anthropics/claude-plugins-official/tree/main/plugins/<plugin>`).
-
-`keybindings.json` e `themes/` são só globais por natureza: ficam. Nunca toque em estado do app:
-`.credentials.json`, `projects/*.jsonl` e `projects/*/subagents` (transcripts, o `/resume`
-depende), `plugins/` (só via `claude plugin`), `skills/synced/`, `skills/.trash/` (lixeira do sync do claude.ai), `history.jsonl`,
-`file-history/`, `sessions/`, `session-env/`, `shell-snapshots/`, `cache/`, `ide/`, `chrome/`,
-`state/`, `backups/`, `~/.claude.json` (só via `claude mcp`).
-
-**MCP com segredo** (variável com TOKEN/KEY/SECRET/PASSWORD, cabeçalho `Authorization`, URL que
-o inventário mostra com `?(oculto)` — a query ou o usuário dela levam credencial): o
-`.mcp.json` não pode ir ao git com o valor. Ou use `${VAR}` no `.mcp.json` e a variável no
-ambiente do usuário, ou ponha `.mcp.json` no `.gitignore`. Pergunte qual; copie o valor do
-`~/.claude.json` sem mostrá-lo.
+Os destinos de cada item, o `AGENTS.md`, a oferta de LSP, o que nunca se toca e o MCP com segredo
+estão em `plano.md`, ao lado deste arquivo: leia-o inteiro antes de montar o plano, e de novo
+ao retomar depois de uma compactação (que não o preserva).
 
 **O OK.** Argumento da chamada: **$ARGUMENTS**. Com `só o plano`, mostre o plano e pare: nada
 é gravado, nem o backup; diga que `/padrao:aplicar`, sem argumento, o executa. Sem argumento,
@@ -145,68 +81,8 @@ migração.
 
 ## 4. Projeto — time e pessoal
 
-- `.claude/settings.json` (time, git): mescle `modelos/settings.json`. As chaves do modelo
-  vencem — `model` é sempre `claude-opus-5-5[1m]`, `effortLevel` `medium`, `modelSettings` com
-  effort `medium` e teto de effort `high` (`maxEffortLevel`: acima disso, `/effort`, seletor e
-  frontmatter rodam em high — passou de high, o degrau é trocar de modelo na sessão) para Opus,
-  Sonnet e Haiku 5.5 e o teto de compactação automática em 400K no
-  Opus, no Fable 5.2 e no Mythos 5.2 (`modelSettings["<modelo>"].autoCompactWindow: 400000`; nos
-  dois últimos só o teto, sem effort: não são do padrão, mas a sessão pode escolhê-los), os aliases
-  (`env.ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` na família 5.5 e
-  `env.ANTHROPIC_DEFAULT_FABLE_MODEL` no Fable 5.2), sem "atualizar", e a memória
-  desligada (`env.CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"`, que vence `autoMemoryEnabled` nos dois
-  sentidos — tire `autoMemoryEnabled` e `autoDreamEnabled` do projeto, se houver), subagent sem
-  `model` em sonnet (`env.CLAUDE_CODE_SUBAGENT_MODEL`) e subagent sem abrir subagent
-  (`env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1"`) e o tamanho de workflow orientado a menos de
-  10 agentes (`workflowSizeGuideline: "medium"`, que vence o `/config`) —, sem
-  `env.CLAUDE_CODE_EFFORT_LEVEL`, `env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e
-  `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (tire do `settings.json` e do `settings.local.json`,
-  se houver: o hook de abertura acusa as três), sem
-  `env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` (versões antigas do padrão o punham: tire, para o
-  `/rewind` voltar), sem
-  `fallbackModel` (tire se houver: sem a chave, indisponibilidade não troca de modelo; o `[]`
-  não é documentado),
-  e `extraKnownMarketplaces.claude-padrao` com `autoUpdate: true` (marketplace de terceiro vem sem
-  atualização automática),
-  exceto `permissions`, `hooks`, `env` (una) e chaves que o projeto tenha e o modelo não cite
-  (preserve). `outputStyle` é do modelo (`Concise`, com maiúscula: o valor é sensível a ela); o
-  que o usuário quer de outro vai no `settings.local.json`, que vence. Em `permissions.ask`, una
-  as regras do modelo às do projeto, como no `deny`: `git push`, `gh pr merge` e a edição dos
-  arquivos do global (`~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude.json`)
-  passam a perguntar, mesmo em bypass ou auto; a regra não pega `git -C pasta push` nem
-  `sh -c 'git push'`. Por isso o próprio Claude Code pede confirmação nos passos deste
-  `/padrao:aplicar` que gravam no global. Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
-  `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
-  e o `cat`/`head`/`tail`/`sed` do Bash não abrem esses arquivos (`grep -r` na pasta e script
-  passam por fora); `.env.example` segue legível, e o hook de abertura acusa a regra que
-  faltar. Some as chaves `time` vindas do global.
-- Verificação do projeto: se o projeto tem um comando de teste, build ou validação que os
-  nomes comuns não cobrem (`scripts/validar.sh`, `make smoke`; `pytest`, `npm test`,
-  `cargo test` e afins já são reconhecidos), ponha uma linha no plano propondo
-  `env.PADRAO_VERIFICACAO` no `.claude/settings.json` com ele — um ou mais, separados por `;`,
-  sem aspas. É o que o `/padrao:medir` conta como verificação antes do commit; sem a chave,
-  nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
-  `Makefile`). Projeto de marketplace antigo: tire
-  `enabledPlugins["padrao@padrao"]`, `enabledPlugins["padrao@kortek-tools"]`,
-  `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum
-  outro plugin `@kortek-tools` estiver ligado) e reinstale como no README do plugin.
-- `.claude/settings.local.json` (pessoal, fora do git): mescle `modelos/settings.local.json`
-  (só `syncClaudeAiPlugins`). Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
-  memória é desligada no `settings.json`. Some as chaves `local`.
-  Sem `statusLine` aqui: ela vem do global (passo 8). O `syncClaudeAiPlugins: false` do modelo
-  corta os plugins `@synced` da conta claude.ai (os do app); ele só vale daqui ou do global — o
-  `.claude/settings.json` do projeto ignora. Plugin do app que o projeto use: instale-o pelo
-  marketplace com `--scope project`.
-- `.gitignore`: `.claude/settings.local.json`, `.claude/backup-global-*/`, `.claude/worktrees/`
-  (as worktrees do Claude Code; sem a linha, o conteúdo delas aparece como arquivo não
-  versionado) e `_audit/` (rascunho
-  do `/padrao:arrumar`; os commits dele não podem levá-lo). `.claude/memoria/` não é mais acrescentado (não remova de
-  projeto que já o tenha).
-- Plugin de LSP aprovado no plano: de dentro do projeto,
-  `claude plugin install <plugin>@claude-plugins-official --scope project` (grava só o
-  `enabledPlugins` do `.claude/settings.json`). Se o marketplace oficial não estiver registrado
-  nesta máquina (`not found in marketplace "claude-plugins-official"`), não o adicione no
-  global: ponha o erro no resumo.
+O que mesclar no `.claude/settings.json` e no `.claude/settings.local.json`, o `.gitignore` e o
+plugin de LSP estão em `projeto.md`, ao lado deste arquivo: leia-o inteiro antes de gravar.
 
 ## 5. Memórias (auto memory desligado)
 

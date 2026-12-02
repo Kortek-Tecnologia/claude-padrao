@@ -13,7 +13,7 @@ Só o que a árvore de pastas e os cabeçalhos dos arquivos não mostram:
 
 - `scripts/so-le.sh`: núcleo da trava sem o filtro de `agent_type`; o `testar.sh` exercita ele e o hook.
 - `scripts/desligada.sh`: não é hook; é carregada com `.` pelos scripts que leem o `PADRAO_DESLIGAR`.
-- `skills/`: o `SKILL.md` do `arrumar` fica abaixo de 15 KB (volta inteiro depois da compactação); `atualizar-docs` fica fora do menu (o `cobrar-docs.sh` a cobra).
+- `skills/`: o `SKILL.md` do `arrumar` e o do `aplicar` ficam abaixo de 15 KB (voltam inteiros depois da compactação); `atualizar-docs` fica fora do menu (o `cobrar-docs.sh` a cobra).
 - `avaliacao/`: `--conferir` não custa; a rodada de verdade (`--rodar`) é paga.
 - `README.en.md`: repete tabelas, requisitos, números e peças do `PADRAO_DESLIGAR` do README; mudou lá, mude nela.
 - `.claude/rules/`: regras presas a caminhos (`paths:`).

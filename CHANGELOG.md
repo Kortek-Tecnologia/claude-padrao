@@ -39,6 +39,10 @@ fica diferente da do plugin (o hook de abertura avisa até você rodar).
 - **Status line:** não some mais com entrada vazia, e o `git branch` tem timeout de 2 s.
 - **Avaliação do revisor** (`avaliacao/revisor/avaliar.py`): roda com HOME próprio, exige token e
   tem timeout.
+- **`/padrao:aplicar` mais leve no contexto.** O `SKILL.md` caiu de 22,6 KB para 11 KB: os
+  destinos do plano e o que gravar no projeto foram para `plano.md` e `projeto.md`, lidos na hora
+  do passo 2 e do 4. Depois de uma compactação, o corpo da skill volta inteiro (o teto é de
+  5.000 tokens e corta pelo fim). O que a skill faz não muda.
 
 ## 2.19.0 — 2026-12-01
 
