@@ -1517,7 +1517,10 @@ submete plugin), que não mudam o resultado. O ícone é o `.claude-plugin/icon.
 de 512 px; sem ele o validador acusa `ICON_MISSING`). O validador avisa que o diretório fixa o
 ícone na primeira submissão: quem quiser outra arte troca o arquivo antes de submeter.
 
-O CI roda o mesmo `testar.sh` num job `testar-windows` (Git Bash da imagem do GitHub).
+O CI roda o mesmo `testar.sh` num job `testar-windows` (Git Bash da imagem do GitHub) e o
+`claude plugin validate --strict .` num job `plugin`, com o Claude Code numa versão fixa (sem
+login: o validador não pede): validador novo pode trazer aviso novo, então a versão sobe de
+propósito, junto com a correção.
 
 O CI tem ainda um job `diagramas`, que passa todo bloco Mermaid dos .md pelo parser oficial
 (`.github/scripts/validar-mermaid.mjs`, com `mermaid` e `jsdom` instalados só ali). O parser não

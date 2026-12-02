@@ -657,7 +657,7 @@ claude plugin validate --strict .
 ```
 
 O CI roda o `testar.sh` no Ubuntu, no Windows e no macOS (lá, também contra o zsh de verdade) e
-valida os diagramas Mermaid a cada push. Publicar: suba a `version` em
+valida o plugin e os diagramas Mermaid a cada push. Publicar: suba a `version` em
 `.claude-plugin/plugin.json` — o aviso de versão nova compara com ela — e dê push. Mudou um
 modelo que vai para o projeto (`skills/aplicar/modelos/`): suba também o carimbo dele. Detalhes,
 árvore de decisão de cada hook e o teste de ponta a ponta das skills:
