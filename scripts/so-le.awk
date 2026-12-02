@@ -230,10 +230,8 @@ function motivo(s,    w, nw, i, n, t, f, fim, sub_git, grava) {
   # Só resta o git. -c/--config-env mudam config na hora (core.fsmonitor,
   # diff.external executam programa); --git-dir/--work-tree apontariam para um
   # repositório com config de fora.
-  if (t ~ /--output|--open-files-in-pager|--config-env|--exec-path|--ext-diff|--git-dir|--work-tree/) return grava
-  # -O/--open-files-in-pager do grep executam: o `-O` também colado a outras
-  # opções curtas (`-nO./prog`) e a forma abreviada (`--op=./prog`).
-  if (t ~ /[ \t](-c([ \t]|$)|-[A-Za-z0-9]*O|--op|--outp)/) return grava
+  # `--outp` pega também a forma abreviada de --output (grava em arquivo, em qualquer subcomando).
+  if (t ~ /--outp|--config-env|--exec-path|--ext-diff|--git-dir|--work-tree/) return grava
   sub_git = ""
   for (i = 2; i <= nw; i++) {
     if (w[i] == "-C") { i++; continue }
@@ -246,6 +244,11 @@ function motivo(s,    w, nw, i, n, t, f, fim, sub_git, grava) {
     }
     sub_git = w[i]; break
   }
+  # -O/--open-files-in-pager só executam no `git grep` (abrem o pager); o `-O` também colado a
+  # outras opções curtas (`-nO./prog`) e a forma abreviada (`--op=./prog`). No `git diff` o
+  # `-O<arquivo>` é o orderfile (só lê). `-c` depois do subcomando é diff combinado
+  # (`git log -c`), não config: o `-c` global, antes do subcomando, já cai no laço acima.
+  if (sub_git == "grep" && t ~ /[ \t](-[A-Za-z0-9]*O|--op)/) return grava
   if (sub_git ~ /^(log|show|diff|blame|grep|status|ls-files|ls-tree|rev-parse|rev-list|cat-file|shortlog|merge-base|name-rev|describe)$/) return ""
   return "git so com subcomando de leitura (log, show, diff, status, grep...)"
 }

@@ -31,6 +31,7 @@ flowchart LR
 |---|---|
 | `hooks/hooks.json` | liga os seis hooks; todos com `shell: bash` e timeout de 10 s (a trava de leitura e o hook de abertura, 30 s); as duas travas com `onFailure: "block"` (falhou, bloqueia), os dois lembretes — o da documentação e o das pendências — e a instrução da compactação com `onFailure: "continue"` (falhou, o commit, o fim do turno ou a compactação segue — por extenso, porque no Code Mode o hook que falha sem a chave recusa a chamada) |
 | `skills/aplicar/modelos/` | **fonte única** do padrão: o `aplicar` grava a partir dela e o hook de abertura compara com ela |
+| `scripts/desligada.sh` | biblioteca (lida com `.`, não é hook): `desligada PECA` e `normaliza_lista`, do `PADRAO_DESLIGAR`, para os cinco scripts que a usam — ver [Configuração por projeto](#configuração-por-projeto-padrao_) |
 | `scripts/py.sh` | acha `python3`, `python` ou `py` 3.9+ (no Windows o `python3` costuma ser o atalho quebrado da Store) e roda com `-I`; o que mora na pasta `WindowsApps` fica por último mesmo quando roda — ver [Status line principal](#status-line-principal--o-interpretador) |
 | `agents/*.md` | os quatro agentes; os que só leem têm `tools` fechado e `disallowedTools`; coletor e leitor, `autoCompactWindow: 100000` — ver [Instrução da compactação](#instrução-da-compactação--instruir-compactacaosh); cada agente tem teto de turnos (`maxTurns`: coletor e leitor 30, revisor 40, executor 100): ao chegar nele o agente para e devolve o que tem, e a sessão o retoma com `SendMessage` |
 | `statusline/` | `statusline.py` é de terceiro (Jhonatan de Souza); nossas linhas ficam entre `padrao: início` e `padrao: fim` ou marcadas `# padrao` |
@@ -54,7 +55,7 @@ variáveis do `env` do `.claude/settings.json` do projeto e do `.claude/settings
 local vence. Por isso nenhum hook lê arquivo de settings para isso: cada um olha o próprio
 ambiente. O mod lê com `$.env.get("PADRAO_DESLIGAR")` (o nome tem de ser literal), a cada
 evento; erro ao ler vale como nada desligado, e a política de modelos segue (falha fechado). A
-lista é separada por vírgula e/ou espaço; vazia ou ausente, nada muda, byte a byte.
+lista é separada por vírgula, espaço, tab ou quebra de linha; vazia ou ausente, nada muda, byte a byte.
 
 | Valor | Efeito |
 |---|---|
@@ -120,10 +121,14 @@ Quatro variáveis, no mesmo `env`, trocam o modelo dos papéis que o hook de mod
   (sonnet) do settings; o modelo da sessão não é configurado aqui; e no `medir` "haiku em zero =
   coleta não delegada" deixa de valer quando a coleta vai para outro modelo.
 
-**Custo: zero processo.** A checagem é uma função de poucas linhas, copiada no topo de cada
-script (`case` e expansão de parâmetro, sem `source`, que seria mais uma leitura), e vem antes de
-qualquer `jq`, `git` ou `awk`. Os scripts que falham fechados (`conferir-padrao.sh` e
-`travar-modelo-subagent.sh`) e os que falham abertos continuam como eram.
+**Custo: zero processo.** A checagem é uma função de poucas linhas em `scripts/desligada.sh`, que
+os cinco scripts carregam com `.` (o `source` do shell lê o arquivo sem abrir processo; a pasta
+vem do `$0`, como no `trava-leitura.sh`), antes de qualquer `jq`, `git` ou `awk`. Uma só cópia:
+antes eram cinco, e só trocavam espaço por vírgula, então tab ou quebra de linha entre as peças
+não desligava nada. Sem o arquivo ao lado (instalação quebrada), nada fica desligado e cada
+script decide como sem a variável; o `conferir-padrao.sh` também usa a lista normalizada
+(`normaliza_lista`) para apontar o que não é peça, só na 1ª linha. Os scripts que falham fechados
+(`conferir-padrao.sh` e `travar-modelo-subagent.sh`) e os que falham abertos continuam como eram.
 
 ## Hook de abertura — `conferir-padrao.sh`
 
@@ -136,6 +141,8 @@ que achar vai ao usuário (`systemMessage`) e ao Claude (`additionalContext`), a
 |---|---|
 | `model`, `effortLevel`, `modelSettings` (todos os campos que o modelo define em cada modelo, inclusive `autoCompactWindow`, que o modelo fixa em 400K no Opus, no Fable 5.2 e no Mythos 5.2, e `maxEffortLevel`, `high` no Opus, no Sonnet e no Haiku; campo ou modelo só do projeto não conta) e as chaves de `env` do projeto | `modelos/settings.json` |
 | `permissions.deny` do projeto | cada regra do `modelos/settings.json` (leitura de `.env`) tem de estar lá; as que o projeto tem a mais, e o `allow` dele, não contam |
+| `permissions.ask` do projeto (2.20.0) | cada regra do `modelos/settings.json` (push, merge, edição do global) tem de estar lá; as a mais não contam |
+| `outputStyle` do `.claude/settings.json` (2.20.0) | igual ao do modelo (`Concise`); ausente também avisa. O do `settings.local.json` é preferência pessoal e não é conferido |
 | as mesmas chaves no `.claude/settings.local.json` | o local vence o projeto: chave do padrão lá com outro valor é acusada (ausente ou igual, passa) |
 | `fallbackModel` em `settings.json` ou `settings.local.json`; `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` | têm de estar ausentes |
 | `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (2.17.0) | ausentes do `env` do `settings.json` e do `settings.local.json` (as duas últimas passam com `0` ou `false`) e do ambiente do processo do hook, que pega o `export` no shell; o aviso do ambiente só sai se o nome ainda não foi citado. Motivo: a primeira vence o `effort` do frontmatter e o da chamada, a segunda ignora o `model` do frontmatter e da chamada (coletor e leitor sairiam do haiku), e com agent teams o subagent chamado com nome vira teammate, que os hooks recebem pelo nome e não pelo tipo |
@@ -181,6 +188,14 @@ cinco vezes cada, em 2026-11-17, neste repositório (20 avisos):
   caractere a caractere, como no `medir` e no `inventariar`. O `sed` de antes trocava byte a
   byte, e num caminho com acento dava uma chave diferente da dos scripts Python.
 - **Timeout de 30 s** (era 10): com a máquina carregada a versão antiga chegava perto do limite.
+- **Settings pela entrada padrão, não por `--arg`.** Os seis conteúdos (projeto, local, modelo,
+  global, plugin instalado e publicado) vão ao `jq` por um heredoc num fd 3 aberto fora do
+  `$(...)` (o bash 3.2 do macOS erra o fim de um `$(...)` com heredoc de aspas ou parênteses
+  soltos), separados por uma linha `#padrao#fim#`, que JSON válido não tem. No Windows a linha
+  de comando tem teto de ~32 KB: um `~/.claude/settings.json` grande fazia o `CreateProcess`
+  falhar, o `jq` não devolvia nada e a conferência se calava. O `$raiz` segue por `--arg`
+  (pequeno). No Linux o teto não existe: o caso do `testar.sh` (settings do projeto com mais de
+  40 KB, com `\`, aspas, crase e `$`) prova o caminho novo, e só no Windows reprovava antes.
 - **Duas armadilhas do `read`:** a variável do laço não pode ser `_` (no shell ela vale o último
   argumento do comando anterior e nunca fica vazia: o laço não termina), e o `jq` do Windows
   termina cada linha em CRLF — o CR sai do fim de cada aviso, sem abrir `tr`.
@@ -400,7 +415,7 @@ flowchart TD
 | Comando | Recusado quando |
 |---|---|
 | `sed`, `awk` | sem `--sandbox` logo após o nome; com `-i` (sed) ou `-d/-p/-o/-D/-W` (gawk), que o sandbox não impede |
-| `git` | subcomando fora de `log show diff blame grep status ls-files ls-tree rev-parse rev-list cat-file shortlog merge-base name-rev describe`; `-c`, `--config-env`, `--output`, `--ext-diff`, `--exec-path`, `--git-dir`, `--work-tree`, `-O`; antes do subcomando, opção global que não seja `-C dir`, `--no-pager` ou outra sem valor da lista do `so-le.awk` |
+| `git` | subcomando fora de `log show diff blame grep status ls-files ls-tree rev-parse rev-list cat-file shortlog merge-base name-rev describe`; `--config-env`, `--output` (e a forma abreviada), `--ext-diff`, `--exec-path`, `--git-dir`, `--work-tree`; `-O`/`--open-files-in-pager` no `git grep` (abre o pager; no `git diff` o `-O<arquivo>` é o orderfile e passa); `-c` antes do subcomando é config (cai na regra da opção global), depois dele é o diff combinado (`git log -c`) e passa; antes do subcomando, opção global que não seja `-C dir`, `--no-pager` ou outra sem valor da lista do `so-le.awk` |
 | `sort`, `uniq`, `find`, `file`, `rg` | opção que grava ou executa (`-o`, dois operandos — o `-` da entrada padrão conta, e depois de `--` tudo conta —, `-exec`/`-delete`/`-fprint`, `-C`, `--pre`/`--hostname-bin`) |
 | `printf` | opção (`-v` grava variável do shell); opção ou formato com variável ou substituição; no formato, conversão fora da lista conhecida (o `%n` grava variável e tem muitas grafias: `%ln`, `%'n`); no zsh, argumento que cai em conversão numérica ou em `*` e não é número escrito, e variável, substituição ou curinga entre os argumentos de um formato com conversão numérica |
 | `test`, `[` | `-v` (o bash avalia o índice de `a[…]` e executa a substituição que estiver nele), texto com `$(` ou crase, substituição de comando, variável colada a um `-` ou seguida de `:`, `-t` com operando que não é número escrito (o zsh faz a conta dele) |
@@ -727,6 +742,12 @@ mesmo caso do lembrete da documentação: o que tem hora certa vai em hook.
 - **Lembrete, não trava.** Recusa uma vez por turno: com `stop_hook_active` verdadeiro (o turno
   já continua por causa de um hook `Stop`), passa. Falha aberto: sem `jq`, entrada inválida ou
   erro, o turno fecha. O Claude Code ainda corta em 8 continuações seguidas.
+- **Pré-filtro antes do `jq`.** O `jq` só abre quando o trecho a partir de
+  `"last_assistant_message"` tem alguma das frases (`cwd` e `transcript_path` não contam; sem a
+  chave, sai). Tem de cobrir tudo o que a regex casa, e só isso: antes `pend`, `passo` e `did`
+  casavam "depende", "passou" e "Android", e o `jq` abria em quase todo fim de turno. Agora são
+  `pendente`, `pend…ncia:`, `próximo(s) passo` e `didn…`/`did not`; o `testar.sh` marca com um
+  `jq` falso no `PATH` se ele foi aberto.
 - **Detecção por frases**, em português e inglês, sobre a resposta sem os trechos de código:
   oferta ("quer que eu", "se quiser", "posso rodar", "want me to") e item em aberto ("não fiz
   commit", "próximos passos", "sugiro", "falta decidir"). Erra para os dois lados; frase nova
@@ -1149,6 +1170,31 @@ Avaliado e não adotado:
   `PADRAO_VERIFICACAO`, lendo o transcript com a regra do `medir`) e não foi publicado, por
   falta de projeto em que o ganho pudesse ser medido.
 
+## "Pare antes" por permissão e o estilo Concise (2.20.0)
+
+Do artigo oficial "Steering Claude Code": regra de "nunca" ou "pare antes" tem de ser
+determinística (permissão ou hook), não só texto no `CLAUDE.md`; o que só vale para certos
+caminhos vai em `.claude/rules/` com `paths:`. Conferido na documentação, não em sessão real:
+
+- **`permissions.ask`** no `modelos/settings.json`: `git push *` e `gh pr merge *` (Bash e
+  PowerShell) e `Edit`/`Write` de `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e
+  `~/.claude.json`. `ask` pergunta mesmo em `bypassPermissions` e `auto`, e casa cada
+  subcomando de uma linha composta (`a && git push`). O espaço antes do `*` (`git push *`) casa
+  também o `git push` puro. Limite: não pega `git -C pasta push` nem `sh -c 'git push'`. Fora da
+  lista ficam `~/.claude/plans` e afins: perguntariam a cada plano. O `/padrao:aplicar` grava no
+  global, então o próprio Claude Code pede confirmação nesses passos (é o efeito do `ask`).
+- **`outputStyle: "Concise"`**, estilo embutido (o valor é sensível a maiúscula; vale em
+  qualquer arquivo de settings): começa pelo resultado, sem preâmbulo nem recapitulação, e
+  mantém completos a explicação pedida, o erro, o aviso de segurança e a confirmação de ação
+  destrutiva. O hook de abertura avisa quando o do projeto difere do modelo; o do
+  `settings.local.json` é pessoal e vence o do projeto sem aviso.
+- **`.claude/rules/` neste repositório**: as regras de scripts e hooks, de Python, do mod em
+  TypeScript e do carimbo dos modelos saíram do `.claude/CLAUDE.md` e carregam quando o Claude
+  lê arquivo do caminho. A seção "Revisão" do `.claude/CLAUDE.md` serve ao `/code-review` local e
+  ao `padrao:revisor` (o `/code-review` não lê `REVIEW.md`, que é do Code Review gerenciado).
+- **Lembrete das pendências**: `pendências:` pede início ou não-letra antes ("dependências:"
+  deixou de bloquear o turno), e o pré-filtro cobre as formas em maiúsculas das frases.
+
 ## Onde está o custo da sessão principal (medido em 2026-12-01)
 
 Medido nos transcripts de 14 dias de três projetos que usam o plugin (uma máquina, Opus 5.5,
@@ -1428,7 +1474,7 @@ modelos não mudou e o Code Mode segue opcional.
   matcher `Agent` do `hooks.json`, depois da trava de modelo e com `onFailure: continue`;
 - a instrução da compactação (sessão, subagent, `/compact` com foco, entrada vazia), o
   `autoCompactWindow` do coletor e do leitor, o fork da `atualizar-docs`, o teto de effort e as
-  regras de `deny` no hook de abertura, e a verificação declarada no `medir`; a linha da revisão do
+  regras de `deny` e de `ask` e o `outputStyle` no hook de abertura, e a verificação declarada no `medir`; a linha da revisão do
   `medir` (`LEMBRETE_REVISAO`: recusado e seguido do revisor, recusado e ignorado, o texto dos dois
   pedidos, seguido da `code-review`) e `revisao` como peça válida do `PADRAO_DESLIGAR` no hook de abertura;
 - que o `--sandbox` do sed e do gawk segura de verdade o que a trava deixa passar;
@@ -1511,8 +1557,9 @@ Medido (v2.1.326, Windows, Sonnet 5.5, uma sessão por caso, quatro em paralelo)
   5 dos 12 e o revisor deduziu o diff lendo os arquivos (acertou mesmo assim); na segunda, com
   a trava nova, não estourou em nenhum e o tempo por caso caiu pela metade. O revisor não roda
   `python -m unittest` (não é comando de leitura) e diz isso na resposta.
-- **Como rodar:** `sh scripts/py.sh avaliacao/revisor/avaliar.py --saida <pasta>`, com HOME falso
-  e o token na env, como no teste de ponta a ponta abaixo, para não gravar no `~/.claude` real.
+- **Como rodar:** `sh scripts/py.sh avaliacao/revisor/avaliar.py --saida <pasta>`, com
+  `CLAUDE_CODE_OAUTH_TOKEN` na env: o script monta um HOME falso por caso e passa ao `claude` só o
+  token, para não gravar no `~/.claude` real (`--timeout`, padrão 900 s por caso).
 
 **Benchmark do ganho** (`avaliacao/ganho/`): compara, na mesma tarefa, o Claude Code sem o
 plugin (braço `sem`: só a árvore do projeto) e com ele (braço `com`: a árvore mais o que o

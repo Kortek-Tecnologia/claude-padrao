@@ -257,6 +257,18 @@ If you only installed and never ran `/padrao:aplicar`, step 4 is enough.
   a versioned bare repository with a hostile config (`git config --global
   safe.bareRepository explicit` closes it). Not measured: zsh with user options (`setopt`) or
   global aliases, and zsh versions other than 5.9.
+- **Push, merge and edits to the global config ask first.** The standard's
+  `.claude/settings.json` has `permissions.ask` for `git push`, `gh pr merge` (Bash and
+  PowerShell) and for editing `~/.claude/settings.json`, `~/.claude/CLAUDE.md` and
+  `~/.claude.json`: Claude Code asks even in bypass or auto mode, and matches each command of a
+  compound line (`a && git push`). It does not catch `git -C dir push` or `sh -c 'git push'`.
+  Since `/padrao:aplicar` writes to the global config, Claude Code also asks to confirm those
+  steps.
+- **`Concise` output style.** The standard sets `outputStyle: "Concise"` (built-in): the answer
+  starts with the result, with no preamble or recap, and keeps explanations you asked for,
+  errors, security warnings and destructive-action confirmations complete. To use another
+  style, set `outputStyle` in `.claude/settings.local.json`: the project's value is checked,
+  yours is not.
 - **Docs, review and open-items reminders, open by default.** They are reminders, not locks:
   each refuses once and the retry passes, and if the hook fails the commit or the turn goes
   through. The open-items reminder recognizes phrases in Portuguese and English and errs both

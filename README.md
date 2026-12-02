@@ -133,8 +133,9 @@ backup.
 | Item do global | Vai para |
 |---|---|
 | `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` | descartados: o padrão fixa |
-| `env`, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces` | `.claude/settings.json` (time, no git); o `deny` se une às regras do padrão, que negam a leitura de `.env`, `.env.local`, `.env.*.local` e `.env.production` (`.env.example` segue legível) |
+| `env`, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces` | `.claude/settings.json` (time, no git); o `deny` se une às regras do padrão, que negam a leitura de `.env`, `.env.local`, `.env.*.local` e `.env.production` (`.env.example` segue legível), e o `ask` às que perguntam antes de `git push`, `gh pr merge` e da edição de `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` |
 | `env` com nome de segredo (TOKEN, KEY, SECRET, PASS, URL…), idioma, tema | `.claude/settings.local.json` (pessoal, fora do git) |
+| `outputStyle` | o projeto leva o `Concise` do padrão; o seu estilo só vai para o `.claude/settings.local.json` se você quiser mantê-lo (o `aplicar` pergunta) |
 | `permissions.allow` | pergunta regra a regra: do time ou pessoal |
 | `CLAUDE.md` global, memórias | `CLAUDE.md` do projeto, só o que é fato durável dele |
 | agents, skills, commands, rules | `.claude/` do projeto que usa |
@@ -446,7 +447,7 @@ auto memory fica desligado e o contexto do projeto vive no `CLAUDE.md`.
 
 Algumas peças do plugin podem ser desligadas por projeto, com a variável `PADRAO_DESLIGAR` no
 `env` do `.claude/settings.json` (vale para o time) ou do `.claude/settings.local.json` (só
-para você; o local vence). Ela lista as peças separadas por vírgula e/ou espaço:
+para você; o local vence). Ela lista as peças separadas por vírgula, espaço, tab ou quebra de linha:
 
 ```json
 {
@@ -615,6 +616,17 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   para `cat`, `head`, `tail` e `sed` sobre o arquivo no Bash. É regra de permissão do Claude Code, não sandbox: comando que
   ele não analisa (`grep -r` na pasta, `source .env`, um laço com o nome do arquivo em variável, um script que lê o
   arquivo) passa, e outro nome (`.env.staging`) não é coberto. O hook de abertura acusa a regra que faltar.
+- **Push, merge e edição do global perguntam.** O `.claude/settings.json` do padrão tem
+  `permissions.ask` para `git push`, `gh pr merge` (Bash e PowerShell) e para editar
+  `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json`: o Claude Code pergunta
+  mesmo em modo bypass ou auto, e casa cada comando de uma linha composta (`a && git push`).
+  Não pega `git -C pasta push` nem `sh -c 'git push'`. Como o `/padrao:aplicar` grava no
+  global, o Claude Code também pede confirmação nesses passos.
+- **Estilo de resposta `Concise`.** O padrão fixa `outputStyle: "Concise"` (estilo embutido):
+  a resposta começa pelo resultado, sem preâmbulo nem recapitulação, e mantém completos a
+  explicação que você pediu, o erro, o aviso de segurança e a confirmação de ação destrutiva.
+  Prefere outro? Ponha o `outputStyle` no `.claude/settings.local.json`: o do projeto avisa,
+  o pessoal não.
 - **Lembrete das pendências, aberto por padrão.** Reconhece a pendência por frases, em português
   e inglês, e erra para os dois lados: resposta com outra redação passa, e frase citada pode
   disparar. Por isso recusa uma vez por turno e deixa o Claude encerrar de novo se não houver

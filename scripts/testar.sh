@@ -79,6 +79,24 @@ PADRAO_DESLIGAR=docs rodar travar-modelo-subagent.sh raw <<'CASOS'
 allow	{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}}
 deny	{"tool_input":{"prompt":"x","subagent_type":"general-purpose","model":"fable"}}
 CASOS
+# separador tab ou quebra de linha entre as pecas (scripts/desligada.sh, o mesmo nos cinco hooks)
+PADRAO_DESLIGAR=$'docs\tmodelo' rodar travar-modelo-subagent.sh raw <<'CASOS'
+PASSA	{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}}
+CASOS
+PADRAO_DESLIGAR=$'docs\nmodelo' rodar travar-modelo-subagent.sh raw <<'CASOS'
+PASSA	{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}}
+CASOS
+PADRAO_DESLIGAR=$'docs\trevisao' rodar travar-modelo-subagent.sh raw <<'CASOS'
+allow	{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}}
+CASOS
+# sem o desligada.sh ao lado (instalacao quebrada) a trava segue decidindo, como sem a variavel
+SD=$(mktemp -d)
+cp "$D/travar-modelo-subagent.sh" "$D/cobrar-pergunta.sh" "$SD/"
+[ "$(printf '%s' '{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}}' | sh "$SD/travar-modelo-subagent.sh" | jq -r '.hookSpecificOutput.permissionDecision')" = allow ] ||
+  { echo "divergiu: travar-modelo sem o desligada.sh deixou de decidir"; FALHAS=$((FALHAS + 1)); }
+[ "$(printf '%s' "$(jq -cn '{session_id: "s", last_assistant_message: "Não fiz commit."}')" | PADRAO_DESLIGAR=pendencias sh "$SD/cobrar-pergunta.sh" | jq -r '.decision // empty' | tr -d '\r')" = block ] ||
+  { echo "divergiu: cobrar-pergunta sem o desligada.sh deixou de cobrar"; FALHAS=$((FALHAS + 1)); }
+rm -rf "$SD"
 # PADRAO_MODELO_*: o modelo de cada papel. Papel fora do padrao corrige tambem o padrao:* sem
 # `model` (o `model` da chamada vence o frontmatter); papel no padrao segue como sempre; valor
 # invalido (fable, maiuscula) vale o padrao; tipo livre segue recusado; PADRAO_DESLIGAR=modelo vence.
@@ -380,6 +398,28 @@ deny	git grep --op=./evil -e x
 deny	git grep -nO./evil -e x
 deny	git grep -nO -e x
 deny	git log --outp=saida
+PASSA	git log -c
+PASSA	git log -c -3 --oneline
+PASSA	git show -c HEAD
+PASSA	git diff -c
+PASSA	git diff -c HEAD
+PASSA	git diff -Oordem.txt
+PASSA	git diff -O ordem.txt HEAD
+PASSA	git -C sub diff -c
+PASSA	git -C sub diff -Oordem.txt
+deny	git -c core.pager=x log
+deny	git -C sub -c core.pager=x log
+deny	git -c core.pager=x log -c
+deny	git -cfoo.bar=x log
+deny	git -C sub grep -O./prog x
+deny	git -C sub grep -nO./prog x
+deny	git -C sub grep --op=./prog x
+deny	git grep -c -O./prog x
+deny	git grep -cO./prog x
+deny	git grep x -O./prog
+deny	git -C sub diff --output=f
+deny	git -C sub diff --outp=f
+deny	git log -c --output=f
 deny	file --comp -m magia
 PASSA	sort --numeric-sort --reverse x
 PASSA	sed --sandbox --quiet --expression=p x
@@ -767,6 +807,11 @@ espera "DOCS nao e docs" deny "$(PADRAO_DESLIGAR=DOCS docs "$(cmd_de y2 'git com
 espera "virgulas sobrando" PASSA "$(PADRAO_DESLIGAR=" ,,docs, " docs "$(cmd_de y3 'git commit -m x')")"
 espera "docs,pendencias desligados" PASSA "$(PADRAO_DESLIGAR="docs,pendencias" docs "$(cmd_de x5 'git commit -m x')")"
 espera "valor vazio" deny "$(PADRAO_DESLIGAR= docs "$(cmd_de x6 'git commit -m x')")"
+# separador tab ou quebra de linha entre as pecas (scripts/desligada.sh, o mesmo nos cinco hooks)
+espera "docs<TAB>revisao desligados" PASSA "$(PADRAO_DESLIGAR=$'docs\trevisao' docs "$(cmd_de tb1 'git commit -m x')")"
+espera "docs<NL>revisao desligados" PASSA "$(PADRAO_DESLIGAR=$'docs\nrevisao' docs "$(cmd_de tb2 'git commit -m x')")"
+espera "so pendencias<TAB>modelo desligados" deny "$(PADRAO_DESLIGAR=$'pendencias\tmodelo' docs "$(cmd_de tb3 'git commit -m x')")"
+espera "docs<TAB> com espaco e virgula" PASSA "$(PADRAO_DESLIGAR=$'revisao,\t docs' docs "$(cmd_de tb4 'git commit -m x')")"
 # Revisao antes do commit grande (peca `revisao` do cobrar-docs.sh): diff de codigo com 200+
 # linhas (acrescentadas + removidas, mais os arquivos novos nao rastreados) sem o revisor e
 # recusado UMA vez, junto com a doc; o revisor (Agent) ou a skill code-review/security-review
@@ -1012,6 +1057,24 @@ Tudo certo. É só falar.
 Feito. Próximos Passos: publicar a versão.
 Done. Next Steps: deploy.
 Ready, shall i push it?
+Ficaram pendentes os testes do módulo.
+Feito. Pendências: rodar o lint.
+Feito. Pendência: rodar o lint.
+FEITO. PENDÊNCIAS: RODAR O LINT.
+Feito. Próximo passo: publicar.
+PRÓXIMOS PASSOS: publicar.
+Feito. Próximos passos: publicar.
+I didn't commit it.
+I did not run the tests.
+We haven't committed yet.
+DIDN'T RUN IT.
+Did not test the build.
+SUGIRO SEPARAR O MÓDULO EM DOIS.
+NÃO FIZ COMMIT.
+FALTA DECIDIR O NOME.
+WE HAVEN'T COMMITTED YET.
+QUER QUE EU RODE OS TESTES?
+I SUGGEST SPLITTING IT.
 COBRA
 while IFS= read -r m; do
   [ -z "$(perg "$(para "$m")")" ] || { echo "divergiu: cobrar-pergunta recusou: $m"; FALHAS=$((FALHAS + 1)); }
@@ -1021,12 +1084,38 @@ Os testes passaram e o commit foi feito.
 Falta o shebang no script.
 O app.sh imprime loja. Não executei o script, só li o conteúdo.
 O comando `echo "quer que eu rode"` imprime a frase.
+Instalei as dependências: numpy e pandas.
+As dependencias: numpy e pandas ficaram no lockfile.
+Dependências: numpy.
 SEGUE
+# O pré-filtro só vale para a resposta e não abre o jq por palavra larga: "depende", "passou",
+# "Android"; o cwd e o transcript_path não contam; sem `last_assistant_message` nada a conferir.
+# Um jq falso no PATH marca se foi aberto (a decisão em si vem das frases acima).
+FJ=$(mktemp -d)
+printf '#!/bin/sh\n: >"%s/aberto"\nexec "%s" "$@"\n' "$FJ" "$(command -v jq)" >"$FJ/jq" && chmod +x "$FJ/jq"
+abre_jq() { rm -f "$FJ/aberto"; printf '%s' "$1" | PATH="$FJ:$PATH" sh "$D/cobrar-pergunta.sh" >/dev/null 2>&1; if [ -e "$FJ/aberto" ]; then echo sim; else echo nao; fi; }
+while IFS= read -r m; do
+  [ "$(abre_jq "$(para "$m")")" = nao ] || { echo "divergiu: cobrar-pergunta abriu o jq sem frase: $m"; FALHAS=$((FALHAS + 1)); }
+done <<'SEM_JQ'
+isso depende do passo anterior, que passou
+O Android depende da pendura do quadro.
+O passo 3 passou e o pendrive saiu.
+SEM_JQ
+[ "$(abre_jq "$(jq -cn '{session_id: "s", cwd: "C:/pendentes/x", transcript_path: "/t/quer que eu.jsonl", last_assistant_message: "Feito."}')")" = nao ] ||
+  { echo "divergiu: cobrar-pergunta abriu o jq por texto fora de last_assistant_message"; FALHAS=$((FALHAS + 1)); }
+[ "$(abre_jq '{"session_id":"s","outro":"Quer que eu rode?"}')" = nao ] ||
+  { echo "divergiu: cobrar-pergunta abriu o jq sem last_assistant_message"; FALHAS=$((FALHAS + 1)); }
+for m in 'Pendências: rodar o lint.' 'Próximos Passos: x' 'I didn’t run it.' 'Ficou pendente o lint.'; do
+  [ "$(abre_jq "$(para "$m")")" = sim ] || { echo "divergiu: cobrar-pergunta nao abriu o jq para: $m"; FALHAS=$((FALHAS + 1)); }
+done
+rm -rf "$FJ"
 [ -z "$(perg "$(para 'Não fiz commit.' true)")" ] || { echo "divergiu: cobrar-pergunta recusou a continuacao (stop_hook_active)"; FALHAS=$((FALHAS + 1)); }
 [ -z "$(perg 'nao e json: quer que eu rode')" ] || { echo "divergiu: cobrar-pergunta recusou entrada invalida"; FALHAS=$((FALHAS + 1)); }
 # PADRAO_DESLIGAR=pendencias: a resposta que seria recusada passa; com outra peca, segue recusada
 [ -z "$(PADRAO_DESLIGAR=pendencias perg "$(para 'Não fiz commit.')")" ] || { echo "divergiu: cobrar-pergunta recusou com PADRAO_DESLIGAR=pendencias"; FALHAS=$((FALHAS + 1)); }
 [ -z "$(PADRAO_DESLIGAR="docs, pendencias" perg "$(para 'Quer que eu rode?')")" ] || { echo "divergiu: cobrar-pergunta recusou com 'docs, pendencias'"; FALHAS=$((FALHAS + 1)); }
+[ -z "$(PADRAO_DESLIGAR=$'docs\tpendencias' perg "$(para 'Não fiz commit.')")" ] || { echo "divergiu: cobrar-pergunta recusou com docs<TAB>pendencias"; FALHAS=$((FALHAS + 1)); }
+[ -z "$(PADRAO_DESLIGAR=$'docs\npendencias' perg "$(para 'Quer que eu rode?')")" ] || { echo "divergiu: cobrar-pergunta recusou com docs<NL>pendencias"; FALHAS=$((FALHAS + 1)); }
 [ "$(PADRAO_DESLIGAR=docs perg "$(para 'Não fiz commit.')")" = block ] || { echo "divergiu: cobrar-pergunta deixou passar com PADRAO_DESLIGAR=docs"; FALHAS=$((FALHAS + 1)); }
 [ -z "$(para 'Não fiz commit.' | PATH="$SEMJQ_PATH" sh "$D/cobrar-pergunta.sh")" ] || { echo "divergiu: cobrar-pergunta recusou sem jq"; FALHAS=$((FALHAS + 1)); }
 case "$(para 'Não fiz commit.' | sh "$D/cobrar-pergunta.sh" | jq -r .reason)" in *AskUserQuestion*"nao e erro"* | *"nao e erro"*AskUserQuestion*) ;; *) echo "divergiu: cobrar-pergunta: motivo sem a instrucao"; FALHAS=$((FALHAS + 1)) ;; esac
@@ -1051,6 +1140,10 @@ esac
   { echo "divergiu: instruir-compactacao falou com PADRAO_DESLIGAR=compactacao"; FALHAS=$((FALHAS + 1)); }
 [ -z "$(PADRAO_DESLIGAR="docs, compactacao" comp '')" ] ||
   { echo "divergiu: instruir-compactacao falou com 'docs, compactacao'"; FALHAS=$((FALHAS + 1)); }
+[ -z "$(PADRAO_DESLIGAR=$'docs\tcompactacao' comp '{"trigger":"auto","custom_instructions":null}')" ] ||
+  { echo "divergiu: instruir-compactacao falou com docs<TAB>compactacao"; FALHAS=$((FALHAS + 1)); }
+[ -z "$(PADRAO_DESLIGAR=$'docs\ncompactacao' comp '{"trigger":"auto","custom_instructions":null}')" ] ||
+  { echo "divergiu: instruir-compactacao falou com docs<NL>compactacao"; FALHAS=$((FALHAS + 1)); }
 case "$(PADRAO_DESLIGAR=docs comp '{"trigger":"auto","custom_instructions":null}')" in *"plano aprovado"*) ;; *) echo "divergiu: instruir-compactacao calou com PADRAO_DESLIGAR=docs"; FALHAS=$((FALHAS + 1)) ;; esac
 [ -z "$(comp '{"trigger":"manual","custom_instructions":"so o plano de migracao"}')" ] ||
   { echo "divergiu: instruir-compactacao falou por cima do foco do usuario"; FALHAS=$((FALHAS + 1)); }
@@ -1117,6 +1210,9 @@ desl() { printf '{}' | PADRAO_DESLIGAR="$1" HOME="$CASA" CLAUDE_PROJECT_DIR="$PR
 case "$(conferir | jq -r .systemMessage)" in *"chaves fora do padrao: foo"*) ;; *) echo "divergiu: conferir-padrao nao acusou o global sujo"; FALHAS=$((FALHAS + 1)) ;; esac
 case "$(conferir | jq -r .systemMessage)" in *"PADRAO_DESLIGAR"*) echo "divergiu: conferir-padrao falou de PADRAO_DESLIGAR sem a variavel"; FALHAS=$((FALHAS + 1)) ;; esac
 [ -z "$(desl abertura)" ] || { echo "divergiu: conferir-padrao falou com PADRAO_DESLIGAR=abertura: $(desl abertura)"; FALHAS=$((FALHAS + 1)); }
+[ -z "$(desl $'docs\tabertura')" ] || { echo "divergiu: conferir-padrao falou com docs<TAB>abertura"; FALHAS=$((FALHAS + 1)); }
+[ -z "$(desl $'docs\nabertura')" ] || { echo "divergiu: conferir-padrao falou com docs<NL>abertura"; FALHAS=$((FALHAS + 1)); }
+case "$(desl $'compactacao\tlinha\nmodelo')" in *"desligado neste projeto (PADRAO_DESLIGAR): modelo, compactacao, linha"*) ;; *) echo "divergiu: conferir-padrao nao listou as pecas separadas por tab e quebra de linha: $(desl $'compactacao\tlinha\nmodelo')"; FALHAS=$((FALHAS + 1)) ;; esac
 [ -z "$(desl 'docs, abertura')" ] || { echo "divergiu: conferir-padrao falou com 'docs, abertura'"; FALHAS=$((FALHAS + 1)); }
 case "$(desl docs)" in *"chaves fora do padrao: foo"*"desligado neste projeto (PADRAO_DESLIGAR): docs"*) ;; *) echo "divergiu: conferir-padrao com PADRAO_DESLIGAR=docs: $(desl docs)"; FALHAS=$((FALHAS + 1)) ;; esac
 case "$(desl revisao)" in *"desligado neste projeto (PADRAO_DESLIGAR): revisao"*) ;; *) echo "divergiu: conferir-padrao com PADRAO_DESLIGAR=revisao: $(desl revisao)"; FALHAS=$((FALHAS + 1)) ;; esac
@@ -1220,8 +1316,34 @@ saida=$(conferir | jq -r .systemMessage)
 case "$saida" in *"fallbackModel em .claude/settings.json"*) ;; *) echo "divergiu: env que nao e objeto calou o hook"; FALHAS=$((FALHAS + 1)) ;; esac
 # o jq nao pode morrer no meio: o que vem depois do env e do marketplace tem de sair
 case "$saida" in *"atualizacao automatica do padrao desligada"*) ;; *) echo "divergiu: env ou extraKnownMarketplaces que nao e objeto cortou o relato"; FALHAS=$((FALHAS + 1)) ;; esac
+# settings do projeto acima de 40 KB: o conteudo vai pela entrada padrao do jq, nao por --arg (no
+# Windows a linha de comando passa de ~32 KB e o jq nem abria: a conferencia se calava). A regra
+# com barra invertida, aspas, crase e `$` prova que o heredoc entrega o texto como esta.
+jq --arg r 'Bash(echo $HOME \n \\ "q"`x` $(y) \u00e9)' '.fallbackModel = "x" | .permissions.allow = ([range(2000) | "Bash(comando-longo-numero-\(.):*)"] + [$r])' "$PROJ/bak.json" >"$PROJ/.claude/settings.json"
+[ "$(wc -c <"$PROJ/.claude/settings.json")" -gt 40000 ] || { echo "divergiu: o settings grande do teste ficou abaixo de 40 KB"; FALHAS=$((FALHAS + 1)); }
+saida=$(conferir | jq -r .systemMessage)
+case "$saida" in *"fallbackModel em .claude/settings.json"*) ;; *) echo "divergiu: conferir-padrao calou com o settings do projeto acima de 40 KB: $saida"; FALHAS=$((FALHAS + 1)) ;; esac
 cp "$PROJ/bak.json" "$PROJ/.claude/settings.json"; rm "$PROJ/bak.json" "$PROJ/bak-local.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ambiente limpo depois dos casos de env: $(conferir)"; FALHAS=$((FALHAS + 1)); }
+# permissions.ask e outputStyle do modelo no settings.json do projeto: regra de ask que falta
+# acusa (a que o projeto tem a mais, não); tudo presente cala; outputStyle ausente ou diferente
+# acusa; o do settings.local.json é preferência pessoal e não acusa.
+cp "$PROJ/.claude/settings.json" "$PROJ/ask.bak"; cp "$PROJ/.claude/settings.local.json" "$PROJ/ask-local.bak"
+jq '.permissions.ask |= map(select(. != "Bash(git push *)" and . != "Edit(~/.claude.json)"))' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do projeto sem Bash(git push *), Edit(~/.claude.json) (o padrao pergunta"*) ;; *) echo "divergiu: conferir-padrao nao acusou o ask ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+jq 'del(.permissions.ask)' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do projeto sem Bash(git push *), "*) ;; *) echo "divergiu: conferir-padrao nao acusou o projeto sem ask"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.permissions.ask += ["Bash(rm *)"]' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou ask a mais no projeto: $(conferir)"; FALHAS=$((FALHAS + 1)); }
+jq 'del(.outputStyle)' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"outputStyle do projeto e '', o padrao e 'Concise'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o outputStyle ausente"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.outputStyle = "Explanatory"' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"outputStyle do projeto e 'Explanatory', o padrao e 'Concise'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o outputStyle diferente"; FALHAS=$((FALHAS + 1)) ;; esac
+cp "$PROJ/ask.bak" "$PROJ/.claude/settings.json"
+jq '.outputStyle = "Explanatory"' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou outputStyle so no settings.local.json: $(conferir)"; FALHAS=$((FALHAS + 1)); }
+cp "$PROJ/ask-local.bak" "$PROJ/.claude/settings.local.json"; rm "$PROJ/ask.bak" "$PROJ/ask-local.bak"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ambiente limpo depois dos casos de ask: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 # autoMode que o usuário decidiu manter fica no global (só vale lá): não é chave fora do padrão
 cp "$CASA/.claude/settings.json" "$CASA/bak-global.json"
 jq '. + {autoMode: {x: 1}}' "$CASA/bak-global.json" >"$CASA/.claude/settings.json"
@@ -1302,9 +1424,9 @@ while read -r arq carimbo soma; do
   [ "$tem_c $tem_s" = "$carimbo $soma" ] ||
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em testar.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
-claude-md.md 2.18.0 4186146080
+claude-md.md 2.20.0 4124397940
 agente/padrao-modelos.md 2.18.0 485076645
-agente/padrao-configuracao.md 2.17.2 830896740
+agente/padrao-configuracao.md 2.20.0 713354004
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de

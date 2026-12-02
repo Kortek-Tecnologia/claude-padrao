@@ -19,6 +19,7 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 | `scripts/cobrar-docs.sh` | lembretes de documentação e de revisão no commit; falha aberta |
 | `scripts/instruir-compactacao.sh` | instrução do resumo da compactação (`PreCompact`); nunca bloqueia |
 | `scripts/cobrar-pergunta.sh` | lembrete das pendências no fim do turno (`Stop`); falha aberta |
+| `scripts/desligada.sh` | `desligada` e `normaliza_lista` do `PADRAO_DESLIGAR`, carregadas com `.` pelos cinco scripts que a usam (não é hook) |
 | `scripts/py.sh` | acha o Python 3.9+ e roda com `-I` |
 | `scripts/opcional.py` | liga e desliga Code Mode e Fable como advisor, fora da política de modelos |
 | `agents/` | `coletor`, `leitor`, `revisor` e `executor`; teto de turnos em `maxTurns` |
@@ -30,23 +31,12 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 | `README.en.md` | versão curta do README em inglês; mudou no `README.md` o que ela repete (tabelas, requisitos, números, peças do `PADRAO_DESLIGAR`), mude nela |
 | `CHANGELOG.md` | uma entrada por versão publicada, para quem usa; as releases do GitHub saem dele |
 | `AGENT_LEARNINGS.md` | erros do agente neste repositório e a abordagem certa; lido sob demanda |
+| `.claude/rules/` | regras presas a caminhos (`paths:`): scripts e hooks, Python, mod TypeScript, modelos do `aplicar` |
 
 ## Regras
 
-- Scripts em sh/bash POSIX com awk e sed; no Windows rodam no **Git Bash**. `jq` é
-  obrigatório: sem ele a trava fecha os agentes que só leem e a conferência do padrão se cala —
-  mantenha esse comportamento (falhar fechado). Os lembretes da documentação e da revisão são o contrário de
-  propósito: falha aberto, porque commit preso é pior que doc velha.
-- Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: leia a
-  entrada com o `read` do shell e não abra `cat`, `sed` ou `ls` onde um `case` ou um glob resolve.
-- Configuração por projeto vem só por `env.PADRAO_*`. Lidas do ambiente por hook ou mod:
-  `PADRAO_DESLIGAR` e `PADRAO_MODELO_PLANO`, `_EXECUCAO`, `_REVISAO`, `_COLETA`; o hook lê do
-  ambiente, sem abrir processo, antes de qualquer `jq`/`git`/`awk` (o jq usa `env.NOME`); a trava
-  de leitura não tem chave. `PADRAO_VERIFICACAO` é outra coisa: o `medir-modelos.py` e a skill
-  `reorganizar` a leem do `.claude/settings.json` (comandos de verificação do projeto), não é do
-  ambiente de hook. `PADRAO_DIR` e `PADRAO_ESPERADO` são nomes internos do `testar.sh`.
-- Python só biblioteca padrão, 3.9+, sempre via `scripts/py.sh`.
-- TypeScript só no mod (`hooks/register.ts`): sem dependência, sem Node nem DOM — tudo de fora vem pelo `$`. A API é de acesso antecipado: confira com `claude plugin validate .` e `claude plugin test .` a cada versão do Claude Code.
+- Regra que só vale para certos caminhos mora em `.claude/rules/` (com `paths:`) e carrega quando o Claude lê arquivo de lá: scripts e hooks (sh, awk, jq, custo de processo, `env.PADRAO_*` lidas pelo hook), Python, o mod em TypeScript e os modelos do `aplicar` (carimbo).
+- Configuração por projeto vem só por `env.PADRAO_*`.
 - `version` no `.claude-plugin/plugin.json`: o aviso de versão nova compara com ela.
   Toda mudança publicada sobe a `version` (semver) e ganha a entrada dela no `CHANGELOG.md`
   (para quem usa; o `testar.sh` cobra; a release no GitHub sai desse texto). O `marketplace.json` da raiz
@@ -60,15 +50,26 @@ commit (o CI valida os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`)
 - Este arquivo mora em `.claude/` porque a raiz do repositório é a raiz do plugin: `CLAUDE.md`
   ali o `claude plugin validate` acusa (não é contexto do plugin). O validador tem de passar
   sem aviso nenhum (`claude plugin validate --strict .`).
-- Mudou `claude-md.md` ou `agente/padrao-*.md` em `skills/aplicar/modelos/`: suba o carimbo
-  `modelo X` da 1ª linha para a versão nova e registre-o com a soma em `scripts/testar.sh` (o
-  teste cobra). O hook de abertura compara só o carimbo: sem subir, projeto antigo não é avisado.
 - Arquivos em LF (`.gitattributes`).
 - Este repositório usa o próprio padrão: `.claude/settings.json`, o bloco no fim deste arquivo e
   `docs/agente/padrao-*.md` são cópias de `skills/aplicar/modelos/` (o `testar.sh` cobra que
   sigam iguais — mudou o modelo, copie de novo). O plugin que roda nas sessões daqui é o
   publicado no marketplace, não a árvore de trabalho; para exercitar a árvore, `--plugin-dir .`.
 - Não documente o que o código responde (assinatura, lista de opções, árvore de pastas). O que muda para quem usa vai no `CHANGELOG.md`, o resto do histórico na mensagem do commit; regra nova só com o porquê; o detalhe de uma peça vai na seção dela em `docs/como-funciona.md`, não aqui.
+
+## Revisão
+
+Vale para o `/code-review` local e o `padrao:revisor` (o `/code-review` não lê `REVIEW.md`; esse
+arquivo só serve ao Code Review gerenciado do GitHub).
+
+- Não reporte nada em `avaliacao/revisor/base/` nem nos diffs de `avaliacao/revisor/casos.py`:
+  são defeitos plantados para avaliar o revisor. `docs/agente/padrao-*.md` são cópias que o
+  `testar.sh` confere.
+- Grave: a trava de leitura deixar gravar ou executar; hook que falha aberto onde fecha (ou o
+  contrário); sh ou awk fora do POSIX; processo novo no caminho de toda chamada; mudança
+  publicada sem `version` nova e entrada no `CHANGELOG.md`; modelo de `skills/aplicar/modelos/`
+  sem carimbo novo; crédito da `statusline.py` removido.
+- Redação e estilo de documentação: no máximo três achados por revisão.
 
 ## Testes
 
@@ -77,7 +78,7 @@ cobre o texto das skills. Depois, `claude plugin validate --strict .` (e `claude
 mod mudou). O CI roda no Ubuntu (dash, mawk), no Windows (Git Bash) e no macOS (bash 3.2, BSD, zsh).
 Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 2.18.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 2.20.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -101,7 +102,7 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 - **Irreversível → pare e pergunte:** commit, push, merge, deploy, publicar, apagar o que você
   não criou, dado de produção, mexer no global (`~/.claude`), mensagem para uma pessoa fora da
   sessão (e-mail, chat, comentário em PR ou issue), compra, serviço pago ou recurso de nuvem que
-  gera cobrança.
+  gera cobrança. Push e merge também pedem confirmação pela permissão `ask` do projeto.
   Antes de todo commit, a skill `padrao:atualizar-docs` acerta a doc que o diff deixou falsa.
   Autorizado uma vez, vale até o fim daquele trabalho (subagent incluso: cite a autorização);
   volte só se o risco for maior do que o usuário aprovou.
