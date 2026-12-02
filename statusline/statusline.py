@@ -219,7 +219,12 @@ def padrao(data):
 # --- padrao: fim do bloco ---
 
 
-data = json.load(sys.stdin)
+try:
+    data = json.load(sys.stdin)
+except ValueError:
+    data = {}
+if not isinstance(data, dict):
+    data = {}
 width = (int(os.environ.get("COLUMNS") or 0) or 120) - MARGIN
 model_color, padrao_marcas = padrao(data)
 
@@ -232,7 +237,7 @@ branch = ""
 try:
     branch = subprocess.check_output(
         ["git", "-C", cwd, "branch", "--show-current"],
-        text=True, stderr=subprocess.DEVNULL,
+        text=True, stderr=subprocess.DEVNULL, timeout=2,
     ).strip()
 except Exception:
     pass
