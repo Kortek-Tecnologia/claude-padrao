@@ -190,7 +190,8 @@ Requirements:
 
 - Claude Code **v2.1.326+** for the subagent status line and the model lock on workflows and
   teammates (both come from a plugin mod, on accounts with plugin mods enabled). Without it the
-  rest works. The minimum the manifest declares is v2.1.317.
+  rest works. The minimum the manifest declares is v2.1.317. Fable 5.2 as advisor needs v2.1.321
+  and Code Mode v2.1.323.
 - Windows: **Git Bash** (the hooks run in `bash`).
 - **jq**: `winget install jqlang.jq` | `sudo apt install jq`. Without it the read-only agents
   lose Bash and the session-start hook goes silent: it fails closed.
@@ -211,8 +212,9 @@ gets the plugin when opening it, after accepting the folder trust dialog.
 ## Update
 
 The standard's `.claude/settings.json` turns on `autoUpdate` for the `claude-padrao`
-marketplace. If the installed version falls behind, the session-start hook warns with the
-command:
+marketplace. Claude Code fetches the new version up to 10 minutes after the first message; an open
+session stays on the old one until `/reload-plugins`. If the installed version falls behind, the
+session-start hook warns with the command:
 
 ```
 claude plugin update padrao@claude-padrao --scope project
