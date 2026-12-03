@@ -1177,8 +1177,9 @@ determinística (permissão ou hook), não só texto no `CLAUDE.md`; o que só v
 caminhos vai em `.claude/rules/` com `paths:`. Conferido na documentação, não em sessão real:
 
 - **`permissions.ask`** no `modelos/settings.json`: `git push *` e `gh pr merge *` (Bash e
-  PowerShell) e `Edit`/`Write` de `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e
-  `~/.claude.json`. `ask` pergunta mesmo em `bypassPermissions` e `auto`, e casa cada
+  PowerShell) e `Edit` de `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e
+  `~/.claude.json` (a regra `Edit` vale também para o `Write`; uma regra `Write(...)` o Claude
+  Code acusa na abertura como regra que nunca casa). `ask` pergunta mesmo em `bypassPermissions` e `auto`, e casa cada
   subcomando de uma linha composta (`a && git push`). O espaço antes do `*` (`git push *`) casa
   também o `git push` puro. Limite: não pega `git -C pasta push` nem `sh -c 'git push'`. Fora da
   lista ficam `~/.claude/plans` e afins: perguntariam a cada plano. O `/padrao:aplicar` grava no

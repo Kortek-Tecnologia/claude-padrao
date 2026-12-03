@@ -46,11 +46,8 @@
       "PowerShell(git push *)",
       "PowerShell(gh pr merge *)",
       "Edit(~/.claude/settings.json)",
-      "Write(~/.claude/settings.json)",
       "Edit(~/.claude/CLAUDE.md)",
-      "Write(~/.claude/CLAUDE.md)",
-      "Edit(~/.claude.json)",
-      "Write(~/.claude.json)"
+      "Edit(~/.claude.json)"
     ]
   },
   "outputStyle": "Concise",

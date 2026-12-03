@@ -8,6 +8,15 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 2.21.1 — 2026-12-03
+
+**Rode o `/padrao:aplicar`** se o projeto mostra, na abertura, `Ask rule Write(...) never matches`.
+
+- **Sem aviso de regra que nunca casa.** O `.claude/settings.json` do padrão deixa de trazer
+  `Write(~/.claude/settings.json)`, `Write(~/.claude/CLAUDE.md)` e `Write(~/.claude.json)` em
+  `permissions.ask`: o Claude Code acusa essas regras na abertura, e a `Edit` do mesmo caminho já
+  pergunta antes de gravar nele. O `/padrao:aplicar` as tira do projeto (ou apague as três linhas à mão).
+
 ## 2.21.0 — 2026-12-03
 
 **Rode o `/padrao:aplicar`**: o `docs/agente/padrao-configuracao.md` muda (o hook de abertura avisa).
