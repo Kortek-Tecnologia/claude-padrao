@@ -8,6 +8,16 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 2.21.0 — 2026-12-03
+
+**Rode o `/padrao:aplicar`**: o `docs/agente/padrao-configuracao.md` muda (o hook de abertura avisa).
+
+- **Instrução pessoal no `CLAUDE.local.md`.** Ao levar o `~/.claude/CLAUDE.md` e as memórias para o
+  projeto, o `/padrao:aplicar` põe o que é preferência do usuário (idioma, jeito de responder)
+  no `CLAUDE.local.md` da raiz, fora do git, em vez de só no backup; o `CLAUDE.md` fica com o que
+  é do time. O `.gitignore` ganha `CLAUDE.local.md`, como a página de boas práticas do Claude Code
+  recomenda.
+
 ## 2.20.0 — 2026-12-02
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` ganha `permissions.ask` e `outputStyle`,

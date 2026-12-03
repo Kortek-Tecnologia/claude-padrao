@@ -1,9 +1,11 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.20.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.21.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
-fora do git). Skills, agents e MCP (`.mcp.json`) moram no projeto. Auto memory desligado: o
-contexto do projeto é o `CLAUDE.md` da pasta, mais os arquivos sob demanda do índice dele. O
+fora do git). Instrução pessoal (idioma, jeito de responder) vai no `CLAUDE.local.md` da raiz,
+fora do git; o `CLAUDE.md` é do time. Skills, agents e MCP (`.mcp.json`) moram no projeto.
+Auto memory desligado: o contexto do projeto é o `CLAUDE.md` da pasta, mais os arquivos sob
+demanda do índice dele. O
 `~/.claude/settings.json` guarda só `autoMemoryEnabled: false` e a status line principal
 (interface do terminal, vale em qualquer pasta), mais o que o Claude Code recusa de projeto
 (`permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMode`) se o usuário já o usava: o

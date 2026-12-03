@@ -17,14 +17,14 @@ Lido pelo `SKILL.md` desta skill antes de montar o plano. Destinos:
 | `autoMode` (só vale em user/managed) | descartar se desatualizado (repo confiável que não existe mais etc.); senão pergunte — mantido, fica no global |
 | destino `avaliar` | pergunte |
 | `settings.local.json` global, `settings.json.*` (backups) | apagar (o Claude Code não lê) |
-| `~/.claude/CLAUDE.md` | `CLAUDE.md` de cada projeto, só o que se aplica a ele |
+| `~/.claude/CLAUDE.md` | o que vale para o projeto e o time: `CLAUDE.md` dele; preferência pessoal (idioma, jeito de responder, atalho do usuário): `CLAUDE.local.md` na raiz dos projetos em que o usuário a quer (pergunte quais), fora do git |
 | `agents/`, `commands/`, `skills/` (menos `synced/`), `output-styles/`, `rules/`, `workflows/` | `.claude/<mesmo>` dos projetos que usam; de terceiro ou pessoal → também no `.gitignore` |
 | status line (`statusline*`) | substituída pela do padrão (passo 8); a antiga só no backup |
 | `subagentStatusLine` e `~/.claude/subagent-statusline.py` | saem: a linha dos subagents vem do plugin (passo 8) |
 | plugin no escopo user | `claude plugin install <p> --scope project` nos projetos que usam (rode de dentro de cada um); depois `claude plugin uninstall <p> --scope user` |
 | MCP escopo user | `.mcp.json` na raiz dos projetos que usam — pergunte quais; depois `claude mcp remove <nome> --scope user` |
 | MCP escopo local de um projeto | `.mcp.json` daquele projeto; depois, de dentro dele, `claude mcp remove <nome> --scope local` |
-| memória `~/.claude/projects/<x>/memory` ou `<projeto>/.claude/memoria/` | texto no `CLAUDE.md` do projeto, se for fato durável dele; o resto só no backup (ver 5) |
+| memória `~/.claude/projects/<x>/memory` ou `<projeto>/.claude/memoria/` | texto no `CLAUDE.md` do projeto, se for fato durável dele; preferência pessoal no `CLAUDE.local.md`; o resto só no backup (ver 5) |
 
 **`AGENTS.md` do projeto entra no plano.** O Claude Code só lê `AGENTS.md` enquanto não há
 `CLAUDE.md` na pasta nem acima dela — e o passo 7 cria o `CLAUDE.md`. Sem import, as instruções
