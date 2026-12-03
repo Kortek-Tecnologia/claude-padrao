@@ -161,3 +161,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: para exercitar o `cobrar-docs.sh` da árvore de trabalho, o executor rodou um `git commit` de repositório de teste direto no Bash; o hook do plugin publicado, ativo nas sessões deste repositório, recusou o comando antes de ele rodar.
 - Evitar: comando de teste com `git commit` no texto, mandado pelo Bash da sessão: quem responde é o hook publicado, não o da árvore.
 - Fazer: gravar o roteiro de teste num arquivo com o Write e rodar `bash arquivo`; o commit de dentro do script não passa pelo hook da sessão.
+
+### Merge de PRs empilhados (2026-12-02)
+- Erro: `gh pr merge 4 --delete-branch` apagou o branch base do PR #5, e o GitHub fechou o #5 em vez de reapontá-lo para o `main`.
+- Evitar: apagar o branch de um PR mergeado enquanto outro PR aponta para ele (`gh pr list --base <branch>`).
+- Fazer: `gh pr merge <n> --merge` sem `--delete-branch`; `gh pr edit <próximo> --base main`; só então `git push origin --delete <branch>`. Fechou por engano: `git push origin <sha>:refs/heads/<branch>`, `gh pr reopen`, reaponte e apague.
