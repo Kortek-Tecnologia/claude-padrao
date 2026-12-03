@@ -32,7 +32,9 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   arquivos do global (`~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude.json`)
   passam a perguntar, mesmo em bypass ou auto; a regra não pega `git -C pasta push` nem
   `sh -c 'git push'`. Por isso o próprio Claude Code pede confirmação nos passos deste
-  `/padrao:aplicar` que gravam no global. Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
+  `/padrao:aplicar` que gravam no global. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
+  `Write(~/.claude.json)` que a 2.20.0 gravava: o Claude Code avisa na abertura que nunca casam (a
+  `Edit` do mesmo caminho já cobre). Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
   `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
   e o `cat`/`head`/`tail`/`sed` do Bash não abrem esses arquivos (`grep -r` na pasta e script
   passam por fora); `.env.example` segue legível, e o hook de abertura acusa a regra que
