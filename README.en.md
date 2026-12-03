@@ -233,7 +233,8 @@ go back:
 1. **Project.** What it wrote shows up in `git status`: `.claude/settings.json`, the block
    between `<!-- padrao:inicio` and `<!-- padrao:fim -->` in `CLAUDE.md`,
    `docs/agente/padrao-*.md`, `AGENT_LEARNINGS.md` (if it did not exist), lines in `.gitignore`
-   and, if the global had an MCP server, `.mcp.json`. Before the commit, `git restore` the
+   and, if the global had an MCP server, `.mcp.json`. `CLAUDE.local.md` (outside git) does not show
+   in `git status`: delete it by hand. Before the commit, `git restore` the
    changed files and delete the new ones; after it, `git revert`.
 2. **Global.** Copy `settings.json` and whatever else is in the backup back to `~/.claude/`.
    The standard's status line is `~/.claude/statusline.py`: delete it if the restored

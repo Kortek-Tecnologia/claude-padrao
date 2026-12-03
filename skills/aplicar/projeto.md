@@ -54,7 +54,7 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   corta os plugins `@synced` da conta claude.ai (os do app); ele só vale daqui ou do global — o
   `.claude/settings.json` do projeto ignora. Plugin do app que o projeto use: instale-o pelo
   marketplace com `--scope project`.
-- `.gitignore`: `.claude/settings.local.json`, `.claude/backup-global-*/`, `.claude/worktrees/`
+- `.gitignore`: `.claude/settings.local.json`, `CLAUDE.local.md` (instrução pessoal, fora do git), `.claude/backup-global-*/`, `.claude/worktrees/`
   (as worktrees do Claude Code; sem a linha, o conteúdo delas aparece como arquivo não
   versionado) e `_audit/` (rascunho
   do `/padrao:arrumar`; os commits dele não podem levá-lo). `.claude/memoria/` não é mais acrescentado (não remova de

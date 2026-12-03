@@ -252,7 +252,7 @@ while read -r arq carimbo soma; do
 done <<'CARIMBOS'
 claude-md.md 2.20.0 4124397940
 agente/padrao-modelos.md 2.18.0 485076645
-agente/padrao-configuracao.md 2.20.0 713354004
+agente/padrao-configuracao.md 2.21.0 538448056
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de

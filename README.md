@@ -137,7 +137,7 @@ backup.
 | `env` com nome de segredo (TOKEN, KEY, SECRET, PASS, URL…), idioma, tema | `.claude/settings.local.json` (pessoal, fora do git) |
 | `outputStyle` | o projeto leva o `Concise` do padrão; o seu estilo só vai para o `.claude/settings.local.json` se você quiser mantê-lo (o `aplicar` pergunta) |
 | `permissions.allow` | pergunta regra a regra: do time ou pessoal |
-| `CLAUDE.md` global, memórias | `CLAUDE.md` do projeto, só o que é fato durável dele |
+| `CLAUDE.md` global, memórias | `CLAUDE.md` do projeto, só o que é fato durável dele; preferência pessoal (idioma, jeito de responder) no `CLAUDE.local.md`, fora do git |
 | agents, skills, commands, rules | `.claude/` do projeto que usa |
 | MCP de escopo user ou local | `.mcp.json` do projeto (segredo por `${VAR}`) |
 | plugins do escopo user | `claude plugin install … --scope project` |
@@ -569,7 +569,8 @@ voltar:
 1. **Projeto.** O que ele gravou aparece no `git status`: o `.claude/settings.json`, o bloco
    entre `<!-- padrao:inicio` e `<!-- padrao:fim -->` do `CLAUDE.md`, `docs/agente/padrao-*.md`,
    o `AGENT_LEARNINGS.md` (se não existia), linhas do `.gitignore` e, se havia servidor MCP no
-   global, o `.mcp.json`. Antes do commit, `git restore` nos alterados e apagar os novos; depois
+   global, o `.mcp.json`. O `CLAUDE.local.md` (fora do git) não aparece no `git status`: apague-o
+   à mão. Antes do commit, `git restore` nos alterados e apagar os novos; depois
    do commit, `git revert`. Se o plano mexeu em outros projetos, o mesmo vale em cada um.
 2. **Global.** Copie de volta para `~/.claude/` o `settings.json` e o que mais estiver no backup
    (`CLAUDE.md` global, agents, skills, memórias). A status line do padrão é o

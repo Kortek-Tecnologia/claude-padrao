@@ -1,4 +1,5 @@
 .claude/settings.local.json
+CLAUDE.local.md
 .claude/backup-global-*/
 .claude/worktrees/
 _audit/

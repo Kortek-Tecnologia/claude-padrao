@@ -1273,6 +1273,10 @@ Adotado:
   próximo `aplicar`, sem aviso. `disableWorkflows` só vale no settings do usuário e no
   gerenciado, fora do padrão.
 - **`.claude/worktrees/` no `.gitignore`** (`aplicar`), como a página de worktrees recomenda.
+- **`CLAUDE.local.md` para instrução pessoal** (2.21.0, `aplicar`): a página de boas práticas manda
+  preferência pessoal para ele, no `.gitignore`. Antes, o que era pessoal no `~/.claude/CLAUDE.md`
+  e nas memórias ficava só no backup, e o usuário perdia a preferência; no `CLAUDE.md` do projeto
+  ela iria para o time.
 - **No `padrao-modelos.md`:** mudar o effort não perde o cache na família 5.5 nem no Fable 5.1+
   (API da Anthropic ou assinatura); a worktree de subagent nasce do branch padrão do remoto, não
   do HEAD; agent teams desligado.

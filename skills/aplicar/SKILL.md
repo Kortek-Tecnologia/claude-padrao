@@ -89,14 +89,16 @@ plugin de LSP estão em `projeto.md`, ao lado deste arquivo: leia-o inteiro ante
 Memória não é mais recurso: o contexto do projeto mora só no `CLAUDE.md` da pasta. Cada memória
 existente — global (`~/.claude/projects/<x>/memory/`) ou do projeto (`<projeto>/.claude/memoria/`)
 — vira texto conciso no `CLAUDE.md` do projeto se for fato durável dele (decisão, convenção,
-armadilha, endereço) e não for pessoal nem sigilosa (credencial, dado de pessoa, preferência
-do usuário): pergunte item a item na dúvida. O que não entrar no `CLAUDE.md` fica só no backup.
+armadilha, endereço) e não for pessoal nem sigilosa (credencial, dado de pessoa): pergunte item a
+item na dúvida. Preferência do usuário (idioma, jeito de responder, como ele trabalha) vai no
+`CLAUDE.local.md` da raiz do projeto, fora do git. O sigiloso e o resto ficam só no backup.
 
 - `projeto_existe: false` (pasta movida ou apagada): procure o projeto pelo nome (ex.:
   `Desktop/ANCC` → `Desktop/Projetos/ANCC`) e confirme com o usuário; sem destino, só no backup.
 - `projeto: null`: deduza pelo conteúdo e confirme.
 - `eh_home: true` (sessões abertas no home): o home não é projeto. Distribua cada fato para o
-  projeto de que fala; o genérico (perfil do usuário, feedback de trabalho) é pessoal: só no backup.
+  projeto de que fala; o genérico (perfil do usuário, feedback de trabalho) é pessoal: no `CLAUDE.local.md` dos projetos
+  em que o usuário o quer (pergunte quais), ou só no backup.
 - Links `[[nome]]` e caminhos dentro das memórias: ajuste ao que mudou de lugar.
 
 Depois de passar ao `CLAUDE.md` e conferir, apague a pasta de memória (`memory/` do global — só
