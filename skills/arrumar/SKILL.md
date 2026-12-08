@@ -1,7 +1,7 @@
 ---
 name: arrumar
 description: Audita e corrige a documentação, a infraestrutura, a estrutura de arquivos (por convenção), as versões fixadas e o CLAUDE.md do projeto — levanta tudo, volta com o plano completo para um único OK e, aprovado, executa todos os lotes, um commit por lote num branch novo, sem push. O padrao:executor aplica, o padrao:revisor confere e a verificação roda de verdade.
-argument-hint: "[foco opcional — ex.: só docs, só infra, só o CLAUDE.md]"
+argument-hint: "[foco opcional — ex.: só docs, só infra, só a estrutura, só as versões, só o CLAUDE.md]"
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,7 @@ Três fases numa invocação só:
    a verificação, marca os ids e faz um commit por lote. Sem push. Relatório no fim.
 
 Foco: **$ARGUMENTS** (vazio = tudo). Com foco, levante e planeje só a parte pedida (ex.: "só
-docs" pula a trilha B; "só o CLAUDE.md" faz só a carga fixa) e registre o recorte em `ESCOPO.md`.
+docs" pula a trilha B; "só a estrutura" e "só as versões" fazem só essas checagens da trilha B; "só o CLAUDE.md" faz só a carga fixa) e registre o recorte em `ESCOPO.md`.
 
 ## Retomada
 

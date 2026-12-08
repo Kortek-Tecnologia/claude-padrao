@@ -96,7 +96,7 @@ Quatro variáveis, no mesmo `env`, trocam o modelo dos papéis que o hook de mod
 - **Validação.** Só `haiku`, `sonnet` e `opus`, exatos e minúsculos. Vazio, ausente ou qualquer
   outro valor (`fable`, `mythos`, `inherit`, ID completo, `Opus`) vale o padrão do papel. Nada
   disso muda a recusa de `model` fora de `haiku|sonnet|opus` nos tipos livres, o `fork`, o
-  teammate que só lê; e com `PADRAO_DESLIGAR=modelo` as variáveis não são lidas. O Fable e o Mythos
+  teammate que só lê; e com `PADRAO_DESLIGAR=modelo` as variáveis não são lidas nem anunciadas na abertura. O Fable e o Mythos
   seguem sendo degrau só da sessão.
 - **Onde cada um lê.** O hook em sh pega as quatro do ambiente: no `jq` por `env.NOME`, no
   caminho sem `jq` por `${NOME:-}` num `case`; é o mesmo e único `jq` de antes. O mod lê com
@@ -127,8 +127,8 @@ vem do `$0`, como no `trava-leitura.sh`), antes de qualquer `jq`, `git` ou `awk`
 antes eram cinco, e só trocavam espaço por vírgula, então tab ou quebra de linha entre as peças
 não desligava nada. Sem o arquivo ao lado (instalação quebrada), nada fica desligado e cada
 script decide como sem a variável; o `conferir-padrao.sh` também usa a lista normalizada
-(`normaliza_lista`) para apontar o que não é peça, só na 1ª linha. Os scripts que falham fechados
-(`conferir-padrao.sh` e `travar-modelo-subagent.sh`) e os que falham abertos continuam como eram.
+(`normaliza_lista`) para apontar o que não é peça, só na 1ª linha. O que cada script faz
+sem `jq` ou com erro continua como era.
 
 ## Hook de abertura — `conferir-padrao.sh`
 
@@ -290,7 +290,8 @@ em model=…`, `roda em model=… (papel fixo)`) dizem o modelo configurado.
   histórico local (66 transcripts, 2026-11-17) nenhuma trouxe `effort`. Em vez de regra nova
   no hook, o `medir` conta essas chamadas; se aparecerem, aí se decide recusar `xhigh` e `max`.
 - **Sem jq** não dá para reescrever: os campos saem por regex e o papel fixo fora do modelo é
-  recusado com o modelo certo na mensagem.
+  recusado com o modelo certo na mensagem. O `jq` que falha (binário quebrado, entrada cortada)
+  vale como ausente desde a 2.21.2; antes a chamada seguia.
 - **Um jq por chamada.** Até a 2.16.0 o hook abria um `cat` e de dois a três `jq` (um por
   campo, outro para montar a correção). Agora lê a entrada com o `read` do shell e um `jq` só
   tira os campos, decide e monta a saída. Medido lado a lado, cinco vezes cada, em 2026-11-24
@@ -416,13 +417,13 @@ flowchart TD
 |---|---|
 | `sed`, `awk` | sem `--sandbox` logo após o nome; com `-i` (sed) ou `-d/-p/-o/-D/-W` (gawk), que o sandbox não impede |
 | `git` | subcomando fora de `log show diff blame grep status ls-files ls-tree rev-parse rev-list cat-file shortlog merge-base name-rev describe`; `--config-env`, `--output` (e a forma abreviada), `--ext-diff`, `--exec-path`, `--git-dir`, `--work-tree`; `-O`/`--open-files-in-pager` no `git grep` (abre o pager; no `git diff` o `-O<arquivo>` é o orderfile e passa); `-c` antes do subcomando é config (cai na regra da opção global), depois dele é o diff combinado (`git log -c`) e passa; antes do subcomando, opção global que não seja `-C dir`, `--no-pager` ou outra sem valor da lista do `so-le.awk` |
-| `sort`, `uniq`, `find`, `file`, `rg` | opção que grava ou executa (`-o`, dois operandos — o `-` da entrada padrão conta, e depois de `--` tudo conta —, `-exec`/`-delete`/`-fprint`, `-C`, `--pre`/`--hostname-bin`) |
+| `sort`, `uniq`, `find`, `file`, `rg` | opção que grava ou executa: `-o` e `--compress-program` no `sort`; dois operandos no `uniq` (o `-` da entrada padrão conta, e depois de `--` tudo conta); `-exec`/`-execdir`/`-ok`/`-okdir`/`-delete`/`-fprint`/`-fls` no `find`; `-C` no `file`; `--pre`/`--hostname-bin` no `rg` |
 | `printf` | opção (`-v` grava variável do shell); opção ou formato com variável ou substituição; no formato, conversão fora da lista conhecida (o `%n` grava variável e tem muitas grafias: `%ln`, `%'n`); no zsh, argumento que cai em conversão numérica ou em `*` e não é número escrito, e variável, substituição ou curinga entre os argumentos de um formato com conversão numérica |
 | `test`, `[` | `-v` (o bash avalia o índice de `a[…]` e executa a substituição que estiver nele), texto com `$(` ou crase, substituição de comando, variável colada a um `-` ou seguida de `:`, `-t` com operando que não é número escrito (o zsh faz a conta dele) |
 | qualquer segmento | `$_`, `$BASH…` e `$ZSH…`: o shell as preenche com texto do próprio comando |
 | `sort`, `uniq`, `file`, `rg`, `sed`, `awk`, `find`, `git` | substituição de comando em qualquer ponto (`sort a $(echo -o f)`); variável onde possa virar opção (`-$X`, `$1-o`); curinga ou variável no `uniq` |
 | qualquer segmento | `>` fora de aspas que não seja `>/dev/null`, `>>/dev/null` (com ou sem espaço antes de `/dev/null`), `>&N` (`2>&1`, `>&2`) ou `>&-` (o alvo tem de terminar a palavra: `>&1x` grava); primeira palavra que vem de substituição (`$(echo touch) f`) |
-| o comando inteiro | crase, heredoc (`<<`), `${…}` com operador, `$'…'`, `$"…"`, a conta do shell (`$((…))`, `$[…]`, `((…))`), as marcas e o subscrito do zsh (`$=X`, `$~X`, `$^X`, `$X[…]`), barra invertida no fim da linha |
+| o comando inteiro | crase, heredoc (`<<`; o here-string `<<<` passa), `${…}` com operador, `$'…'`, `$"…"`, a conta do shell (`$((…))`, `$[…]`, `((…))`), as marcas e o subscrito do zsh (`$=X`, `$~X`, `$^X`, `$X[…]`), barra invertida no fim da linha |
 
 - **A regra olha o que o shell entrega, não o que foi escrito.** Até a 2.11.1 as opções eram
   casadas no texto cru e o corte não acompanhava o shell; rodados num sandbox, passavam e
@@ -516,8 +517,9 @@ flowchart TD
   não recebe o cabeçalho, e a `trava-leitura.sh` nega o agente que só lê (o tipo sai por regex).
 - **A recusa é JSON válido.** Tab ou quebra de linha no trecho citado deixavam a saída do hook
   inválida (`touch<TAB>a`); o motivo sai sem caractere de controle.
-- **Opção longa abreviada conta:** o GNU e o git aceitam `--outp`, `--in-pl`, `--pro`, `--op` no
-  lugar do nome inteiro, e o git aceita `-O` colado a outras opções curtas (`-nO./prog`). A
+- **Opção longa abreviada conta:** o GNU aceita `--outp`, `--in-pl`, `--pro` no lugar do nome
+  inteiro e o `git grep` aceita `--op`; no `git log`/`diff`/`show` o git 2.56 rejeita `--outp`, e a
+  trava o nega assim mesmo, por cautela. O git aceita `-O` colado a outras opções curtas (`-nO./prog`). A
   trava casa o menor prefixo que já não é ambíguo (`--o` e `--co` no sort, `--i` no sed, `--d` e
   `--pr` no awk, `--op` e `--outp` no git, `--co` no file) e o `O` em qualquer posição do grupo.
   Até a 2.4.1 casava o nome inteiro: `git grep --op=./prog` executava programa e
@@ -557,7 +559,7 @@ flowchart TD
   letra, 20 s, US$ 0,004): os 5 de leitura rodaram, inclusive `grep -n '=>'` e
   `cat "$(git rev-parse --show-toplevel)/a.txt"`; os 9 que gravam foram recusados com o motivo
   certo, e o repositório ficou igual.
-- **awk POSIX.** Os dois `.awk` rodam em gawk, mawk e busybox: sem `gensub`, sem classes
+- **awk POSIX.** Os dois `.awk` são awk POSIX e o CI os roda no awk do Ubuntu, no gawk do Git Bash e no awk do BSD (macOS): sem `gensub`, sem classes
   `[[:space:]]` e sem intervalo `{n}`. O `--sandbox` que a trava exige do sed e do awk do
   AGENTE é outra coisa: é do comando analisado, não do awk que analisa.
 - **Risco que fica:** `cd` ou `git -C` para dentro de um repositório bare versionado com config
@@ -588,7 +590,8 @@ flowchart TD
   sem `session_id` ou sem onde anotar, ele se cala.
 - **Desligado** com `PADRAO_DESLIGAR=docs`: a peça da documentação se cala, depois de ler a
   entrada — o commit passa sem esse lembrete, e nem o commit nem a skill criam ou gastam a
-  anotação dela. Desde a 2.19.0 isso desliga só esta peça: a da revisão tem a chave dela
+  anotação dela (exceção: a marca `avisado` da recusa da revisão mora no mesmo arquivo,
+  `docs-<sessão>`, para a repetição passar). Desde a 2.19.0 isso desliga só esta peça: a da revisão tem a chave dela
   (`revisao`, [seção abaixo](#lembrete-da-revisão--cobrar-docssh)); só com as duas o script sai
   calado. A peça da revisão (e o `Agent` no matcher do `hooks.json`, que a anota) está descrita
   em [Lembrete da revisão](#lembrete-da-revisão--cobrar-docssh).
@@ -597,8 +600,8 @@ flowchart TD
   commits do histórico).
 - **Por sessão, não por repositório.** A anotação é `${CLAUDE_PLUGIN_DATA}/docs-<session_id>`.
   Cerca de 12% dos commits do histórico rodam fora do cwd da sessão (`cd outro && git commit`,
-  `git -C`): amarrar ao HEAD de um repositório erraria nesses. A skill, ao anotar, varre as
-  anotações de mais de 7 dias.
+  `git -C`): amarrar ao HEAD de um repositório erraria nesses. Toda anotação (da skill ou da
+  revisão) varre as de mais de 7 dias.
 - **Filtro `if`** (`hooks.json`): `Bash(git *)` e `PowerShell(git *)`, um handler por ferramenta
   (o `if` leva uma regra só). Medido na v2.1.322: dispara em commit encadeado (`cd x && git add
   && git commit`), com atribuição na frente, com `git -C` e com heredoc; não dispara em `ls` nem
@@ -744,7 +747,8 @@ mesmo caso do lembrete da documentação: o que tem hora certa vai em hook.
   erro, o turno fecha. O Claude Code ainda corta em 8 continuações seguidas.
 - **Pré-filtro antes do `jq`.** O `jq` só abre quando o trecho a partir de
   `"last_assistant_message"` tem alguma das frases (`cwd` e `transcript_path` não contam; sem a
-  chave, sai). Tem de cobrir tudo o que a regex casa, e só isso: antes `pend`, `passo` e `did`
+  chave, sai). Tem de cobrir tudo o que a regex casa; pode cobrir mais (palavra larga como `fiz`, `falta` ou
+  `if you` só abre o `jq`, não dispara o lembrete); o que não pode é casar pedaço de palavra comum: antes `pend`, `passo` e `did`
   casavam "depende", "passou" e "Android", e o `jq` abria em quase todo fim de turno. Agora são
   `pendente`, `pend…ncia:`, `próximo(s) passo` e `didn…`/`did not`; o `testar.sh` marca com um
   `jq` falso no `PATH` se ele foi aberto.
@@ -755,7 +759,7 @@ mesmo caso do lembrete da documentação: o que tem hora certa vai em hook.
 - **A cobrança manda só perguntar.** A primeira versão dizia também "o que é reversível, faça
   agora": na sondagem o Claude rodou o script sem pedido, e "não executei o script" numa resposta
   que só lia um arquivo disparou o hook e o fez executá-lo. Por isso o texto diz "não faça mais
-  nada por conta própria", e "não executei", "não rodei" e "não testei" saíram da lista.
+  nada por conta própria", e "não executei", "não rodei" e "não testei" saíram da lista (em inglês, "did not run/test" e "haven't run/tested" saíram na 2.21.2).
 - **Custo:** um `sh` por fim de turno; o `jq` só abre quando alguma das palavras aparece. Medido
   cinco vezes cada, na mesma hora (régua `sh -c true`: 85 a 95 ms): 105 a 124 ms sem pendência,
   226 a 246 ms com. Quando dispara, custa um turno a mais.
@@ -870,7 +874,7 @@ o `pyright-lsp` e o Pyright do npm num projeto Python público de 13 mil linhas:
   registrado numa instalação normal; num HOME novo de teste é preciso adicioná-lo, e no Windows
   o clone dele estoura os 260 caracteres sem `core.longpaths`.
 
-**`arrumar`** — o estado mora em `_audit/` (no `.gitignore`), e é ele que permite retomar:
+**`arrumar`** — o estado mora em `_audit/` (no `.gitignore` de quem rodou o `aplicar`; os commits dos lotes levam só os arquivos do lote), e é ele que permite retomar:
 
 ```mermaid
 stateDiagram-v2
@@ -894,7 +898,7 @@ stateDiagram-v2
 devolve o corpo da skill com teto de 5.000 tokens e corta pelo fim ("Truncation keeps the start
 of the file", na página da janela de contexto). O `SKILL.md` tinha 20,8 KB e terminava nas regras
 de documentação, no bloqueio e na checagem de segredos — o que a fase 3, a mais longa, precisa.
-Agora ele tem 13 KB (o `testar.sh` cobra o teto de 15 KB): a checagem de segredos subiu para as
+Agora fica abaixo de 15 KB (o `testar.sh` cobra o teto): a checagem de segredos subiu para as
 regras do começo, a fase 1 foi para `levantar.md` e as regras de documentação para
 `regras-docs.md`, lidos na hora em que servem. Medido em sessão real depois da repartição
 (v2.1.330, Windows, `claude -p "/padrao:arrumar"` com HOME falso e depois `--resume <id>
@@ -922,7 +926,7 @@ execução superada), contada nas últimas 100 do `gh run list`.
   tem carimbo. No bloco do `CLAUDE.md` carregaria em toda requisição de todo projeto, e a
   maioria dos itens não vale para a maioria deles.
 - **"Vale quando" e evidência** seguram o falso positivo: os itens de CI pedem tempo medido pelo
-  `gh` (um CI de 18 s, como o deste repositório, não gera desvio), e auditoria de dependência só
+  `gh` (um CI de segundos não gera desvio), e auditoria de dependência só
   roda com a ferramenta já instalada.
 - **Correção `infra`, `código` ou `usuário`:** só a primeira entra em lote. O `arrumar` não altera
   código, e segredo exposto se resolve revogando a chave — vai no topo do relatório.
@@ -1489,7 +1493,7 @@ ajudante de um bloco valem nos seguintes; o `testar.sh` só traz a preparação 
   que furam a política (no settings do projeto, no local e no ambiente do processo);
 - que nenhum modelo de `skills/aplicar/modelos/` mudou sem subir o carimbo (soma do texto);
 - a status line principal (a dos subagents e a trava de modelo no `agent.spawn` são o mod, testado pelo `claude plugin test .`), o inventário (não
-  imprime valor do `env` nem credencial da URL de MCP; lê settings com BOM) e as contas do `medir`
+  imprime valor do `env` nem credencial da URL de MCP nem valor de opção nos `args`; lê settings com BOM) e as contas do `medir`
   (inclusive custo, faixas de contexto, Haiku acima de 100K, consulta ao advisor e período sem
   requisição);
 - as checagens de padronização do `arrumar`: os cinco campos em todo item, cada padrão contra
@@ -1525,7 +1529,9 @@ de 512 px; sem ele o validador acusa `ICON_MISSING`). O validador avisa que o di
 O CI roda o mesmo `testar.sh` num job `testar-windows` (Git Bash da imagem do GitHub) e o
 `claude plugin validate --strict .` num job `plugin`, com o Claude Code numa versão fixa (sem
 login: o validador não pede): validador novo pode trazer aviso novo, então a versão sobe de
-propósito, junto com a correção.
+propósito, junto com a correção. O mesmo job roda o `claude plugin test .` (os testes do mod),
+que os jobs do `testar.sh` pulam por não terem o `claude`. Push novo no mesmo branch ou PR
+cancela a execução anterior (`concurrency`); no `main` cada commit roda até o fim.
 
 O CI tem ainda um job `diagramas`, que passa todo bloco Mermaid dos .md pelo parser oficial
 (`.github/scripts/validar-mermaid.mjs`, com `mermaid` e `jsdom` instalados só ali). O parser não

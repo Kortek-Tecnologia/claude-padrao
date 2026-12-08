@@ -113,6 +113,16 @@ case "$(papeis_c PADRAO_DESLIGAR=docs PADRAO_MODELO_COLETA=sonnet)" in
   *"desligado neste projeto (PADRAO_DESLIGAR): docs"*"modelo por papel neste projeto (PADRAO_MODELO_*): coleta=sonnet") ;;
   *) echo "divergiu: conferir-padrao com docs desligado e papel trocado: $(papeis_c PADRAO_DESLIGAR=docs PADRAO_MODELO_COLETA=sonnet)"; FALHAS=$((FALHAS + 1)) ;;
 esac
+# `modelo` desligado: a trava nao age, entao a abertura nao anuncia PADRAO_MODELO_* (nem o "sem efeito"),
+# e segue listando a peca desligada
+saida_m=$(papeis_c PADRAO_DESLIGAR=modelo PADRAO_MODELO_COLETA=sonnet PADRAO_MODELO_PLANO=fable)
+case "$saida_m" in
+  *"modelo por papel"* | *"sem efeito"*) echo "divergiu: conferir-padrao anunciou PADRAO_MODELO_* com modelo desligado: $saida_m"; FALHAS=$((FALHAS + 1)) ;;
+esac
+case "$saida_m" in
+  *"desligado neste projeto (PADRAO_DESLIGAR): modelo"*) ;;
+  *) echo "divergiu: conferir-padrao sem a linha de desligado com modelo: $saida_m"; FALHAS=$((FALHAS + 1)) ;;
+esac
 # sem jq o script segue calado
 [ -z "$(printf '{}' | PADRAO_MODELO_COLETA=sonnet HOME="$CASA" CLAUDE_PROJECT_DIR="$PROJ" PATH="$SEMJQ_PATH" sh "$D/conferir-padrao.sh")" ] ||
   { echo "divergiu: conferir-padrao falou sem jq com PADRAO_MODELO_COLETA"; FALHAS=$((FALHAS + 1)); }

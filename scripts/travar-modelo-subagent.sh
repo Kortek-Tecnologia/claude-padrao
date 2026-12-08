@@ -25,7 +25,7 @@
 # pelo `read` do shell e um jq só tira os campos, decide e monta a saída (até a
 # 2.16.0 eram um `cat` e de dois a três jq por chamada).
 #
-# Sem jq não dá para reescrever a chamada: os de papel fixo fora do modelo são
+# Sem jq (ou com o jq falhando, como na entrada cortada) não dá para reescrever a chamada: os de papel fixo fora do modelo são
 # recusados com o modelo certo na mensagem. Os campos saem por regex: dentro de
 # `prompt` as aspas vêm escapadas (\"model\"), então só as chaves de verdade casam.
 #
@@ -41,8 +41,8 @@ while IFS= read -r linha || [ -n "$linha" ]; do entrada="$entrada$linha$nl"; don
 desligada modelo && exit 0
 
 if command -v jq >/dev/null 2>&1; then
-  # Sem saída = a chamada segue. O jq que falha (entrada inválida) não devolve
-  # nada, e a chamada segue, como antes.
+  # Sem saída = a chamada segue. O jq que falha (entrada cortada, binário quebrado)
+  # vale como jq ausente: o script cai no caminho por regex logo abaixo.
   # ($q é a aspa simples, que não cabe no programa entre aspas simples do shell.)
   jq -c --arg q "'" '
     def negar(r): {hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
@@ -71,10 +71,9 @@ if command -v jq >/dev/null 2>&1; then
         end
       elif $m == "" or $m == "haiku" or $m == "sonnet" or $m == "opus" then empty
       else negar("model=\($q)\($m)\($q) fora da politica. Use opus (decidir, planejar, o dificil), sonnet (executar lote com ficha fechada, revisar diff) ou haiku (coletar: busca, leitura, log); sem model o subagent roda em sonnet. Fable e Mythos so na sessao (/model, tecla s), nunca em subagent. Detalhes em docs/agente/padrao-modelos.md.")
-      end' 2>/dev/null <<EOF
+      end' 2>/dev/null <<EOF && exit 0
 $entrada
 EOF
-  exit 0
 fi
 
 campo() {

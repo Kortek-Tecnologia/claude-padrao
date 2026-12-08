@@ -55,7 +55,7 @@ Funciona no Windows (Git Bash) e no Linux. No macOS os hooks passam no CI (bash 
 ## O que foi medido
 
 O que tem número está aqui; o que não tem, também. Detalhes e limites de cada medição em
-[`docs/como-funciona.md`](docs/como-funciona.md#testes).
+[`docs/como-funciona.md`](docs/como-funciona.md).
 
 - **Revisor** (`padrao:revisor`, Sonnet 5.5): em 18 diffs de teste, achou os 12 defeitos
   plantados, no lugar do gabarito, e não apontou defeito falso nos 6 de controle. O conjunto
@@ -121,8 +121,8 @@ flowchart TD
   C -->|"não"| Z["nada muda"]
   C -->|"sim"| D["Backup em .claude/backup-global-‹data›/<br/>fora do git, sem o ~/.claude.json"]
   D --> E["Projeto: settings.json do time,<br/>settings.local.json pessoal, .mcp.json, .gitignore"]
-  E --> F["CLAUDE.md: bloco do padrão<br/>+ docs/agente/padrao-*.md + AGENT_LEARNINGS.md"]
-  F --> G["Memórias duráveis viram texto no CLAUDE.md"]
+  E --> F["Memórias duráveis viram texto no CLAUDE.md"]
+  F --> G["CLAUDE.md: bloco do padrão<br/>+ docs/agente/padrao-*.md + AGENT_LEARNINGS.md"]
   G --> H["Global limpo"]
   H --> V["Confere: o hook de abertura fica calado"]
 ```
@@ -154,7 +154,7 @@ diálogo do Claude Code. É oferta, não padrão: no teste, busca e renomeação
 custo com e sem ele; o ganho é o erro de tipo apontado na hora da edição.
 
 Projeto com comando de verificação próprio (`scripts/validar.sh`, `make smoke`): o plano propõe
-declará-lo em `env.PADRAO_VERIFICACAO` do `.claude/settings.json` — um ou mais, separados por
+declará-lo em `env.PADRAO_VERIFICACAO` do `.claude/settings.json` (ou do `.claude/settings.local.json`, que vence) — um ou mais, separados por
 `;`, sem aspas. É o que o `/padrao:medir` passa a contar como verificação antes do commit;
 `pytest`, `npm test`, `cargo test` e afins já são reconhecidos sem a chave.
 
@@ -222,11 +222,12 @@ flowchart TD
 - **O que move e o que só relata:** documentação, configuração, CI, `.gitignore` e script que o
   código não importa entram em lote — o arquivo movido leva junto, no mesmo commit, toda
   referência ao caminho antigo. Mover ou renomear arquivo-fonte e gerar lockfile mudam o
-  comportamento: vão para o relatório, com a lista "de → para" e o comando. Quem executa a
-  lista é o `/padrao:reorganizar`.
+  comportamento: mover arquivo-fonte vai para o relatório como lista "de → para", que quem
+  executa é o `/padrao:reorganizar`; o lockfile fica com você, com o comando no relatório.
 - **Seguro de desfazer:** um commit por lote no branch `padrao/arrumar-<data>`, sem push;
   `git revert <hash>` desfaz um lote. O
-  rascunho fica em `_audit/` (fora do git) e, se a execução parar, rodar de novo retoma.
+  rascunho fica em `_audit/`, fora dos commits dos lotes (o `/padrao:aplicar` o põe no
+  `.gitignore`), e, se a execução parar, rodar de novo retoma.
 - **Foco opcional:** `/padrao:arrumar só docs`, `só infra`, `só a estrutura`, `só as versões`,
   `só o CLAUDE.md`.
 
@@ -238,7 +239,8 @@ lista "de → para". Este comando executa a lista.
 
 - **Só com verificação que roda.** O comando vem de `env.PADRAO_VERIFICACAO` ou do teste que
   o projeto já tem, e a linha de base tem de passar antes de qualquer movimento. Sem
-  verificação, ou com ela falhando, o comando para.
+  verificação, ou com ela falhando, o comando para. Também para com a árvore git suja e, sem
+  argumento, com o `_audit/` do levantamento envelhecido (pede `/padrao:arrumar só a estrutura`).
 - **Só move e acerta referência.** `git mv` (o histórico segue com o arquivo) e a troca em cada
   consumidor — import, manifesto, CI, `Dockerfile`, documentação. Sem refatorar nem renomear
   função ou classe.
@@ -514,7 +516,8 @@ Requisitos:
   e o Code Mode, a v2.1.323.
 - Windows: **Git Bash** (os hooks rodam em `bash`).
 - **jq** — `winget install jqlang.jq` | `sudo apt install jq`. Sem ele, os agentes que só leem
-  ficam sem Bash e o hook de abertura se cala: falha fechado. Os lembretes da documentação e da
+  ficam sem Bash (a trava falha fechado), o hook de modelo decide pelos campos lidos por regex e o
+  hook de abertura se cala, sem aviso. Os lembretes da documentação e da
   revisão também se calam, e o commit segue.
 - **Python 3.9+** para as skills (`scripts/py.sh` acha `python3`, `python` ou `py`).
 - **GNU sed 4.3+ e gawk** para os agentes que só leem usarem sed e awk (só com `--sandbox`; o Git
@@ -563,14 +566,15 @@ Depois `/padrao:aplicar` troca o `extraKnownMarketplaces` e o `enabledPlugins`.
 ## Desfazer
 
 O `/padrao:aplicar` só grava depois do seu OK e, antes, copia o global como era para
-`.claude/backup-global-<data>/` do projeto (fora do git). Enquanto esse backup existir, dá para
+`.claude/backup-global-<data>/` do projeto (fora do git; rodando do home, `~`, que não é
+projeto, vai para `~/Documents/backup-claude-global-<data>/`). Enquanto esse backup existir, dá para
 voltar:
 
 1. **Projeto.** O que ele gravou aparece no `git status`: o `.claude/settings.json`, o bloco
    entre `<!-- padrao:inicio` e `<!-- padrao:fim -->` do `CLAUDE.md`, `docs/agente/padrao-*.md`,
    o `AGENT_LEARNINGS.md` (se não existia), linhas do `.gitignore` e, se havia servidor MCP no
-   global, o `.mcp.json`. O `CLAUDE.local.md` (fora do git) não aparece no `git status`: apague-o
-   à mão. Antes do commit, `git restore` nos alterados e apagar os novos; depois
+   global, o `.mcp.json`. O `CLAUDE.local.md` e o `.claude/settings.local.json` (fora do git, e
+   fora do backup) não aparecem no `git status`: desfaça-os à mão. Antes do commit, `git restore` nos alterados e apagar os novos; depois
    do commit, `git revert`. Se o plano mexeu em outros projetos, o mesmo vale em cada um.
 2. **Global.** Copie de volta para `~/.claude/` o `settings.json` e o que mais estiver no backup
    (`CLAUDE.md` global, agents, skills, memórias). A status line do padrão é o
@@ -635,7 +639,7 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   do primeiro turno; nos seguintes o Claude Code já marca o turno como continuação e o lembrete
   se cala (no teste, o Claude recebeu o lembrete e o recado do goal juntos e seguiu o goal sem
   parar para perguntar). Se o hook falhar, o turno fecha normalmente.
-- **Segredos:** o inventário e o `arrumar` nunca imprimem valor de variável, nem o trecho com cara de segredo em regra, hook ou caminho
+- **Segredos:** o inventário e o `arrumar` nunca imprimem valor de variável, nem de opção nos `args` de MCP, nem o trecho com cara de segredo em regra, hook ou caminho
   de URL (sai `(oculto)`); o backup não leva o
   `~/.claude.json`, mas guarda o `settings.json` global como era, com os valores do `env`: fica
   fora do git, e vale apagá-lo depois de conferir a migração.

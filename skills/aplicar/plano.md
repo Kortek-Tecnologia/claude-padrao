@@ -65,7 +65,9 @@ depende), `plugins/` (só via `claude plugin`), `skills/synced/`, `skills/.trash
 `state/`, `backups/`, `~/.claude.json` (só via `claude mcp`).
 
 **MCP com segredo** (variável com TOKEN/KEY/SECRET/PASSWORD, cabeçalho `Authorization`, URL que
-o inventário mostra com `?(oculto)` — a query ou o usuário dela levam credencial): o
+o inventário mostra com `?(oculto)` — a query ou o usuário dela levam credencial; argumento
+que o inventário mostra com `(oculto)`): o
 `.mcp.json` não pode ir ao git com o valor. Ou use `${VAR}` no `.mcp.json` e a variável no
 ambiente do usuário, ou ponha `.mcp.json` no `.gitignore`. Pergunte qual; copie o valor do
-`~/.claude.json` sem mostrá-lo.
+`~/.claude.json` sem mostrá-lo. Argumento posicional com cara de credencial que o inventário
+não marcou: pergunte ao usuário antes de copiar.

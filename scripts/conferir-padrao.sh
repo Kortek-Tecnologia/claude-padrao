@@ -416,12 +416,14 @@ papel_modelo() {
       invalidas="${invalidas:+$invalidas$nl}- $2=$valor sem efeito (vale haiku, sonnet ou opus): fica $3" ;;
   esac
 }
-papel_modelo plano PADRAO_MODELO_PLANO opus "${PADRAO_MODELO_PLANO:-}"
-papel_modelo execucao PADRAO_MODELO_EXECUCAO sonnet "${PADRAO_MODELO_EXECUCAO:-}"
-papel_modelo revisao PADRAO_MODELO_REVISAO sonnet "${PADRAO_MODELO_REVISAO:-}"
-papel_modelo coleta PADRAO_MODELO_COLETA haiku "${PADRAO_MODELO_COLETA:-}"
-[ -z "$diferem" ] || nota "modelo por papel neste projeto (PADRAO_MODELO_*): $diferem"
-[ -z "$invalidas" ] || notas="${notas:+$notas$nl}$invalidas"
+if ! desligada modelo; then
+  papel_modelo plano PADRAO_MODELO_PLANO opus "${PADRAO_MODELO_PLANO:-}"
+  papel_modelo execucao PADRAO_MODELO_EXECUCAO sonnet "${PADRAO_MODELO_EXECUCAO:-}"
+  papel_modelo revisao PADRAO_MODELO_REVISAO sonnet "${PADRAO_MODELO_REVISAO:-}"
+  papel_modelo coleta PADRAO_MODELO_COLETA haiku "${PADRAO_MODELO_COLETA:-}"
+  [ -z "$diferem" ] || nota "modelo por papel neste projeto (PADRAO_MODELO_*): $diferem"
+  [ -z "$invalidas" ] || notas="${notas:+$notas$nl}$invalidas"
+fi
 
 [ -n "$achados" ] || [ -n "$notas" ] || exit 0
 # As notas são informativas: saem à parte, sem o pedido do /padrao:aplicar.

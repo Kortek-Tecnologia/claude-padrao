@@ -41,5 +41,11 @@ inv=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/aplicar/
 case "$inv" in *SEGREDO_NO_ENV_TEXTO*) echo "divergiu: inventariar imprimiu o env que nao e objeto"; FALHAS=$((FALHAS + 1)) ;; esac
 ok=$(printf '%s' "$inv" | jq -r '[.settings_global[] | select(.chave == "env") | .destino == "avaliar" and .valor == "(oculto)"] | any')
 [ "$ok" = true ] || { echo "divergiu: inventariar (env que nao e objeto): $(printf '%s' "$inv" | jq -c .settings_global)"; FALHAS=$((FALHAS + 1)); }
+# args do servidor MCP: o valor na palavra seguinte da opcao e o `--opcao=valor` saem ocultos; o resto fica legivel
+printf '%s' '{"mcpServers":{"a":{"command":"npx","args":["-y","srv","--api-key","VALORSECRETO123"]},"b":{"command":"npx","args":["--token=ghp_AAAAAAAAAAAAAAAAAAAAAAAA"]},"c":{"command":"npx","args":["-y","srv"]}}}' >"$CASA/.claude.json"
+inv=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/aplicar/inventariar.py --projeto "$(nativo "$CASA")")
+case "$inv" in *VALORSECRETO123* | *ghp_AAAA*) echo "divergiu: inventariar imprimiu segredo dos args do MCP"; FALHAS=$((FALHAS + 1)) ;; esac
+ok=$(printf '%s' "$inv" | jq -r '[(.mcp_user[] | select(.nome == "a") | .args | contains("--api-key (oculto)")), (.mcp_user[] | select(.nome == "c") | .args == "-y srv")] | all')
+[ "$ok" = true ] || { echo "divergiu: inventariar (args do MCP): $(printf '%s' "$inv" | jq -c .mcp_user)"; FALHAS=$((FALHAS + 1)); }
 rm -rf "$CASA"
 

@@ -30,7 +30,7 @@ Pares pedidos: **$ARGUMENTS** (vazio = a lista de `_audit/`).
    `_audit/` e o que o `.gitignore` ignora). Com alteração sem commit, desfazer um lote levaria o trabalho do
    usuário junto.
 2. **Verificação que roda.** O comando vem de `env.PADRAO_VERIFICACAO` do
-   `.claude/settings.json`; sem a chave, o comando de teste que o projeto já tem (manifesto, CI,
+   `.claude/settings.json` ou do `.claude/settings.local.json` (o local vence, como o `medir` lê); sem a chave, o comando de teste que o projeto já tem (manifesto, CI,
    README). Não há nenhum: pare e peça ao usuário para declarar um — sem verificação não há
    como saber se o movimento quebrou algo. Não invente comando nem instale nada.
 3. **Linha de base verde.** Rode a verificação antes de tocar em qualquer arquivo e guarde a

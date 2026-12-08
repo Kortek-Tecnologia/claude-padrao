@@ -7,8 +7,8 @@ paths:
 # Scripts e hooks (sh, bash e awk)
 
 - Scripts em sh/bash POSIX com awk e sed; no Windows rodam no **Git Bash**. `jq` é
-  obrigatório: sem ele a trava fecha os agentes que só leem e a conferência do padrão se cala —
-  mantenha esse comportamento (falhar fechado). Os lembretes da documentação e da revisão são o
+  obrigatório: sem ele a trava fecha os agentes que só leem (falha fechado), o hook de modelo
+  decide por regex e a conferência do padrão se cala — mantenha esse comportamento. Os lembretes da documentação e da revisão são o
   contrário de propósito: falha aberto, porque commit preso é pior que doc velha.
 - Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: leia a
   entrada com o `read` do shell e não abra `cat`, `sed` ou `ls` onde um `case` ou um glob resolve.

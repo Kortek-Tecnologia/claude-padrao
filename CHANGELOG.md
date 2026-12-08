@@ -8,6 +8,21 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 2.21.2 — 2026-12-08
+
+- **MCP com segredo nos argumentos.** O inventário do `/padrao:aplicar` passa a mostrar os
+  `args` de cada servidor MCP, com o valor de `--token X`, `--api-key=X` e afins como `(oculto)`.
+  Servidor assim entra na regra do MCP com segredo e não vai para o `.mcp.json` versionado com o valor.
+- **Hook de modelo com `jq` que falha.** Binário quebrado ou entrada cortada passam a valer como
+  `jq` ausente: o hook decide pelos campos lidos por regex, em vez de deixar a chamada seguir.
+- **`PADRAO_DESLIGAR` com tab ou quebra de linha no mod.** Vale para a trava de modelo no
+  workflow e no teammate e para a linha dos subagents, como já valia nos hooks em sh.
+- **Abertura com `PADRAO_DESLIGAR=modelo`.** O hook de abertura não anuncia mais as
+  `PADRAO_MODELO_*`.
+- **Lembrete das pendências em inglês.** "did not run/test" e "haven't run/tested" deixam de
+  disparar o lembrete (seguem "didn't commit" e "haven't committed"), como já era em português.
+- Documentação conferida contra o código (README, README.en e `docs/como-funciona.md`).
+
 ## 2.21.1 — 2026-12-03
 
 **Rode o `/padrao:aplicar`** se o projeto mostra, na abertura, `Ask rule Write(...) never matches`.

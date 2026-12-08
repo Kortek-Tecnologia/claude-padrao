@@ -28,6 +28,16 @@ deny	{"tool_input":{"prompt":"x","model":"inherit"}}
 deny	{"tool_input":{"prompt":"x","subagent_type":"general-purpose","model":"claude-opus-5-5"}}
 CASOS
 
+# jq que falha (entrada cortada, sem a chave de fechamento) vale como jq ausente: cai no caminho por regex.
+rodar travar-modelo-subagent.sh raw <<'CASOS'
+deny	{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}
+deny	{"tool_input":{"prompt":"x","subagent_type":"general-purpose","model":"fable"}
+PASSA	{"tool_input":{"prompt":"x","subagent_type":"general-purpose","model":"sonnet"}
+CASOS
+printf '%s' '{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}' | sh "$D/travar-modelo-subagent.sh" |
+  jq -r '.hookSpecificOutput.permissionDecisionReason' | grep -q 'model=haiku' ||
+  { echo "divergiu: entrada cortada do Explore sem model=haiku na recusa"; FALHAS=$((FALHAS + 1)); }
+
 # A correção mantém o resto da chamada e só troca o model.
 corrigida=$(printf '%s' '{"tool_input":{"prompt":"p","description":"d","subagent_type":"Explore","model":"opus"}}' |
   sh "$D/travar-modelo-subagent.sh" | jq -c '.hookSpecificOutput.updatedInput')
