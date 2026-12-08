@@ -182,10 +182,10 @@ export function decidir(e: Spawn, modelos: Record<string, string> = PAPEL, semMo
 }
 
 // Configuração por projeto: `PADRAO_DESLIGAR` (no `env` do settings do projeto) lista as peças
-// desligadas, separadas por vírgula e/ou espaço. Aqui valem `modelo` (o `agent.spawn`) e `linha`
+// desligadas, separadas por vírgula, espaço, tab e/ou quebra de linha (como o `desligada.sh`). Aqui valem `modelo` (o `agent.spawn`) e `linha`
 // (o `ui.render`); as outras são dos hooks em sh.
 export function desligadas(valor: string | undefined): string[] {
-  return (valor ?? '').split(/[ ,]+/).filter(Boolean)
+  return (valor ?? '').split(/[ ,\t\n]+/).filter(Boolean)
 }
 
 // Erro ao ler = nada desligado: a política segue valendo (falha fechado).

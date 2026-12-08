@@ -60,7 +60,7 @@ zsh); the skills have not been exercised there yet.
 ## What was measured
 
 What has a number is here, and so is what does not. Details and the limits of each measurement
-are in [`docs/como-funciona.md`](docs/como-funciona.md#testes) (Portuguese).
+are in [`docs/como-funciona.md`](docs/como-funciona.md) (Portuguese).
 
 - **Reviewer** (`padrao:revisor`, Sonnet 5.5): on 18 test diffs it found the 12 planted defects,
   at the expected location, and reported no false defect on the 6 control diffs. The set is
@@ -109,7 +109,8 @@ All six run only when you call them: Claude never triggers one by itself. `ligar
   structure, pinned versions, `CLAUDE.md` and infrastructure; in code, only comments and
   docstrings.
 - **`/padrao:reorganizar`** executes the "from → to" list of source files, only with a
-  verification that runs and passes before any move. It moves with `git mv` and fixes every
+  verification that runs and passes before any move, with a clean git tree and, with no
+  argument, a still-valid `_audit/` survey (otherwise it asks for `/padrao:arrumar só a estrutura`). It moves with `git mv` and fixes every
   reference; it does not refactor.
 - **`/padrao:medir`** reads the project's local transcripts (last 14 days) and reports subagent
   calls per model, tokens, estimated cost at list price, context size per request, and how many
@@ -136,11 +137,15 @@ The full description of each command, with diagrams, is in the
 ## Models and delegation
 
 - The session runs on **Opus 5.5 with 1M context**, effort **medium**. It decides, plans and
-  takes the hard parts.
+  takes the hard parts. On Opus, Sonnet and Haiku the effort ceiling is **high**
+  (`maxEffortLevel`): a request above it runs at high.
 - A batch with a closed spec (files, change, acceptance criteria, a verification that runs)
   goes to `padrao:executor` (**Sonnet**) when it has many steps or the session is already long.
 - A large or risky diff goes through `padrao:revisor` (**Sonnet**, read-only) before the commit.
 - Search, reading and logs go to `padrao:coletor` or `Explore` (**Haiku**, read-only).
+- Collector and reader compact at 100K (`autoCompactWindow`). Each agent has a turn cap
+  (`maxTurns`: collector and reader 30, reviewer 40, executor 100); at the cap it stops and
+  returns what it has.
 - A subagent with no `model` runs on Sonnet, not on the session's Opus. Fable 5.2 and
   Mythos 5.2 are a step up for the session only: in a subagent they are refused.
 - Automatic compaction fires at 400K tokens in the session, because every request re-reads the
@@ -150,7 +155,7 @@ The full description of each command, with diagrams, is in the
 
 Some pieces can be turned off per project with the `PADRAO_DESLIGAR` variable in the `env` of
 `.claude/settings.json` (for the team) or `.claude/settings.local.json` (for you only; the
-local file wins). It lists the pieces, separated by commas and/or spaces:
+local file wins). It lists the pieces, separated by commas, spaces, tabs or line breaks:
 
 ```json
 {
@@ -194,7 +199,9 @@ Requirements:
   and Code Mode v2.1.323.
 - Windows: **Git Bash** (the hooks run in `bash`).
 - **jq**: `winget install jqlang.jq` | `sudo apt install jq`. Without it the read-only agents
-  lose Bash and the session-start hook goes silent: it fails closed.
+  lose Bash (the lock fails closed), the model hook decides by the fields it reads with a regex,
+  and the session-start hook goes silent, with no warning. The docs and review reminders also
+  go silent, and the commit goes ahead.
 - **Python 3.9+** for the skills.
 - **GNU sed 4.3+ and gawk** for read-only agents to use sed and awk (only with `--sandbox`).
   With mawk, the Debian/Ubuntu default, their awk stays denied.
@@ -220,6 +227,19 @@ session-start hook warns with the command:
 claude plugin update padrao@claude-padrao --scope project
 ```
 
+A project without `autoUpdate` (installed before the standard wrote it) does not get updates on
+its own; the hook warns: run the command above once, then `/padrao:aplicar`.
+
+**A project from an old marketplace** (`padrao@kortek-tools` or `padrao@padrao`), from inside it:
+
+```
+claude plugin uninstall padrao@kortek-tools --scope project
+claude plugin marketplace add Kortek-Tecnologia/claude-padrao --scope project
+claude plugin install padrao@claude-padrao --scope project
+```
+
+Then `/padrao:aplicar` replaces `extraKnownMarketplaces` and `enabledPlugins`.
+
 What changed in each version, which ones close a security hole and which ones ask you to run
 `/padrao:aplicar` again: [CHANGELOG.md](CHANGELOG.md) (Portuguese) and the
 [releases](https://github.com/Kortek-Tecnologia/claude-padrao/releases).
@@ -227,14 +247,15 @@ What changed in each version, which ones close a security hole and which ones as
 ## Undo
 
 `/padrao:aplicar` only writes after your OK and, before that, copies the global as it was to
-the project's `.claude/backup-global-<date>/` (outside git). While that backup exists you can
+the project's `.claude/backup-global-<date>/` (outside git; run from the home, `~`, which is
+not a project, it goes to `~/Documents/backup-claude-global-<date>/`). While that backup exists you can
 go back:
 
 1. **Project.** What it wrote shows up in `git status`: `.claude/settings.json`, the block
    between `<!-- padrao:inicio` and `<!-- padrao:fim -->` in `CLAUDE.md`,
    `docs/agente/padrao-*.md`, `AGENT_LEARNINGS.md` (if it did not exist), lines in `.gitignore`
-   and, if the global had an MCP server, `.mcp.json`. `CLAUDE.local.md` (outside git) does not show
-   in `git status`: delete it by hand. Before the commit, `git restore` the
+   and, if the global had an MCP server, `.mcp.json`. `CLAUDE.local.md` and `.claude/settings.local.json`
+   (outside git, and not in the backup) do not show in `git status`: undo them by hand. Before the commit, `git restore` the
    changed files and delete the new ones; after it, `git revert`.
 2. **Global.** Copy `settings.json` and whatever else is in the backup back to `~/.claude/`.
    The standard's status line is `~/.claude/statusline.py`: delete it if the restored
@@ -280,7 +301,7 @@ If you only installed and never ran `/padrao:aplicar`, step 4 is enough.
   `.env.local`, `.env.*.local`, `.env.production`). It is a Claude Code permission rule, not a
   sandbox: `grep -r` on the folder, a script that reads the file, or another name
   (`.env.staging`) are not covered.
-- **Secrets.** The inventory never prints a variable's value. The backup keeps the global
+- **Secrets.** The inventory never prints a variable's value, nor an option's value in MCP `args`. The backup keeps the global
   `settings.json` as it was, with its `env` values: it stays outside git, and it is worth
   deleting after you check the migration.
 - **Third-party repositories.** The `PADRAO_*` variables come from the project's
@@ -300,7 +321,7 @@ claude plugin validate --strict .
 ```
 
 CI runs `testar.sh` on Ubuntu, Windows and macOS and
-`claude plugin validate --strict` on every push. How the pieces fit, each hook's
+`claude plugin validate --strict` on every push, and checks the Mermaid diagrams too. How the pieces fit, each hook's
 decision tree and the end-to-end test of the skills are in
 [docs/como-funciona.md](docs/como-funciona.md), and the rules for proposing a change in
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) (both in Portuguese).

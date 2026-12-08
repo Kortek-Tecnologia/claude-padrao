@@ -1,6 +1,7 @@
 # carregado pelo scripts/testar.sh (mesmo shell): mod da linha dos subagents e py.sh
 # Linha dos subagents como mod: o hooks.json aponta um módulo que existe, e os testes dele
-# passam onde há o Claude Code (o CI não tem: lá fica só a conferência do arquivo).
+# passam onde há o Claude Code (os jobs do testar.sh no CI não têm: lá fica só a conferência do
+# arquivo, e quem roda o `claude plugin test .` é o job `plugin`).
 mod=$(jq -r '.modules // [] | join(" ")' hooks/hooks.json | tr -d '\r')
 [ "$mod" = ./register.ts ] && [ -r hooks/register.ts ] && [ -r hooks/register.test.tsx ] ||
   { echo "divergiu: hooks.json sem o modulo da linha dos subagents (modules = '$mod')"; FALHAS=$((FALHAS + 1)); }

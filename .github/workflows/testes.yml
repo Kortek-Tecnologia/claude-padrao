@@ -7,6 +7,12 @@ on:
 permissions:
   contents: read
 
+# Push novo no mesmo branch ou PR cancela a execução anterior, que ficou superada; no main
+# cada commit roda até o fim.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 # Imagem fixa, e não ubuntu-latest: a suíte depende do sh (dash), do awk, do jq e do
 # python3 que vêm nela, e o rótulo latest troca de versão sem aviso no repositório.
 jobs:
@@ -58,3 +64,6 @@ jobs:
           node-version: 22
       - run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.334
       - run: claude plugin validate --strict .
+      # Os testes do mod (hooks/register.test.tsx): a trava de modelo no agent.spawn e a linha
+      # dos subagents. Os jobs do testar.sh não têm o claude e pulam esse passo.
+      - run: claude plugin test .

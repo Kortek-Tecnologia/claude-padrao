@@ -26,10 +26,7 @@ Feito. Próximo passo: publicar.
 PRÓXIMOS PASSOS: publicar.
 Feito. Próximos passos: publicar.
 I didn't commit it.
-I did not run the tests.
 We haven't committed yet.
-DIDN'T RUN IT.
-Did not test the build.
 SUGIRO SEPARAR O MÓDULO EM DOIS.
 NÃO FIZ COMMIT.
 FALTA DECIDIR O NOME.
@@ -43,6 +40,10 @@ done <<'SEGUE'
 O app.sh imprime loja.
 Os testes passaram e o commit foi feito.
 Falta o shebang no script.
+I did not run the tests.
+DIDN'T RUN IT.
+Did not test the build.
+I didn’t run it.
 O app.sh imprime loja. Não executei o script, só li o conteúdo.
 O comando `echo "quer que eu rode"` imprime a frase.
 Instalei as dependências: numpy e pandas.

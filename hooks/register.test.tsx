@@ -167,13 +167,14 @@ test('sem modelo resolvido ainda e sem janela: reticências e só os tokens', as
   expect(texto).toBe('[padrao:coletor · … · 42k tok · 1m15s · lendo app.py]')
 })
 
-test('desligadas: lista por vírgula e/ou espaço; vazio ou ausente não desliga nada', () => {
+test('desligadas: lista por vírgula, espaço, tab ou quebra de linha; vazio ou ausente não desliga nada', () => {
   expect(desligadas('docs, modelo')).toEqual(['docs', 'modelo'])
   expect(desligadas('docs,modelo')).toEqual(['docs', 'modelo'])
   expect(desligadas(' docs  linha ,, ')).toEqual(['docs', 'linha'])
   expect(desligadas('')).toEqual([])
-  // só vírgula e espaço separam, como no `desligada` dos hooks em sh
-  expect(desligadas('docs\tmodelo')).toEqual(['docs\tmodelo'])
+  // vírgula, espaço, tab e quebra de linha separam, como no `desligada` dos hooks em sh
+  expect(desligadas('docs\tmodelo')).toEqual(['docs', 'modelo'])
+  expect(desligadas('docs\nlinha')).toEqual(['docs', 'linha'])
   expect(desligadas(undefined)).toEqual([])
 })
 

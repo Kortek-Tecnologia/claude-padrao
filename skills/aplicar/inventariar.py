@@ -183,6 +183,13 @@ def destino_settings(cfg: dict) -> list[dict]:
     return itens
 
 
+def args_sem_segredo(a):
+    """Juntar os args com espaço faz `--token X` (valor na palavra seguinte) sair `--token (oculto)`."""
+    if not isinstance(a, list):
+        return None
+    return sem_segredo(" ".join(str(i) for i in a))
+
+
 def resumo_mcp(servidores: dict) -> list[dict]:
     out = []
     for nome, s in (servidores or {}).items():
@@ -192,6 +199,7 @@ def resumo_mcp(servidores: dict) -> list[dict]:
                 "nome": nome,
                 "tipo": s.get("type") or ("stdio" if "command" in s else "?"),
                 "command": sem_segredo(s.get("command")),
+                "args": args_sem_segredo(s.get("args")),
                 "url": url_sem_segredo(s.get("url")),
                 "env": sorted((s.get("env") or {}).keys()),
                 "headers": sorted((s.get("headers") or {}).keys()),
