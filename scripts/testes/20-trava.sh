@@ -27,13 +27,20 @@ PASSA	{"agent_type":"general-purpose","tool_name":"Bash","tool_input":{"command"
 CASOS
 
 # A trava de leitura nao tem chave: PADRAO_DESLIGAR nao a toca, com todas as pecas na lista.
-PADRAO_DESLIGAR="leitura,trava,abertura,global,modelo,docs,pendencias,compactacao,linha" rodar trava-leitura.sh raw <<'CASOS'
+PADRAO_DESLIGAR="leitura,trava,abertura,global,modelo,docs,pendencias,compactacao" rodar trava-leitura.sh raw <<'CASOS'
 deny	{"agent_type":"padrao:coletor","tool_name":"Bash","tool_input":{"command":"touch f"}}
 deny	{"agent_type":"Explore","tool_name":"PowerShell","tool_input":{"command":"Get-Content f"}}
 PASSA	{"agent_type":"Explore","tool_name":"Bash","tool_input":{"command":"git log --oneline -5"}}
 CASOS
-PADRAO_DESLIGAR="leitura,trava,abertura,global,modelo,docs,pendencias,compactacao,linha" rodar so-le.sh cmd <<'CASOS'
+PADRAO_DESLIGAR="leitura,trava,abertura,global,modelo,docs,pendencias,compactacao" rodar trava-leitura.sh ro <<'CASOS'
 deny	touch f
 PASSA	git diff HEAD
 CASOS
 
+
+# `tool_input` que não é objeto: o jq falha, e o agente que só lê é negado (antes da 3.0.0 o jq
+# já tinha impresso duas linhas e o comando passava como vazio).
+rodar trava-leitura.sh raw <<'CASOS'
+deny	{"agent_type":"padrao:coletor","tool_name":"Bash","tool_input":"touch f"}
+PASSA	{"agent_type":"general-purpose","tool_name":"Bash","tool_input":"touch f"}
+CASOS

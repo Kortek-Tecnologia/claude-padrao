@@ -64,6 +64,3 @@ jobs:
           node-version: 22
       - run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.334
       - run: claude plugin validate --strict .
-      # Os testes do mod (hooks/register.test.tsx): a trava de modelo no agent.spawn e a linha
-      # dos subagents. Os jobs do testar.sh não têm o claude e pulam esse passo.
-      - run: claude plugin test .

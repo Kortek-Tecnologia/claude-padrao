@@ -47,7 +47,7 @@ DESTINO = {
     "extraKnownMarketplaces": "time",
     "disableClaudeAiConnectors": "padrao",
     "statusLine": "global",
-    "subagentStatusLine": "padrao",  # obsoleta: a linha dos subagents vem do mod do plugin
+    "subagentStatusLine": "padrao",  # obsoleta: o padrão não traz linha dos subagents
     "language": "local",
     "tui": "local",
     "theme": "local",
@@ -55,11 +55,11 @@ DESTINO = {
     "skipDangerousModePermissionPrompt": "global",
     "switchModelsOnFlag": "local",
     "autoMode": "global",
-    "advisorModel": "local",  # o /advisor grava no global; vale de qualquer settings (/padrao:advisor)
+    "advisorModel": "local",  # o /advisor grava no global; vale de qualquer settings
 }
 
 # Variável de `env` que só vale no escopo user: o Claude Code a descarta dos
-# settings de projeto, então fica no global (/padrao:code-mode a liga e desliga).
+# settings de projeto, então fica no global.
 ENV_GLOBAL = {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"}
 
 # permissions.<chave>: `allow` pode ser regra do time ou liberação pessoal

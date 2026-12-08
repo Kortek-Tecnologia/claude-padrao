@@ -33,8 +33,7 @@ rm -rf "$PADRAO_DIR" "$SOLTA"
 jq -e '.statusLine.refreshInterval >= 1' skills/aplicar/modelos/global.json >/dev/null ||
   { echo "divergiu: global.json sem statusLine.refreshInterval"; FALHAS=$((FALHAS + 1)); }
 
-# A linha dos subagents é o mod (hooks/register.ts; testes em hooks/register.test.tsx). A
-# reserva `subagentStatusLine` saiu do plugin na 2.13.0 e o global não traz a chave.
+# A reserva `subagentStatusLine` saiu do plugin na 2.13.0 e o global não traz a chave.
 jq -e 'has("subagentStatusLine") | not' skills/aplicar/modelos/global.json >/dev/null ||
   { echo "divergiu: global.json ainda traz subagentStatusLine"; FALHAS=$((FALHAS + 1)); }
 

@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.21.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -9,9 +9,7 @@ demanda do índice dele. O
 `~/.claude/settings.json` guarda só `autoMemoryEnabled: false` e a status line principal
 (interface do terminal, vale em qualquer pasta), mais o que o Claude Code recusa de projeto
 (`permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMode`) se o usuário já o usava: o
-padrão não liga bypass. A linha dos subagents, que mostra o modelo de cada um e marca em
-vermelho o que estiver fora dos modelos que o padrão fixa, vem do próprio plugin (não a ponha
-no global: lá ela venceria a dele). Ao abrir, o hook do plugin `padrao` avisa se algo
+padrão não liga bypass. Ao abrir, o hook do plugin `padrao` avisa se algo
 voltou para o global (o `/model` grava lá), se o projeto saiu do padrão ou se o bloco do
 `CLAUDE.md` e estes arquivos são de um modelo anterior (o carimbo `modelo X` da primeira linha):
 peça ao usuário para rodar `/padrao:aplicar` (só ele chama esse comando). O effort que o
@@ -45,9 +43,7 @@ passos. `outputStyle: "Concise"` (estilo embutido) abre pelo resultado, sem pre�
 recapitulação, e mantém completos a explicação pedida, o erro, o aviso de segurança e a
 confirmação de ação destrutiva; quem prefere outro estilo o põe no `.claude/settings.local.json`.
 
-Dois opcionais, desligados por padrão e fora da política de modelos. O Code Mode
-(`/padrao:code-mode`) é a única variável de `env` que fica no global
-(`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`): o Claude Code a descarta dos settings de projeto, e ela
-vale para a máquina inteira. O Fable como advisor (`/padrao:advisor`) grava `advisorModel` no
-`.claude/settings.local.json` deste projeto; o `/advisor` do Claude Code grava no global, e o
-hook acusa.
+De `env`, o global só pode levar `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code Mode): o Claude
+Code a descarta dos settings de projeto, e ela vale para a máquina inteira. `advisorModel` vai
+no `.claude/settings.local.json` deste projeto; o `/advisor` do Claude Code grava no global, e
+o hook acusa.

@@ -8,6 +8,42 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 3.0.0 — 2026-12-08
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` e os `docs/agente/padrao-*.md` mudaram.
+
+Versão de simplificação: sai o que não é padrão de trabalho e organização, e cada política fica
+numa peça só. Os padrões do `settings.json`, os papéis por modelo, os lembretes e o
+`/padrao:arrumar` seguem os mesmos.
+
+- **Trava de leitura mais curta e mais fechada.** Em vez de interpretar o shell, a trava nega
+  o que teria de interpretar. Nos agentes que só leem (`Explore`, coletor, leitor, revisor) o
+  Bash passa a aceitar só comando de uma linha, sem variável, substituição de comando nem
+  redirecionamento para arquivo, começando por um leitor de lista curta (`cat`, `head`, `tail`,
+  `wc`, `ls`, `stat`, `diff`, `grep`, `jq`, `cut`, `tr`, `git` de leitura). Deixam de passar
+  `sort`, `uniq`, `find`, `sed`, `awk`, `rg`, `printf`, `test` e `[`: busca e leitura vão por
+  Read, Grep e Glob.
+- **Sai o mod** (`hooks/register.ts`): a linha de custo por subagent e a trava de modelo no
+  `agent()` de workflow e no teammate. No workflow vale o `model` que o script der; agent teams
+  segue desligado no padrão e acusado na abertura. A peça `linha` do `PADRAO_DESLIGAR` fica
+  sem efeito.
+- **Sai `PADRAO_MODELO_*`.** Os papéis voltam a ser fixos (Plan opus; Explore, coletor e leitor
+  haiku; revisor e executor sonnet). No projeto que as usava, as variáveis ficam sem efeito.
+- **Hook de modelo sem `jq` nega a chamada**, com o aviso de instalar o `jq`; antes decidia
+  por regex.
+- **Abertura com menos casos especiais.** `CLAUDE_CODE_EFFORT_LEVEL`,
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` e agent teams são conferidas só no ambiente da sessão
+  (o `env` dos settings chega por ele); saem a nota de valor sem efeito do `PADRAO_DESLIGAR` e
+  as conferências de `subagent-statusline.py` e dos checkpoints.
+- **Saem `/padrao:code-mode` e `/padrao:advisor`.** O que eles gravaram continua valendo:
+  `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` segue aceita no `env` do global e `advisorModel` no
+  `.claude/settings.local.json` do projeto. Para ligar ou desligar, edite a chave.
+- **`/padrao:arrumar` sem as checagens de desempenho do CI** (C1 a C7). Ficam documentação,
+  estrutura, versões e segurança.
+- **Sai `avaliacao/`**, o harness do benchmark do ganho e da avaliação do revisor (segue no
+  histórico do git).
+- **Documentação menor.** README e `docs/como-funciona.md` enxutos; o `README.en.md` saiu.
+
 ## 2.21.2 — 2026-12-08
 
 - **MCP com segredo nos argumentos.** O inventário do `/padrao:aplicar` passa a mostrar os
@@ -102,7 +138,7 @@ Não pede o `/padrao:aplicar`.
 
 ## 2.18.3 — 2026-12-01
 
-- [README em inglês](README.en.md): versão curta, com o essencial (o que resolve, cinco minutos,
+- README em inglês (`README.en.md`, removido na 3.0.0): versão curta, com o essencial (o que resolve, cinco minutos,
   o que foi medido, configurar, desfazer, segurança). O plugin segue em português: comandos,
   mensagens dos hooks e o texto gravado no projeto.
 

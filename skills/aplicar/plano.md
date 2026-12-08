@@ -10,8 +10,8 @@ Lido pelo `SKILL.md` desta skill antes de montar o plano. Destinos:
 | chaves `time` (`env.*` comuns, `hooks`, `permissions.deny/ask`, `enabledPlugins`, `extraKnownMarketplaces`) | `.claude/settings.json` dos projetos que usam; hook que vier com `(oculto)` no comando tem cara de segredo: não o copie do inventário, peça ao usuário para movê-lo à mão |
 | chaves `local` (`env.*` com nome de segredo — TOKEN, KEY, SECRET, PASS, AUTH, URL…; `permissions.additionalDirectories`; `language`, `tui`, `theme`, `switchModelsOnFlag`…) | `.claude/settings.local.json` (fora do git) |
 | `outputStyle` (destino `local`) | o projeto leva o `outputStyle` do modelo (`Concise`); o que o usuário tinha no global só vai para o `.claude/settings.local.json` se ele quiser manter outro estilo: pergunte, com "Concise do padrão" como recomendada |
-| `advisorModel` (destino `local`; o `/advisor` o grava no global) | `.claude/settings.local.json` só dos projetos em que o usuário quer o advisor — pergunte quais; é onde o `/padrao:advisor` o grava |
-| `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (destino `global`) | fica no global: o Claude Code a descarta dos settings de projeto; liga e desliga pelo `/padrao:code-mode` |
+| `advisorModel` (destino `local`; o `/advisor` o grava no global) | `.claude/settings.local.json` só dos projetos em que o usuário quer o advisor — pergunte quais |
+| `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (destino `global`) | fica no global: o Claude Code a descarta dos settings de projeto |
 | `permissions.allow` (destino `avaliar`) | pergunte regra a regra: do time → `.claude/settings.json`; liberação pessoal → `.claude/settings.local.json`; regra que vier com `(oculto)` tem cara de segredo: não a copie do inventário, peça ao usuário para movê-la à mão |
 | `permissions.defaultMode`, `skipDangerousModePermissionPrompt` | ficam no global (únicas), se já existem; o padrão não as cria |
 | `autoMode` (só vale em user/managed) | descartar se desatualizado (repo confiável que não existe mais etc.); senão pergunte — mantido, fica no global |
@@ -20,7 +20,7 @@ Lido pelo `SKILL.md` desta skill antes de montar o plano. Destinos:
 | `~/.claude/CLAUDE.md` | o que vale para o projeto e o time: `CLAUDE.md` dele; preferência pessoal (idioma, jeito de responder, atalho do usuário): `CLAUDE.local.md` na raiz dos projetos em que o usuário a quer (pergunte quais), fora do git |
 | `agents/`, `commands/`, `skills/` (menos `synced/`), `output-styles/`, `rules/`, `workflows/` | `.claude/<mesmo>` dos projetos que usam; de terceiro ou pessoal → também no `.gitignore` |
 | status line (`statusline*`) | substituída pela do padrão (passo 8); a antiga só no backup |
-| `subagentStatusLine` e `~/.claude/subagent-statusline.py` | saem: a linha dos subagents vem do plugin (passo 8) |
+| `subagentStatusLine` e `~/.claude/subagent-statusline.py` | saem: obsoletas, o padrão não traz linha dos subagents |
 | plugin no escopo user | `claude plugin install <p> --scope project` nos projetos que usam (rode de dentro de cada um); depois `claude plugin uninstall <p> --scope user` |
 | MCP escopo user | `.mcp.json` na raiz dos projetos que usam — pergunte quais; depois `claude mcp remove <nome> --scope user` |
 | MCP escopo local de um projeto | `.mcp.json` daquele projeto; depois, de dentro dele, `claude mcp remove <nome> --scope local` |

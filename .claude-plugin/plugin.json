@@ -1,11 +1,11 @@
 {
   "name": "padrao",
-  "version": "2.21.2",
+  "version": "3.0.0",
   "license": "MIT",
   "homepage": "https://github.com/Kortek-Tecnologia/claude-padrao",
   "repository": "https://github.com/Kortek-Tecnologia/claude-padrao",
   "keywords": ["claude-code", "model-policy", "subagents", "hooks", "statusline"],
-  "description": "Padrão de Claude Code igual em todos os projetos: Opus decide, Sonnet executa lote com ficha, Haiku coleta; tudo no projeto, global limpo; documentação que não repete o código, estrutura de arquivos por convenção, versões fixadas e checagens de segurança e de CI.",
+  "description": "Padrão de Claude Code igual em todos os projetos: Opus decide, Sonnet executa lote com ficha, Haiku coleta; tudo no projeto, global limpo; documentação que não repete o código, estrutura de arquivos por convenção, versões fixadas e checagens de segurança.",
   "author": {
     "name": "Christian Jorge"
   },

@@ -6,8 +6,7 @@
 # se abre processo. Separadores das peças: vírgula, espaço, tab e quebra de linha.
 #
 # normaliza_lista TEXTO: deixa em $lista o texto só com vírgulas entre as peças.
-# desligada PECA: PECA está em PADRAO_DESLIGAR; deixa a lista normalizada em $lista
-# (o conferir-padrao.sh a lê depois para apontar o que não é peça).
+# desligada PECA: PECA está em PADRAO_DESLIGAR.
 normaliza_lista() {
   lista=$1
   _tab='	'

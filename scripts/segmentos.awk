@@ -1,6 +1,6 @@
-# Segmentador dos hooks PreToolUse, num arquivo só para as travas não divergirem.
-# Usado por so-le.awk (a trava de leitura) e por segmentos.sh (o `segmentar` do
-# cobrar-docs.sh). POSIX awk: roda em gawk, mawk e busybox — sem gensub, sem
+# Corte de um comando do shell em comandos simples. Usado por segmentos.sh (o
+# `segmentar` do cobrar-docs.sh, que procura o `git commit`); a trava de leitura
+# não o usa desde a 3.0.0 (so-le.awk nega o que teria de interpretar). POSIX awk: roda em gawk, mawk e busybox — sem gensub, sem
 # classes [[:...:]] e sem intervalo {n}.
 #
 # segmentar(T, SEG): corta o comando T nos comandos simples que o shell rodaria e

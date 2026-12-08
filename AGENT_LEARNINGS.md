@@ -77,15 +77,10 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Evitar: dar um validador ou linter por conferido pela linha de resultado, sem ler quais são os avisos.
 - Fazer: ler os avisos (`claude plugin validate . 2>&1 | grep -n '❯\|⚠'`) e dizer quais são; a cada versão nova do Claude Code, a saída inteira.
 
-### Opção que grava ou executa casada pelo nome inteiro (2026-11-17)
-- Erro: a trava de leitura barrava `--output`, `--in-place`, `--profile` e `-O` pelo nome exato; o GNU e o git aceitam a forma abreviada (`sort --outp`, `sed --in-pl`, `git grep --op=./prog`, `git grep -nO./prog`), e um agente que só lê conseguia gravar e executar programa.
-- Evitar: regra de bloqueio que casa a opção longa inteira, ou a curta só no começo do grupo, em comando que usa getopt.
-- Fazer: casar o menor prefixo que já não é ambíguo e a letra em qualquer posição do grupo de opções curtas; cada regra nova entra no `testar.sh` com a forma abreviada e com a colada, e rode o comando de verdade num sandbox para ver se grava.
-
-### Trava decidida sobre o texto do comando, não sobre o que o shell roda (2026-11-23)
-- Erro: a trava de leitura casava opção no texto cru e cortava sem acompanhar o shell; `sort "-o" f`, `$(echo touch f)`, `echo "$(cat "a b"; touch f)"`, um `'` em comentário e `cat a \2>&1; touch f` passavam e gravavam. Na revisão só as aspas apareceram; o resto veio ao desenhar o conserto.
-- Evitar: regra de bloqueio sobre o texto escrito, ou corte que simplifica o shell (tirar trecho do texto antes de cortar, tratar `$(` dentro de aspas como texto).
-- Fazer: decidir sobre as palavras como o shell as entrega e negar o comando inteiro na forma que o corte não acompanha; para cada regra, tentar no sandbox as formas com aspas, barra, variável, `$(…)`, comentário e várias linhas, rodando de verdade o que a trava deixar passar (`estado` antes e depois). Uma revisão posterior ainda achou `$"…"`, `a${IFS}b` como operando e opção com o valor na palavra seguinte (`git --namespace x`, `awk -W x`): entram na lista de formas a tentar.
+### Trava de leitura que tenta acompanhar o shell (2026-12-08)
+- Erro: da 2.5 à 2.21 a trava interpretava o comando (aspas, `$(…)`, variável, opção abreviada, zsh) e quatro versões seguidas fecharam forma que passava e gravava: `sort "-o" f`, `$"-o"`, `a${IFS}b`, `test -v 'a[$(touch f)]'`, `$X:s@a@-o@` no zsh.
+- Evitar: regra de bloqueio que precisa prever o que o shell faz com o texto, ou comando na lista cujo argumento grava, executa ou é avaliado mesmo entre aspas simples (`printf`, `test`, `sort`, `sed`).
+- Fazer: negar o que teria de ser interpretado (a 3.0.0 só aceita uma linha, sem `$`, crase, barra invertida nem redirecionamento para arquivo, e leitor de lista curta); comando novo na lista só depois de rodar de verdade, no bash e no zsh, as formas com aspas e com opção colada (`scripts/testes/30-trava-shell.sh`).
 
 ### Edição por script inline no Bash (2026-11-17)
 - Erro: três vezes um `python - <<'EOF'` com texto em português e aspas não aplicou a edição: erro de sintaxe do shell, stdin fora de UTF-8 e um caractere ESC cru gravado no arquivo.
@@ -166,3 +161,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: `gh pr merge 4 --delete-branch` apagou o branch base do PR #5, e o GitHub fechou o #5 em vez de reapontá-lo para o `main`.
 - Evitar: apagar o branch de um PR mergeado enquanto outro PR aponta para ele (`gh pr list --base <branch>`).
 - Fazer: `gh pr merge <n> --merge` sem `--delete-branch`; `gh pr edit <próximo> --base main`; só então `git push origin --delete <branch>`. Fechou por engano: `git push origin <sha>:refs/heads/<branch>`, `gh pr reopen`, reaponte e apague.
+
+### Suíte rodada por executor com outros lotes na mesma árvore (2026-12-08)
+- Erro: três executores em paralelo (arquivos disjuntos) rodaram o `testar.sh` cada um; a árvore estava no meio do caminho, uma rodada deu 175 divergências de arquivo alheio e um executor gastou o teto de turnos esperando a dele.
+- Evitar: pedir a suíte inteira na ficha de lote que roda em paralelo com outro na mesma árvore.
+- Fazer: na ficha, verificação só do que é do lote (`sh -n`, `grep` de aceite, o hook à mão com um caso); a sessão roda o `testar.sh` uma vez, em segundo plano e com `timeout`, depois que todos os lotes voltarem.

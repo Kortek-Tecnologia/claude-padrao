@@ -23,7 +23,7 @@ projeto e conta:
   `AskUserQuestion` em seguida, no mesmo turno;
 - custo estimado a preço de lista por modelo, o contexto por requisição da
   sessão principal (o que mais pesa) e as requisições do Haiku acima de 100K;
-- consultas ao advisor (/padrao:advisor) e o custo do modelo consultado, que
+- consultas ao advisor e o custo do modelo consultado, que
   não aparece no uso da mensagem do modelo da sessão;
 - chamadas de subagent que trouxeram `effort` (o hook de modelo não olha esse
   campo: a linha só aparece se houve alguma).

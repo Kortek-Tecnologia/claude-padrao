@@ -1,11 +1,11 @@
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 2.20.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
 pessoal); global limpo. Se o hook do plugin `padrao` avisar que algo saiu do lugar (o `/model`
 grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama esse comando.
 
-**Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku`. São os modelos padrão dos papéis; o projeto os troca por `env.PADRAO_MODELO_*` (detalhe em `docs/agente/padrao-modelos.md`).
+**Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku` (detalhe em `docs/agente/padrao-modelos.md`).
 
 | Papel | Agente |
 |---|---|
