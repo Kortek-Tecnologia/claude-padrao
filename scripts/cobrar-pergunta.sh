@@ -63,7 +63,7 @@ esac
 command -v jq >/dev/null 2>&1 || exit 0
 
 # Oferta ("quer que eu…?", "posso…", "se quiser") ou pendência ("não fiz commit", "falta
-# decidir", "próximos passos", "sugiro"). Frase nova entra aqui e no testar.sh, com um caso
+# decidir", "próximos passos", "sugiro"). Frase nova entra aqui e em scripts/testes/60-pendencias.sh, com um caso
 # que casa e um que não casa.
 re='(quer que (eu|a gente)|se (voc[êe] )?(quiser|preferir)|posso (fazer|rodar|aplicar|commitar|seguir|continuar|criar|ajustar|corrigir|abrir|subir|incluir|adicionar|remover|atualizar|tamb[ée]m)|devo (fazer|rodar|aplicar|commitar|seguir|continuar)|me (diga|avise|fale|fala) (se|qual|o que|como|quando)|[ée] s[óo] (pedir|falar|dizer|avisar)|sugiro|recomendo que|n[ãa]o (fiz|commitei)|nem fiz (o )?commit|sem commit|fic(ou|aram|a|am) pendentes?|(^|[^a-zà-ú])pend[êe]ncias?:|pr[óo]ximos? passos?|o que falta|faltam? (fazer|rodar|commitar|decidir|definir)|want me to|would you like|shall i |should i |let me know (if|whether|which|how)|if you(.d| would)? like|if you want|i can also|i suggest|i recommend|next steps?|not committed|did(n.t| not) commit|haven.t committed)'
 # O Claude Code mostra a recusa como retorno de hook: o texto diz que é rotina, para o

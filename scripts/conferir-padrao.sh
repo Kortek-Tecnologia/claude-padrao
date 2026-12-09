@@ -37,8 +37,9 @@
 # 5. Atualização: `autoUpdate` ligado no marketplace `claude-padrao` do projeto
 #    (marketplace de terceiro vem desligado) e a versão instalada igual à do
 #    clone do marketplace em ~/.claude/plugins/marketplaces/claude-padrao —
-#    compara por diferença, não por ordem: a numeração recomeçou em 1.0.0 e um
-#    projeto em 3.x tem de ser avisado da 1.0.0. O
+#    compara por diferença, não por ordem: a numeração recomeçou em 1.0.0 quando a
+#    anterior já ia em 3.x, e instalada com número maior que a publicada também tem
+#    de ser avisada. O
 #    auto-update roda até 10 min depois da 1ª mensagem e não troca a versão da
 #    sessão aberta: daí o aviso com o comando e o /reload-plugins.
 # 6. Modelos em dia: o bloco do padrão no CLAUDE.md e os docs/agente/padrao-*.md

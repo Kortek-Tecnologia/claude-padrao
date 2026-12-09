@@ -8,6 +8,18 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 3.0.1 — 2026-12-09
+
+- **`/padrao:arrumar` não trata mais o `CHANGELOG` de quem usa como excesso.** A regra "sem
+  CHANGELOG" passa a valer só para histórico de alterações dentro da documentação ("mudou em",
+  "antes era"); as notas de versão que o projeto publica ficam.
+- **`/padrao:reorganizar` revisa uma vez, no fim.** O `padrao:revisor` confere o conjunto dos
+  lotes, como no `/padrao:arrumar`; achado real volta ao executor do lote e vira um commit de
+  correção.
+- Sem mudança de comportamento: o corte de comando do lembrete do commit ficou só com o que o
+  lembrete usa (saiu a análise herdada da trava de leitura), e o relatório do
+  `/padrao:arrumar` foi para um arquivo de apoio da skill.
+
 ## 3.0.0 — 2026-12-08
 
 **Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` e os `docs/agente/padrao-*.md` mudaram.

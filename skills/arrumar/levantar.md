@@ -68,7 +68,7 @@ severidade classifica, o plano filtra.
 | Divergência | documentado diferente do código |
 | Obsoleto | documentado, não existe mais |
 | Duplicado | mesma informação em mais de um lugar |
-| Excesso | documenta o que o código já responde, histórico/CHANGELOG, instrução que o modelo já segue sozinho ("seja claro") ou enchimento |
+| Excesso | documenta o que o código já responde, histórico de alterações dentro da documentação (o `CHANGELOG` publicado para quem usa não conta), instrução que o modelo já segue sozinho ("seja claro") ou enchimento |
 | Fora do lugar | está na carga fixa e não vale em toda sessão; ou é instrução dada como ativa que não carrega (`AGENTS.md` sem import) |
 
 O que o código responde sozinho (assinaturas, tipos, estrutura de pastas, lista de endpoints,

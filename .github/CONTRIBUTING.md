@@ -40,7 +40,8 @@ claude plugin validate --strict .
 O `testar.sh` confere as decisões dos hooks e leva alguns minutos. Regra nova num hook vem com
 os casos dela em `scripts/testes/` (um arquivo por tema, que o `testar.sh` carrega em ordem, no mesmo
 shell): o que passa e o que é recusado. Regra da trava de leitura vem
-também com o caso no bloco do zsh, que roda o comando no shell de verdade quando ele existe. O
+também com o caso em `scripts/testes/30-trava-shell.sh`, que roda o comando de verdade no bash
+e, onde houver, no zsh. O
 CI roda o mesmo no Ubuntu, no Windows e no macOS e valida o plugin e os diagramas Mermaid.
 
 O que abre sessão do Claude custa e não é exigido em PR: o teste de ponta a ponta

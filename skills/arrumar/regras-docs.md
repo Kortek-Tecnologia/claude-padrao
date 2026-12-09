@@ -3,7 +3,9 @@
 Valem para o plano (fase 2) e para o executor (fase 3).
 
 - Não documente o que o código já responde: texto que duplica o código desatualiza.
-- Sem CHANGELOG nem histórico de alterações: o histórico está no git.
+- Sem histórico de alterações dentro da documentação ("mudou em", "antes era"): o histórico
+  está no git. O `CHANGELOG` que o projeto publica para quem usa (notas de versão, ou o que
+  uma ferramenta de release gera) fica: não é Excesso.
 - Regra só fica com o porquê explícito e o código atual a confirmando.
 - Uma fonte de verdade por assunto. Conteúdo sem dono claro: prefira remover a reescrever.
 - `CLAUDE.md`/`AGENTS.md` só com o que vale em toda sessão. Tema de parte do trabalho →
@@ -21,4 +23,4 @@ Valem para o plano (fase 2) e para o executor (fase 3).
   semantic-release, `readme` do pyproject.toml/package.json, links, badges, CI.
 - O lote do `CLAUDE.md` deixa, fora do bloco do padrão, uma regra curta contra documentação
   desnecessária (ajuste a que já houver): não documentar o que o código responde; sem
-  CHANGELOG; regra nova com porquê; tema que não vale em toda sessão vai para `docs/agente/`.
+  histórico de alterações na documentação; regra nova com porquê; tema que não vale em toda sessão vai para `docs/agente/`.
