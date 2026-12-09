@@ -1,6 +1,6 @@
 ---
 name: revisor
-description: Revisa um diff contra o plano e o critério de aceite — bugs, regressões, testes faltando. Só lê. Use antes do commit em diff grande ou arriscado; no /padrao:arrumar, em todo lote.
+description: Revisa um diff contra o plano e o critério de aceite — bugs, regressões, testes faltando. Só lê. Use antes do commit em diff grande ou arriscado; no /padrao:arrumar, uma vez, no conjunto dos lotes.
 model: sonnet
 effort: medium
 maxTurns: 40

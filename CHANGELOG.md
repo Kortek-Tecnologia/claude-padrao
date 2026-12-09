@@ -40,6 +40,8 @@ numa peça só. Os padrões do `settings.json`, os papéis por modelo, os lembre
   `.claude/settings.local.json` do projeto. Para ligar ou desligar, edite a chave.
 - **`/padrao:arrumar` sem as checagens de desempenho do CI** (C1 a C7). Ficam documentação,
   estrutura, versões e segurança.
+- **`/padrao:arrumar` revisa uma vez, no fim.** O `padrao:revisor` confere o conjunto dos lotes,
+  não cada lote; achado real volta ao executor do lote e vira um commit de correção.
 - **Sai `avaliacao/`**, o harness do benchmark do ganho e da avaliação do revisor (segue no
   histórico do git).
 - **Documentação menor.** README e `docs/como-funciona.md` enxutos; o `README.en.md` saiu.

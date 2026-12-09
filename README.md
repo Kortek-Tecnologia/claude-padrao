@@ -98,10 +98,10 @@ oferta do plugin de LSP; comando de verificação próprio vai em `env.PADRAO_VE
 
 O levantamento só lê e não pergunta: cada dúvida chega ao OK já com a resposta recomendada, e você
 aprova tudo, escolhe lotes ou pede só o diagnóstico. Aprovado, cada lote passa pelo
-`padrao:executor`, pelo `padrao:revisor` e pela verificação de verdade, e vira um commit no branch
-`padrao/arrumar-<data>`, sem push (`git revert <hash>` desfaz um lote). O rascunho fica em
-`_audit/`, fora dos commits, e se a execução parar, rodar de novo retoma. Foco opcional: `só
-docs`, `só infra`, `só a estrutura`, `só as versões`, `só o CLAUDE.md`.
+`padrao:executor` e pela verificação de verdade e vira um commit no branch `padrao/arrumar-<data>`;
+no fim, o `padrao:revisor` confere o conjunto. Sem push (`git revert <hash>` desfaz um lote).
+O rascunho fica em `_audit/`, fora dos commits, e se a execução parar, rodar de novo retoma.
+Foco opcional: `só docs`, `só infra`, `só a estrutura`, `só as versões`, `só o CLAUDE.md`.
 
 - **O que muda:** documentação, estrutura de arquivos, versões fixadas, `CLAUDE.md` (o que não
   vale em toda sessão vai para `docs/agente/<tema>.md`; instrução em maiúsculas volta a texto
