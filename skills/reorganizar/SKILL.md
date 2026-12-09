@@ -92,15 +92,17 @@ sufixo `-2`). Para cada lote aprovado, na ordem:
 3. **Sobra de referência**: o `git grep -nF` do caminho antigo e do nome antigo do módulo sai
    vazio, ou cada ocorrência que fica tem razão dita (histórico citado em documento, por
    exemplo).
-4. **Revisor** (`padrao:revisor`): o `git diff -M HEAD` do lote e a ficha — algo além de mover
-   e acertar referência? referência esquecida que a verificação não exercita? Achado real volta
-   ao executor uma vez.
-5. **Documentação**: antes do commit, a skill `padrao:atualizar-docs` — caminho antigo citado
+4. **Documentação**: antes do commit, a skill `padrao:atualizar-docs` — caminho antigo citado
    em documento, comentário ou docstring é exatamente o que ela corrige.
-6. **Commit**: `git add` só dos arquivos do lote (e dos que a `atualizar-docs` corrigiu) e
+5. **Commit**: `git add` só dos arquivos do lote (e dos que a `atualizar-docs` corrigiu) e
    `git commit -m "reorganizar: lote <n> — <de> → <para>"`. Sem push.
 
-Depois do último lote, rode a verificação mais uma vez sobre o conjunto.
+Depois do último lote, rode a verificação mais uma vez sobre o conjunto e chame o
+`padrao:revisor` uma vez só (revisar cada lote encarece sem achar mais): passe o
+`git diff -M <origem>..HEAD` (`<origem>` = o HEAD de antes do primeiro lote) e as fichas — algo
+além de mover e acertar referência? referência esquecida que a verificação não exercita?
+Achado real volta ao executor do lote (`SendMessage`), uma vez: refaça a verificação e faça um
+commit novo, `reorganizar: lote <n> — correção da revisão`.
 
 ## Relatório — a resposta final
 

@@ -127,10 +127,10 @@ for t in 'importante: rode os testes' 'export ALWAYS_ON=1' 'nunca faça push' 't
 done
 # O SKILL.md do arrumar cabe no que volta depois da compactação (5.000 tokens por skill, o
 # corte é pelo fim): o teto em bytes é folgado (3 bytes por token); o que passar vai para
-# arquivo de apoio (levantar.md, regras-docs.md), que o SKILL.md tem de citar.
+# arquivo de apoio (levantar.md, regras-docs.md, relatorio.md), que o SKILL.md tem de citar.
 tam=$(wc -c <skills/arrumar/SKILL.md)
 [ "$tam" -le 15000 ] || { echo "divergiu: skills/arrumar/SKILL.md com $tam bytes (teto 15000): mova texto para arquivo de apoio"; FALHAS=$((FALHAS + 1)); }
-for apoio in levantar.md regras-docs.md checagens.md padronizacao.md; do
+for apoio in levantar.md regras-docs.md relatorio.md checagens.md padronizacao.md; do
   [ -s "skills/arrumar/$apoio" ] && grep -q "$apoio" skills/arrumar/SKILL.md skills/arrumar/levantar.md ||
     { echo "divergiu: arrumar: $apoio ausente ou sem citacao"; FALHAS=$((FALHAS + 1)); }
 done

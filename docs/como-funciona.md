@@ -69,7 +69,7 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
 | `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | ausentes do **ambiente do processo do hook** (o `env` dos settings chega por ali; as duas últimas passam com `0` ou `false`). A primeira vence o `effort` do frontmatter e o da chamada; a segunda ignora o `model` do frontmatter (coletor e leitor sairiam do haiku); com agent teams o subagent com nome vira teammate |
 | `~/.claude/settings.json` | só `permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMode`, `autoMemoryEnabled`, a status line, o effort que o `/effort` salva e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Claude Code só a lê do global) |
 | `~/.claude/`, `~/.claude.json`, memória do projeto | sem `CLAUDE.md`, agents, commands, output-styles, rules, workflows, skills pessoais; `statusline.py` igual ao do plugin; sem MCP de escopo user ou local deste projeto |
-| `autoUpdate` do marketplace; versão instalada × clone | `true`; por **diferença**, não por ordem: a numeração recomeçou em 1.0.0 e quem está em 3.x tem de ser avisado da 1.0.0 |
+| `autoUpdate` do marketplace; versão instalada × clone | `true`; por **diferença**, não por ordem: a numeração recomeçou em 1.0.0 quando a anterior já ia em 3.x, e instalada com número maior que a publicada também tem de ser avisada |
 | carimbo `modelo X` do bloco do `CLAUDE.md` e dos `docs/agente/padrao-*.md` | o da 1ª linha do arquivo em `modelos/` |
 
 - **Compara o carimbo, não o texto:** quem grava no projeto é o Claude, e espaço ou CRLF dariam
@@ -200,7 +200,8 @@ sessões sondadas o Claude encerrou com "não fiz commit" ou "quer que eu…?" e
   continua com o `reason`. **Recusa uma vez por turno:** com `stop_hook_active` verdadeiro passa;
   num `/goal`, só sai no fim do primeiro turno. Falha aberto.
 - **Frases em português e inglês** sobre a resposta sem trechos de código; erra para os dois
-  lados. Frase nova entra no `re` do script e no `testar.sh`, com um caso que casa e um que não.
+  lados. Frase nova entra no `re` do script e em `scripts/testes/60-pendencias.sh`, com um caso
+  que casa e um que não.
   O pré-filtro antes do `jq` não pode casar pedaço de palavra comum (`pend`, `passo` e `did`
   abriam o `jq` em quase todo fim de turno).
 - **A cobrança manda só perguntar**, sem "o que é reversível, faça agora": o Claude rodou um
@@ -241,7 +242,7 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
   - O `SKILL.md` fica abaixo de 15 KB (o `testar.sh` cobra, e o do `aplicar` também): depois de
     compactar, o Claude Code devolve o corpo da skill com teto de 5.000 tokens e corta pelo fim,
     e a fase 3 perdia o que precisa. A fase 1 mora em `levantar.md`, as regras de documentação
-    em `regras-docs.md`, lidos na hora em que servem.
+    em `regras-docs.md` e o relatório final em `relatorio.md`, lidos na hora em que servem.
   - As checagens moram no plugin, não no `CLAUDE.md` do projeto, onde pesariam em toda requisição:
     `checagens.md` (segurança, `S1`–`S7`) e `padronizacao.md` (estrutura `E1`–`E7`, versões
     fixadas `V1`–`V6`). Cada item tem "Vale quando", comando, desvio, gravidade e destino da
@@ -252,7 +253,8 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
     `não verificável`. Estrutura não se documenta, confere-se.
 - **`reorganizar`:** executa a lista "de → para" do `arrumar`, em skill à parte para o `arrumar`
   seguir sem alterar código. Para com árvore suja, sem verificação que roda ou com a linha de
-  base falhando; só `git mv` e troca de referência; lote que falha é desfeito inteiro.
+  base falhando; só `git mv` e troca de referência; lote que falha é desfeito inteiro. O
+  `padrao:revisor` confere o conjunto uma vez, no fim, como no `arrumar`.
 - **`atualizar-docs`:** roda num subagent (`context: fork`, `model: sonnet`), fora do contexto da
   sessão. Sem injeção `` !`git diff` ``: comando que falha aborta a skill.
 - **`medir`:** lê os `*.jsonl` de `~/.claude/projects/<chave>/` e os `subagents/`; modelo efetivo

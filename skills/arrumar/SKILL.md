@@ -190,21 +190,8 @@ de segredos. Algo quebrado → um lote final de correção, pelo mesmo ciclo.
 
 ### Relatório — a resposta final
 
-- Uma linha de resultado: lotes feitos, parciais e pulados; ids resolvidos e abertos.
-- Por lote: commit, ids e cada verificação (comando → passou / falhou / não verificado).
-- Carga fixa antes → depois.
-- Decisões tomadas sozinho (respostas recomendadas, perguntas do executor): o usuário pode
-  querer desfazer.
-- Segredo exposto (checagens S1 e S2), se houver, antes de tudo: arquivo ou commit, nunca o
-  valor, e o que só o usuário faz — revogar e trocar a chave.
-- O que ficou: o "Fica de fora", os ids abertos e o que os destrava; código que diverge de
-  regra documentada; arquivo-fonte a mover ou renomear e versão a fixar que muda o que se
-  instala (a lista "de → para" e o comando); regra com ênfase que pede hook ou `deny`; entradas de `AGENT_LEARNINGS.md`
-  que ficaram falsas. Depois do relatório, o que ficou e só o usuário decide vira uma pergunta
-  com opções, a recomendada primeiro (a regra do bloco do `CLAUDE.md`); merge e push seguem dele.
-- Como revisar e desfazer: `git log --oneline <origem>..padrao/arrumar-<data>`,
-  `git revert <hash>` para um lote. Merge e push são do usuário. Sugira `/doctor prompt-audit`
-  para achar instrução conflitante ou velha.
+O que entra nele está em `relatorio.md`, ao lado deste arquivo: leia-o inteiro antes de
+escrever a resposta final (a compactação não o preserva).
 
 ## Bloqueio
 
