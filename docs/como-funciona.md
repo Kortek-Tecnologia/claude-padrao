@@ -20,7 +20,7 @@ flowchart LR
 
 | Caminho | Papel |
 |---|---|
-| `hooks/hooks.json` | os seis hooks, todos `shell: bash`, timeout de 10 s (abertura e trava de leitura, 30 s). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes e na compactação (falhou, o commit, o fim do turno ou a compactação segue). A chave vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
+| `hooks/hooks.json` | os seis hooks, todos `shell: bash`, timeout de 10 s (abertura e trava de leitura, 30 s). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes e na compactação (falhou, o commit, o fim do turno ou a compactação segue); a abertura não leva a chave. Nos outros ela vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
 | `skills/aplicar/modelos/` | **fonte única** do padrão: o `aplicar` grava a partir dela e o hook de abertura compara com ela |
 | `scripts/py.sh` | acha `python3`, `python` ou `py` 3.9+ e roda com `-I`; o atalho da Store (`WindowsApps`) fica por último, porque abre o dobro de devagar |
 | `agents/*.md` | os que só leem têm `tools` fechado; coletor e leitor, `autoCompactWindow: 100000`; `maxTurns` (coletor e leitor 30, revisor 40, executor 100): ao chegar nele o agente para e devolve o que tem |

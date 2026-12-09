@@ -24,8 +24,9 @@ código.
   `[[ ]]`, sem array, sem `[[:classe:]]` nem `{n}` no awk.
 - Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: onde um
   `case` ou um glob resolve, não abra `cat`, `sed` nem `ls`.
-- A trava de leitura e a conferência do padrão falham fechadas (sem `jq`, negam ou se calam). Os
-  lembretes da documentação e da revisão e o das pendências falham abertos. Mantenha cada um como está.
+- A trava de leitura e o hook de modelo falham fechados (sem `jq`, negam). A conferência do
+  padrão se cala, e os lembretes da documentação, da revisão e das pendências falham abertos.
+  Mantenha cada um como está.
 - Python só com a biblioteca padrão, rodado por `scripts/py.sh`.
 - Arquivos em LF.
 

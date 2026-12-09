@@ -5,8 +5,8 @@
 #
 # segmentar(T, SEG): corta o comando T nos comandos simples que o shell rodaria e
 # devolve quantos; SEG[1..n] traz um por posição. Acompanha o shell caractere a
-# caractere, porque a trava decide em cima do corte — onde ele errava para menos,
-# um comando passava sem ser visto (`"$(cat "a b"; touch f)"`, um `'` em
+# caractere (herança da trava, que até a 2.x decidia em cima do corte) — onde ele
+# errava para menos, um comando passava sem ser visto (`"$(cat "a b"; touch f)"`, um `'` em
 # comentário, `\2>&1;`):
 # - aspas simples, aspas duplas e barra invertida: `;&|(){}` e quebra de linha só
 #   partem FORA de aspas (senão o `(escopo)` de uma mensagem de commit vira
@@ -24,8 +24,8 @@
 # heredoc (`<<`), `$'...'`, `$"..."`, `${...}` com operador, as marcas e o subscrito
 # do zsh (`$=X`, `$~X`, `$^X`, `$X[...]`), a conta do shell
 # (`$((...))`, `$[...]`, `((...))`: ele executa a substituição escrita nela, mesmo
-# entre aspas simples) e barra invertida no fim da linha. A trava nega o comando inteiro; o cobrar-docs.sh ignora a anotação, e
-# para ele o corte segue o de sempre (parte na crase e nas chaves).
+# entre aspas simples) e barra invertida no fim da linha. O cobrar-docs.sh ignora a anotação (era a
+# trava que negava o comando inteiro), e para ele o corte segue o de sempre (parte na crase e nas chaves).
 #
 # Com -v listar=1 o arquivo funciona sozinho: lê o comando da entrada e imprime
 # um segmento por linha, sem as marcas.

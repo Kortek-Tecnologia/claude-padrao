@@ -142,8 +142,8 @@ listados no índice dele (sem `@`: import carrega sempre e não economiza contex
    houver outro: é o atalho da Store, que abre devagar) e `<HOME>` = o home com `/` (no Git Bash, `cygpath -m "$HOME"`; trocar as
    barras do caminho do Windows à mão come as barras). Copie `<plugin>/statusline/statusline.py`
    para `~/.claude/` (rodar a skill de novo o atualiza; o hook de abertura avisa se ficar
-   velho). Apague `~/.claude/subagent-statusline.py`, se houver: a linha dos subagents roda
-   direto do plugin. Apague as sobras e o que foi migrado.
+   velho). Apague `~/.claude/subagent-statusline.py`, se houver: é obsoleto, o padrão
+   não traz linha dos subagents. Apague as sobras e o que foi migrado.
 2. Valide todo JSON tocado (`jq empty <arquivo>`).
 3. Confira: `printf '{}' | CLAUDE_PROJECT_DIR=<raiz> sh <plugin>/scripts/conferir-padrao.sh` não
    imprime nada, e rodar o inventário de novo mostra o global vazio.
