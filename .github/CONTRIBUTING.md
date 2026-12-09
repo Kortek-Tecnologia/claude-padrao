@@ -15,7 +15,7 @@ código.
 ## Ambiente
 
 - Linux, macOS, ou Windows com Git Bash.
-- `jq`, Python 3.9+ e Claude Code 2.1.326+ (para `claude plugin validate` e `claude plugin test`).
+- `jq`, Python 3.9+ e Claude Code 2.1.326+ (para `claude plugin validate`).
 
 ## Regras do código
 
@@ -24,10 +24,10 @@ código.
   `[[ ]]`, sem array, sem `[[:classe:]]` nem `{n}` no awk.
 - Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: onde um
   `case` ou um glob resolve, não abra `cat`, `sed` nem `ls`.
-- A trava de leitura e a conferência do padrão falham fechadas (sem `jq`, negam ou se calam). Os
-  lembretes da documentação e da revisão e o das pendências falham abertos. Mantenha cada um como está.
+- A trava de leitura e o hook de modelo falham fechados (sem `jq`, negam). A conferência do
+  padrão se cala, e os lembretes da documentação, da revisão e das pendências falham abertos.
+  Mantenha cada um como está.
 - Python só com a biblioteca padrão, rodado por `scripts/py.sh`.
-- TypeScript só no mod (`hooks/register.ts`), sem dependência.
 - Arquivos em LF.
 
 ## Verificação
@@ -35,7 +35,6 @@ código.
 ```
 bash scripts/testar.sh
 claude plugin validate --strict .
-claude plugin test .
 ```
 
 O `testar.sh` confere as decisões dos hooks e leva alguns minutos. Regra nova num hook vem com
@@ -44,8 +43,7 @@ shell): o que passa e o que é recusado. Regra da trava de leitura vem
 também com o caso no bloco do zsh, que roda o comando no shell de verdade quando ele existe. O
 CI roda o mesmo no Ubuntu, no Windows e no macOS e valida o plugin e os diagramas Mermaid.
 
-O que abre sessão do Claude custa e não é exigido em PR: a avaliação do revisor
-(`avaliacao/revisor/`), o benchmark do ganho (`avaliacao/ganho/`) e o teste de ponta a ponta
+O que abre sessão do Claude custa e não é exigido em PR: o teste de ponta a ponta
 das skills. Se rodou, diga no PR o que rodou e o resultado.
 
 ## No mesmo commit
@@ -53,8 +51,7 @@ das skills. Se rodou, diga no PR o que rodou e o resultado.
 A lista do que entra junto (docs, `version`, `CHANGELOG.md`, carimbo dos modelos) está no
 [modelo de PR](pull_request_template.md) (a `version` sobe porque o aviso de versão nova compara
 com ela; o teste cobra a entrada do CHANGELOG). O `CHANGELOG.md` é para quem usa: o que muda, se fecha
-furo (**Segurança**) e se pede o `/padrao:aplicar`. Se o trecho alterado também está no
-`README.en.md` (a versão curta em inglês), acerte lá. Carimbo: suba o `modelo X` da primeira
+furo (**Segurança**) e se pede o `/padrao:aplicar`. Carimbo: suba o `modelo X` da primeira
 linha, registre a soma em `scripts/testes/80-abertura.sh` e copie o arquivo para `docs/agente/` (o teste
 cobra as três coisas).
 

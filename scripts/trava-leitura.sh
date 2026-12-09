@@ -8,12 +8,13 @@
 # gravam ou falam com fora — e só aplica a trava quando a chamada vem de um
 # deles (`agent_type` da entrada do hook). Fora deles: silêncio.
 #
-# - Bash: passa pela trava de segmentos (so-le.awk).
+# - Bash: só comando de leitura, sem nada para o shell expandir (so-le.awk).
 # - Qualquer outra ferramenta do matcher (PowerShell, MCP...): negada inteira;
 #   o agente tem Read/Grep/Glob e o Bash travado. Ferramenta nova que executa
 #   ou grava entra no matcher do hooks.json.
-# - Sem jq, sem os .awk ou com o jq falhando: o agente que só lê é negado
+# - Sem jq, sem o so-le.awk ou com o jq falhando: o agente que só lê é negado
 #   (fechado por padrão); os demais seguem.
+# - Não tem chave em PADRAO_DESLIGAR: quem quer um agente que grava usa o executor.
 #
 # Custo: este hook roda em todo Bash, e no Windows abrir um processo custa de
 # 100 a 800 ms. A sessão principal sai sem abrir nenhum (a entrada é lida pelo
@@ -37,17 +38,18 @@ sem_analise() {
   exit 0
 }
 command -v jq >/dev/null 2>&1 || sem_analise "jq ausente"
-[ -r "$aqui/segmentos.awk" ] && [ -r "$aqui/so-le.awk" ] || sem_analise "segmentos.awk ou so-le.awk ausente"
+[ -r "$aqui/so-le.awk" ] || sem_analise "so-le.awk ausente"
 
-# Um jq tira o agente, a ferramenta e o comando; o awk decide (so-le.awk). O jq
-# que falha (entrada cortada, erro ao abrir) não devolve nada: sem o tipo o awk
-# não tem como decidir e sai com 3, e a chamada cai na saída de quem não tem jq.
+# Um jq tira o agente, a ferramenta e o comando (os três de uma vez: se um falha,
+# não sai nenhum); o awk decide (so-le.awk). O jq que falha (entrada cortada,
+# `tool_input` que não é objeto) não devolve nada: sem o tipo o awk sai com 3, e
+# qualquer saída diferente de 0 cai na saída de quem não tem jq.
 # Os dois seguem num pipe só (rodam juntos: em série a trava ficava ~50 ms mais
 # lenta no Windows).
-jq -r '(.agent_type // "" | tostring), (.tool_name // "Bash" | tostring), (.tool_input.command // "" | tostring)' 2>/dev/null <<EOF |
+jq -r '[(.agent_type // "" | tostring), (.tool_name // "Bash" | tostring), (.tool_input.command // "" | tostring)] | .[]' 2>/dev/null <<EOF |
 $entrada
 EOF
-  awk -v cab=1 -v so_leem="$SO_LEEM" -f "$aqui/segmentos.awk" -f "$aqui/so-le.awk"
+  awk -v so_leem="$SO_LEEM" -f "$aqui/so-le.awk"
 rc=$?
-[ "$rc" -eq 3 ] && sem_analise "o jq falhou"
-exit "$rc"
+[ "$rc" -eq 0 ] || sem_analise "o jq ou o awk falhou"
+exit 0

@@ -27,7 +27,7 @@ body:
       label: Peça
       options:
         - Hook de abertura (conferir-padrao)
-        - Hook de modelo ou o mod (agent.spawn, linha dos subagents)
+        - Hook de modelo
         - Trava de leitura
         - Lembrete da documentação
         - Lembrete da revisão

@@ -2,8 +2,8 @@
 # Checagens do arrumar: todo item traz os cinco campos, e o padrão de segredo casa token nos
 # formatos conhecidos, na árvore e no histórico, sem imprimir o valor; prosa não casa.
 CH=skills/arrumar/checagens.md
-itens=$(grep -c '^### [SC][0-9]' "$CH")
-[ "$itens" -ge 14 ] || { echo "divergiu: checagens com $itens itens"; FALHAS=$((FALHAS + 1)); }
+itens=$(grep -c '^### S[0-9]' "$CH")
+[ "$itens" -ge 7 ] || { echo "divergiu: checagens com $itens itens"; FALHAS=$((FALHAS + 1)); }
 for campo in 'Vale quando' 'Conferir' 'Desvio' 'Gravidade' 'Correção'; do
   n=$(grep -c "^- $campo: " "$CH")
   [ "$n" = "$itens" ] || { echo "divergiu: checagens: campo '$campo' em $n de $itens itens"; FALHAS=$((FALHAS + 1)); }
@@ -181,34 +181,4 @@ print(*(int(m.em_sandbox(c)) for c in sys.argv[2:]))' skills/medir/medir-modelos
   'git commit -m "arruma o sandbox"' 'cd /x && git commit -m a' \
   'cd "$(mktemp -d)" && git init -q && git commit -qm a; cd "C:/proj" && git commit -m real' | tr -d '\r')
 [ "$v" = "1 1 1 0 0 0 0" ] || { echo "divergiu: medir: em_sandbox devolveu '$v'"; FALHAS=$((FALHAS + 1)); }
-# C5 e C7: os filtros de execução desperdiçada, tirados do arquivo como o padrão de segredo.
-# s1 rodou por push e por pull_request (C5 conta a de push); a 1ª de main terminou com a 2ª já
-# aberta (C7); a cancelada não conta; outro workflow no mesmo commit não é duplicata.
-DUP=$(sed -n "s/^    DUP='\(.*\)'\$/\1/p" "$CH"); SUP=$(sed -n "s/^    SUP='\(.*\)'\$/\1/p" "$CH")
-TEMPO=$(sed -n "s/^    TEMPO='\(.*\)'\$/\1/p" "$CH")
-[ -n "$DUP" ] && [ -n "$SUP" ] && [ -n "$TEMPO" ] || { echo "divergiu: checagens sem os filtros DUP, SUP ou TEMPO"; FALHAS=$((FALHAS + 1)); }
-EXE=$(mktemp)
-ex() { printf '{"workflowName":"%s","event":"%s","headSha":"%s","headBranch":"%s","conclusion":"%s","createdAt":"2026-01-01T%s:00Z","updatedAt":"2026-01-01T%s:00Z"}\n' "$@"; }
-{ ex ci push s1 f success 10:00 10:01; ex ci pull_request s1 f success 10:00 10:02
-  ex ci push s2 main success 11:00 11:05; ex ci push s3 main success 11:02 11:04
-  ex ci push s4 main cancelled 12:00 12:03; ex ci push s5 main success 12:01 12:02
-  ex rel push s2 main success 11:00 11:10; } | jq -s . >"$EXE"
-for par in "C5|$DUP|{\"execucoes\":1,\"segundos\":60}" "C7|$SUP|{\"execucoes\":1,\"segundos\":300}"; do
-  id=${par%%|*}; quer=${par##*|}; filtro=${par#*|}; filtro=${filtro%|*}
-  tem=$(jq -c "$filtro | $TEMPO" "$EXE" 2>&1 | tr -d '\r')
-  [ "$tem" = "$quer" ] || { echo "divergiu: checagem $id devolveu '$tem', esperado '$quer'"; FALHAS=$((FALHAS + 1)); }
-done
-rm -f "$EXE"
-# C6: commit raiz não tem pai — sem `--root` o diff-tree vem vazio e ele contaria como "só
-# documentação" (achado na sessão real do arrumar). O comando do arquivo, num repositório de um
-# commit com código, não pode devolver o commit.
-C6=$(sed -n 's/^  `\(git diff-tree .*\) || echo <sha>`$/\1/p' "$CH")
-case "$C6" in *"--root <sha>"*) ;; *) echo "divergiu: checagem C6 sem --root no diff-tree: '$C6'"; FALHAS=$((FALHAS + 1)) ;; esac
-REPO=$(mktemp -d)
-(cd "$REPO" && git init -q . && git config user.email t@t && git config user.name t &&
-  echo x >app.php && echo y >README.md && git add . && git commit -qm um) >/dev/null 2>&1
-sha=$(cd "$REPO" && git rev-parse HEAD)
-dev=$(cd "$REPO" && eval "$(printf '%s' "$C6" | sed "s/<sha>/$sha/")" || echo so-doc)
-[ -z "$dev" ] || { echo "divergiu: checagem C6 tratou o commit raiz como so documentacao"; FALHAS=$((FALHAS + 1)); }
-rm -rf "$REPO"
 

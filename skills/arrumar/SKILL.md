@@ -1,6 +1,6 @@
 ---
 name: arrumar
-description: Audita e corrige a documentação, a infraestrutura, a estrutura de arquivos (por convenção), as versões fixadas e o CLAUDE.md do projeto — levanta tudo, volta com o plano completo para um único OK e, aprovado, executa todos os lotes, um commit por lote num branch novo, sem push. O padrao:executor aplica, o padrao:revisor confere e a verificação roda de verdade.
+description: Audita e corrige a documentação, a infraestrutura, a estrutura de arquivos (por convenção), as versões fixadas e o CLAUDE.md do projeto — levanta tudo, volta com o plano completo para um único OK e, aprovado, executa todos os lotes, um commit por lote num branch novo, sem push. O padrao:executor aplica, a verificação roda de verdade e o padrao:revisor confere o conjunto no fim.
 argument-hint: "[foco opcional — ex.: só docs, só infra, só a estrutura, só as versões, só o CLAUDE.md]"
 disable-model-invocation: true
 ---
@@ -14,8 +14,8 @@ Três fases numa invocação só:
    `CLAUDE.md`. Só lê o repositório; grava em `_audit/`.
 2. **Plano e um OK**: o plano completo em lotes, com cada dúvida já respondida pela opção
    recomendada. Uma pergunta ao usuário: aprovar.
-3. **Executar tudo**: num branch novo, lote a lote — executor aplica, revisor confere, você roda
-   a verificação, marca os ids e faz um commit por lote. Sem push. Relatório no fim.
+3. **Executar tudo**: num branch novo, lote a lote — executor aplica, você roda a verificação, marca
+   os ids e faz um commit por lote; no fim, o revisor confere o conjunto. Sem push. Relatório no fim.
 
 Foco: **$ARGUMENTS** (vazio = tudo). Com foco, levante e planeje só a parte pedida (ex.: "só
 docs" pula a trilha B; "só a estrutura" e "só as versões" fazem só essas checagens da trilha B; "só o CLAUDE.md" faz só a carga fixa) e registre o recorte em `ESCOPO.md`.
@@ -161,28 +161,27 @@ usuário viaja junto e não entra em commit nenhum.
    real; decisão que a ficha não cobre → pare e devolva a pergunta. Pergunta do executor:
    responda com o plano, `SISTEMA.md` ou `INFRA.md`; sem resposta lá, a opção que muda menos o
    repositório — e registre para o relatório.
-3. **Revisor** (`padrao:revisor`), em todo lote, grande ou pequeno — aqui a execução corre sem
-   o usuário olhando: o `git diff` do lote, os arquivos novos dele (o diff não mostra arquivo
-   sem rastreio: liste-os pelo `git status --short`), a ficha e a verificação; peça achados
-   com `arquivo:linha` — o que fugiu da ficha, quebrou ou faltou. Achado real → devolva ao mesmo
-   executor com `SendMessage`, só aquele ponto (parou no teto de turnos: retome-o igual). No
-   máximo duas voltas; o que sobrar fica aberto.
-4. **Verificação — você**: rode cada comando da ficha e guarde a saída real, só com o que o
+3. **Verificação — você**: rode cada comando da ficha e guarde a saída real, só com o que o
    ambiente já tem rodando — não ligue serviço nem aplicativo para verificar (Docker Desktop
    parado, banco fora do ar). Comando que o ambiente não tem ou serviço parado = `não verificado`,
    nunca `passou`. Marque `resolvido` em `PENDENCIAS.md` só os ids cuja verificação passou (só a
    coluna status); verifique antes do commit, para a mensagem e a situação baterem.
-5. **Commit**: `git add` só dos arquivos que o lote mudou (compare o `git status` de antes e de
+4. **Commit**: `git add` só dos arquivos que o lote mudou (compare o `git status` de antes e de
    depois; nunca `-A` nem `.`) e `git commit -m "arrumar: lote <n> — <título>" -- <esses
    arquivos>` (com os caminhos, o que o usuário já tinha no índice fica fora do commit), com
    `(parcial)` no fim se algum id ficou aberto. Hook de commit recusou → volte ao executor uma
    vez; persistindo, é bloqueio (o lote seguinte misturaria as mudanças). Estes commits não
    passam pelo `atualizar-docs`: o plano já cuidou da documentação. O lembrete do commit
    (`cobrar-docs.sh`) os deixa passar porque a mensagem começa por `arrumar: lote `: mantenha.
-6. **Situação** no `PLANO.md`: `feito (<hash>)`, `parcial (<hash>; ids abertos)` ou
+5. **Situação** no `PLANO.md`: `feito (<hash>)`, `parcial (<hash>; ids abertos)` ou
    `pulado (motivo)`.
 
-**Depois do último lote**, confira o conjunto: carga fixa medida de novo (como em `levantar.md`); o índice
+**Depois do último lote**, uma revisão só, do conjunto (`padrao:revisor`; revisar cada lote
+encarece sem achar mais): passe o `git diff <origem>..HEAD`, os arquivos novos, as fichas e
+as verificações; peça achados com `arquivo:linha` — o que fugiu da ficha, quebrou ou faltou.
+Achado real → devolva ao executor do lote com `SendMessage`, só aquele ponto (parou no teto de
+turnos: retome-o igual), refaça a verificação dele e faça um commit novo, `arrumar: lote <n> — correção da revisão`; no máximo duas voltas, o que
+sobrar fica aberto. Depois confira o conjunto: carga fixa medida de novo (como em `levantar.md`); o índice
 `## Contexto sob demanda` (todo `docs/agente/*.md`, menos `padrao-*`, tem linha; toda linha
 aponta para arquivo que existe; nenhuma usa `@`); links e âncoras entre os .md; nenhum arquivo
 de código mudou fora de comentário ou docstring nem foi movido (`git diff --stat -M

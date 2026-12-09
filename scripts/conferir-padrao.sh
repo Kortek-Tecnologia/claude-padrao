@@ -14,28 +14,21 @@
 #    (fonte única). O .claude/settings.local.json vence o do projeto: a mesma
 #    chave lá, com outro valor, é acusada (ausente ou igual, passa).
 #    `CLAUDE_CODE_DISABLE_AUTO_MEMORY` vence `autoMemoryEnabled`
-#    nos dois sentidos: por isso basta conferir o env. Checkpoints ligados:
-#    sem `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` (versões antigas o punham).
-#    Também no .claude/settings.json: as regras de `permissions.deny` e `permissions.ask` do
+#    nos dois sentidos: por isso basta conferir o env. Também no .claude/settings.json: as regras de `permissions.deny` e `permissions.ask` do
 #    modelo (o projeto pode ter mais) e o `outputStyle` igual ao do modelo; o `outputStyle` do
 #    settings.local.json é preferência pessoal e não é conferido.
 # 2. Global limpo: ~/.claude/settings.json só com permissions.defaultMode,
 #    skipDangerousModePermissionPrompt, autoMode (o que o usuário decidiu manter: só
 #    vale no global), autoMemoryEnabled e statusLine
 #    (interface do terminal: vale em qualquer pasta, inclusive no home), com o
-#    script em ~/.claude igual ao do plugin. A linha dos subagents vem do
-#    mod do plugin (hooks/register.ts): `subagentStatusLine` no global é obsoleta
-#    (por isso é chave fora do padrão) e a cópia antiga do script é sobra. Nada
-#    de CLAUDE.md, agents, commands, skills, output-styles, rules ou workflows
+#    script em ~/.claude igual ao do plugin. Nada de CLAUDE.md, agents, commands, skills, output-styles, rules ou workflows
 #    em ~/.claude; nenhum MCP de escopo user nem local deste projeto no
 #    ~/.claude.json; nenhuma memória deste projeto em ~/.claude/projects. O
 #    `/model` grava no global — por isso o 2. O effort que o `/effort` salva
 #    (`modelSettings` só com `effortLevel`, ou o `effortLevel` antigo) passa: o
 #    `modelSettings` do projeto vence o do usuário, e toda sessão abre em medium.
-#    De `env`, passa só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o /padrao:code-mode
-#    a grava): o Claude Code a descarta dos settings de projeto, então o Code
-#    Mode só liga daqui. `advisorModel` no global (o `/advisor` grava lá) é chave
-#    fora do padrão: o /padrao:advisor a põe no settings.local.json do projeto.
+#    De `env`, passa só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`: o Claude Code só a
+#    lê do global, que descarta a variável dos settings de projeto.
 # 3. Sem fallback: nenhum `fallbackModel` no settings.json nem no local.
 # 4. Nada do app: `disableClaudeAiConnectors: true` no .claude/settings.json
 #    (conectores MCP do claude.ai) e `syncClaudeAiPlugins: false` no
@@ -52,8 +45,8 @@
 #    do projeto trazem o carimbo `modelo X` da 1ª linha do arquivo de
 #    skills/aplicar/modelos de onde saíram. Compara só o carimbo, não o texto:
 #    quem grava no projeto é o Claude, e espaço ou CRLF dariam aviso falso.
-# 7. Variáveis que furam a política, no `env` do settings do projeto e do local
-#    e no ambiente do hook: `CLAUDE_CODE_EFFORT_LEVEL` vence o `effort` do frontmatter
+# 7. Variáveis que furam a política, no ambiente do hook (o `env` dos settings do projeto
+#    e do local chega até ele por aí): `CLAUDE_CODE_EFFORT_LEVEL` vence o `effort` do frontmatter
 #    e o da chamada; `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` ignora o `model` do
 #    frontmatter e da chamada; com `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` o hook
 #    recebe o nome do teammate no lugar do tipo do agente (a trava não o reconhece).
@@ -69,13 +62,11 @@
 # `PADRAO_DESLIGAR` (env do settings do projeto) desliga peças: `abertura` cala este hook
 # inteiro, `global` pula as conferências do que mora no ~/.claude e ~/.claude.json (itens 2
 # e a memória do projeto); as do projeto e a de versão nova seguem. Quando há peça desligada
-# (e `abertura` não é uma delas), uma linha avisa quais, e outra acusa valor que não é peça.
-# `PADRAO_MODELO_PLANO|EXECUCAO|REVISAO|COLETA` (modelo de cada papel) ganham uma nota quando
-# trocam o padrão do papel e uma por valor inválido; também são notas, e `abertura` as cala.
+# (e `abertura` não é uma delas), uma nota avisa quais.
 # desligada PECA (scripts/desligada.sh): a peça está em PADRAO_DESLIGAR (vírgula, espaço, tab ou
 # quebra de linha), sem abrir processo. Sem o arquivo, nada fica desligado.
 case "$0" in */*) aqui=${0%/*} ;; *) aqui=. ;; esac
-if [ -r "$aqui/desligada.sh" ]; then . "$aqui/desligada.sh"; else desligada() { return 1; }; normaliza_lista() { lista=; }; fi
+if [ -r "$aqui/desligada.sh" ]; then . "$aqui/desligada.sh"; else desligada() { return 1; }; fi
 # (a variável não pode ser `_`: no shell ela vale o último argumento do comando
 # anterior, nunca fica vazia, e o laço não terminaria)
 while IFS= read -r linha || [ -n "$linha" ]; do :; done
@@ -126,9 +117,6 @@ $t_pub
 EOF
 saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   def obj: (try fromjson catch null) | if type == "object" then . else null end;
-  # valor de env presente (qualquer um) / ligado (nao vazio, 0 nem false)
-  def preenchida: . != null and (tostring != "");
-  def ligada: . != null and (tostring | . != "" and . != "0" and . != "false");
   # modelSettings que só guarda effort por modelo (o que o /effort grava)
   def so_effort: type == "object"
     and ([.[] | if type == "object" then keys[] else "?" end] - ["effortLevel"] | length) == 0;
@@ -152,16 +140,6 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   | ([[$P, ".claude/settings.json"], [$L, ".claude/settings.local.json"]][]
     | select(.[0] != null and (.[0] | has("fallbackModel")))
     | "fallbackModel em \(.[1]) (o padrao e sem fallback: tire a chave)"),
-  # variaveis de env que furam a politica; `env` que nao e objeto vale como vazio
-  ([[$P, ".claude/settings.json"], [$L, ".claude/settings.local.json"]][]
-    | select(.[0] != null) | .[1] as $f
-    | (.[0].env | if type == "object" then . else {} end) as $e
-    | (if ($e.CLAUDE_CODE_EFFORT_LEVEL | preenchida) then
-        "env.CLAUDE_CODE_EFFORT_LEVEL em \($f) vence o effort do projeto e o dos agentes: tire a chave" else empty end),
-      (if ($e.CLAUDE_CODE_SUBAGENT_MODEL_FORCE | ligada) then
-        "env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE em \($f) poe todo subagent num modelo so (coletor e leitor saem do haiku): tire a chave" else empty end),
-      (if ($e.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS | ligada) then
-        "agent teams ligado (env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS em \($f)): subagent com nome vira teammate, que a trava de leitura nao reconhece, e cada um e uma sessao a mais: tire a chave" else empty end)),
   (if ($P.disableClaudeAiConnectors // false) != true then
     "conectores MCP do claude.ai ligados (disableClaudeAiConnectors: true no .claude/settings.json)" else empty end),
   (if ($L.syncClaudeAiPlugins | tostring) != "false" then
@@ -205,8 +183,6 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
     | select($tem != $quer)
     | "outputStyle do projeto e '\''\($tem)'\'', o padrao e '\''\($quer)'\'' (.claude/settings.json)"
   else empty end),
-  (if $P and (try ($P.env | has("CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING")) catch false) then
-    "checkpoints (/rewind) desligados: tire env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING do .claude/settings.json" else empty end),
   (if $P and ((try $P.extraKnownMarketplaces["claude-padrao"].autoUpdate catch false) != true) then
     "atualizacao automatica do padrao desligada (extraKnownMarketplaces.claude-padrao.autoUpdate no .claude/settings.json)" else empty end),
   (if $vi != "" and $vp != "" and $vi != $vp then
@@ -251,30 +227,25 @@ notas=
 nota() { notas="${notas:+$notas
 }- $1"; }
 
-# Variaveis no ambiente deste processo (export no shell, ou env de um settings): o jq
-# so ve o que esta nos settings do projeto; o que ele ja citou nao se repete.
+# Variaveis no ambiente deste processo (export no shell, ou env de um settings, que chega
+# ao hook por aqui).
 case "${CLAUDE_CODE_EFFORT_LEVEL:-}" in
   "") ;;
-  *) case "$achados" in *CLAUDE_CODE_EFFORT_LEVEL*) ;; *)
-       anota "CLAUDE_CODE_EFFORT_LEVEL no ambiente da sessao (exportada no shell ou no env de um settings) vence o effort do projeto e o dos agentes: tire de onde ela vem" ;; esac ;;
+  *) anota "CLAUDE_CODE_EFFORT_LEVEL no ambiente da sessao (exportada no shell ou no env de um settings) vence o effort do projeto e o dos agentes: tire de onde ela vem" ;;
 esac
 case "${CLAUDE_CODE_SUBAGENT_MODEL_FORCE:-}" in
   ""|0|false) ;;
-  *) case "$achados" in *CLAUDE_CODE_SUBAGENT_MODEL_FORCE*) ;; *)
-       anota "CLAUDE_CODE_SUBAGENT_MODEL_FORCE no ambiente da sessao (exportada no shell ou no env de um settings) poe todo subagent num modelo so (coletor e leitor saem do haiku): tire de onde ela vem" ;; esac ;;
+  *) anota "CLAUDE_CODE_SUBAGENT_MODEL_FORCE no ambiente da sessao (exportada no shell ou no env de um settings) poe todo subagent num modelo so (coletor e leitor saem do haiku): tire de onde ela vem" ;;
 esac
 case "${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-}" in
   ""|0|false) ;;
-  *) case "$achados" in *CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS*) ;; *)
-       anota "agent teams ligado (CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS no ambiente da sessao): subagent com nome vira teammate, que a trava de leitura nao reconhece, e cada um e uma sessao a mais: tire de onde ela vem" ;; esac ;;
+  *) anota "agent teams ligado (CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS no ambiente da sessao): subagent com nome vira teammate, que a trava de leitura nao reconhece, e cada um e uma sessao a mais: tire de onde ela vem" ;;
 esac
 
 orig="$plugin/statusline/statusline.py"
 if [ -z "$sem_global" ] && [ -r "$orig" ] && ! cmp -s "$orig" "$g/statusline.py"; then
   anota "~/.claude/statusline.py ausente ou diferente da do plugin"
 fi
-[ -z "$sem_global" ] && [ -e "$g/subagent-statusline.py" ] &&
-  anota "~/.claude/subagent-statusline.py sobrou (a linha dos subagents agora vem do plugin)"
 # carimbo ARQUIVO MARCA: o X de `modelo X` na 1ª linha do arquivo que casa com a
 # marca. A marca vem ancorada no começo da linha: prosa do projeto que cite o
 # marcador ("o bloco fica entre <!-- padrao:inicio e ...") não pode valer por ele.
@@ -362,67 +333,14 @@ if [ -z "$sem_global" ] && [ -r "$HOME/.claude.json" ]; then
   [ -n "$mcp" ] && anota "MCP fora do projeto (~/.claude.json): $mcp"
 fi
 
-# Peças desligadas por PADRAO_DESLIGAR: o que está desligado e o que não é peça. Sai mesmo
-# sem mais nada a avisar (quem desligou não pode esquecer). `abertura` já saiu lá em cima.
+# Peças desligadas por PADRAO_DESLIGAR: sai mesmo sem mais nada a avisar (quem desligou não
+# pode esquecer). `abertura` já saiu lá em cima.
 if [ -n "${PADRAO_DESLIGAR:-}" ]; then
   validas=
-  for peca in global modelo docs revisao pendencias compactacao linha; do
+  for peca in global modelo docs revisao pendencias compactacao; do
     desligada "$peca" && validas="${validas:+$validas, }$peca"
   done
   [ -n "$validas" ] && nota "desligado neste projeto (PADRAO_DESLIGAR): $validas"
-  sem_efeito=
-  trava=
-  # O texto vem de fora (o env do settings de um repositório clonado) e vai para o modelo: só a
-  # 1ª linha (normalizada em só vírgulas, em $lista), cada valor em até 20 caracteres e no
-  # máximo 6 valores, sem abrir processo. As peças válidas das outras linhas já valeram acima.
-  normaliza_lista "${PADRAO_DESLIGAR%%"$nl"*}"
-  resto=$lista
-  quantos=0
-  while [ -n "$resto" ]; do
-    item=${resto%%,*}
-    case "$resto" in *,*) resto=${resto#*,} ;; *) resto= ;; esac
-    corte=${item#????????????????????}
-    [ "$corte" = "$item" ] || item=${item%"$corte"}
-    case "$item" in
-      "" | abertura | global | modelo | docs | revisao | pendencias | compactacao | linha) ;;
-      leitura | trava) trava=1; sem_efeito="${sem_efeito:+$sem_efeito, }$item" ;;
-      *)
-        quantos=$((quantos + 1))
-        if [ "$quantos" -le 6 ]; then sem_efeito="${sem_efeito:+$sem_efeito, }$item"
-        elif [ "$quantos" -eq 7 ]; then sem_efeito="$sem_efeito, ..."; fi ;;
-    esac
-  done
-  if [ -n "$sem_efeito" ]; then
-    [ -n "$trava" ] && sem_efeito="$sem_efeito (a trava de leitura nao se desliga)"
-    nota "PADRAO_DESLIGAR tem valor sem efeito: $sem_efeito"
-  fi
-fi
-
-# Modelo de cada papel (PADRAO_MODELO_*, no env do projeto): o que difere do padrão numa linha
-# só, na ordem plano, execucao, revisao, coleta; valor que não é haiku|sonnet|opus, uma linha
-# cada (o texto vem de fora: só a 1ª linha dele e no máximo 40 caracteres, sem abrir processo).
-diferem=
-invalidas=
-# papel_modelo PAPEL VARIAVEL PADRAO VALOR
-papel_modelo() {
-  case "$4" in
-    "" | "$3") ;;
-    haiku | sonnet | opus) diferem="${diferem:+$diferem, }$1=$4" ;;
-    *)
-      valor=${4%%"$nl"*}
-      corte=${valor#????????????????????????????????????????}
-      # (valor com menos de 40 caracteres: o padrão não casa e $corte volta igual a ele)
-      [ "$corte" = "$valor" ] || valor=${valor%"$corte"}
-      invalidas="${invalidas:+$invalidas$nl}- $2=$valor sem efeito (vale haiku, sonnet ou opus): fica $3" ;;
-  esac
-}
-if ! desligada modelo; then
-  papel_modelo plano PADRAO_MODELO_PLANO opus "${PADRAO_MODELO_PLANO:-}"
-  papel_modelo execucao PADRAO_MODELO_EXECUCAO sonnet "${PADRAO_MODELO_EXECUCAO:-}"
-  papel_modelo revisao PADRAO_MODELO_REVISAO sonnet "${PADRAO_MODELO_REVISAO:-}"
-  papel_modelo coleta PADRAO_MODELO_COLETA haiku "${PADRAO_MODELO_COLETA:-}"
-  [ -z "$diferem" ] || nota "modelo por papel neste projeto (PADRAO_MODELO_*): $diferem"
-  [ -z "$invalidas" ] || notas="${notas:+$notas$nl}$invalidas"
 fi
 
 [ -n "$achados" ] || [ -n "$notas" ] || exit 0

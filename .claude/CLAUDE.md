@@ -11,17 +11,15 @@ commit (o CI valida o plugin e os diagramas Mermaid; `.github/scripts/validar-me
 
 Só o que a árvore de pastas e os cabeçalhos dos arquivos não mostram:
 
-- `scripts/so-le.sh`: núcleo da trava sem o filtro de `agent_type`; o `testar.sh` exercita ele e o hook.
 - `scripts/desligada.sh`: não é hook; é carregada com `.` pelos scripts que leem o `PADRAO_DESLIGAR`.
 - `skills/`: o `SKILL.md` do `arrumar` e o do `aplicar` ficam abaixo de 15 KB (voltam inteiros depois da compactação); `atualizar-docs` fica fora do menu (o `cobrar-docs.sh` a cobra).
-- `avaliacao/`: `--conferir` não custa; a rodada de verdade (`--rodar`) é paga.
-- `README.en.md`: repete tabelas, requisitos, números e peças do `PADRAO_DESLIGAR` do README; mudou lá, mude nela.
+- `scripts/segmentos.*`: o corte de comando do `cobrar-docs.sh`; a trava de leitura não o usa.
 - `.claude/rules/`: regras presas a caminhos (`paths:`).
 
 ## Regras
 
-- Regra que só vale para certos caminhos mora em `.claude/rules/` (com `paths:`) e carrega quando o Claude lê arquivo de lá: scripts e hooks (sh, awk, jq, custo de processo, `env.PADRAO_*` lidas pelo hook), Python, o mod em TypeScript e os modelos do `aplicar` (carimbo).
-- Configuração por projeto vem só por `env.PADRAO_*`.
+- Regra que só vale para certos caminhos mora em `.claude/rules/` (com `paths:`) e carrega quando o Claude lê arquivo de lá: scripts e hooks (sh, awk, jq, custo de processo, `PADRAO_DESLIGAR`), Python e os modelos do `aplicar` (carimbo).
+- Configuração por projeto vem só por `env.PADRAO_*` (`PADRAO_DESLIGAR`, `PADRAO_VERIFICACAO`). Peça nova entra só se mantém um padrão de trabalho ou de organização; o que é opcional, experimento ou medição pontual fica fora do plugin (a 3.0.0 tirou o que tinha entrado assim).
 - `version` no `.claude-plugin/plugin.json`: o aviso de versão nova compara com ela.
   Toda mudança publicada sobe a `version` (semver) e ganha a entrada dela no `CHANGELOG.md`
   (para quem usa; o `testar.sh` cobra; a release no GitHub sai desse texto). O `marketplace.json` da raiz
@@ -47,10 +45,9 @@ Só o que a árvore de pastas e os cabeçalhos dos arquivos não mostram:
 Vale para o `/code-review` local e o `padrao:revisor` (o `/code-review` não lê `REVIEW.md`; esse
 arquivo só serve ao Code Review gerenciado do GitHub).
 
-- Não reporte nada em `avaliacao/revisor/base/` nem nos diffs de `avaliacao/revisor/casos.py`:
-  são defeitos plantados para avaliar o revisor. `docs/agente/padrao-*.md` são cópias que o
-  `testar.sh` confere.
-- Grave: a trava de leitura deixar gravar ou executar; hook que falha aberto onde fecha (ou o
+- `docs/agente/padrao-*.md` são cópias que o `testar.sh` confere: não reporte nelas.
+- Grave: a trava de leitura deixar gravar ou executar, ou passar a interpretar o shell (ela nega
+  o que teria de interpretar: variável, substituição, várias linhas); hook que falha aberto onde fecha (ou o
   contrário); sh ou awk fora do POSIX; processo novo no caminho de toda chamada; mudança
   publicada sem `version` nova e entrada no `CHANGELOG.md`; modelo de `skills/aplicar/modelos/`
   sem carimbo novo; crédito da `statusline.py` removido.
@@ -60,18 +57,17 @@ arquivo só serve ao Code Review gerenciado do GitHub).
 
 `bash scripts/testar.sh`: decisões dos seis hooks, scripts Python, carimbos e cópias do padrão; não
 cobre o texto das skills. Os casos moram em `scripts/testes/<tema>.sh`, carregados em ordem pelo
-`testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .` (e `claude plugin test .` se o
-mod mudou). O CI roda no Ubuntu (dash, mawk), no Windows (Git Bash) e no macOS (bash 3.2, BSD, zsh).
+`testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .`. O CI roda no Ubuntu (dash, mawk), no Windows (Git Bash) e no macOS (bash 3.2, BSD, zsh).
 Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 2.20.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
 pessoal); global limpo. Se o hook do plugin `padrao` avisar que algo saiu do lugar (o `/model`
 grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama esse comando.
 
-**Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku`. São os modelos padrão dos papéis; o projeto os troca por `env.PADRAO_MODELO_*` (detalhe em `docs/agente/padrao-modelos.md`).
+**Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku` (detalhe em `docs/agente/padrao-modelos.md`).
 
 | Papel | Agente |
 |---|---|

@@ -1,7 +1,6 @@
 # shellcheck shell=sh
-# Biblioteca dos hooks PreToolUse (sourced; não é hook). O corte em segmentos
-# mora em segmentos.awk, no mesmo diretório — o mesmo arquivo que a trava de
-# leitura (so-le.awk) usa, para as duas não divergirem.
+# Biblioteca do cobrar-docs.sh (sourced; não é hook). O corte em segmentos mora
+# em segmentos.awk, no mesmo diretório. A trava de leitura não usa este corte.
 #
 # Quem dá source define antes SEGMENTOS_DIR, a pasta deste arquivo (um script
 # lido por source não sabe onde está).

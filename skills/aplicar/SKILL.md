@@ -11,12 +11,10 @@ Regra: **tudo no projeto, global limpo.** No `~/.claude/settings.json` ficam só
 `autoMemoryEnabled: false`, para pasta sem o padrão não criar memória no global (nos projetos o
 auto memory também fica desligado: contexto vai no `CLAUDE.md` da pasta), e `statusLine`: é
 interface do terminal e tem de aparecer em qualquer pasta, inclusive no home — script em
-`~/.claude/statusline.py`. A linha dos subagents vem de um mod do próprio plugin
-(`hooks/register.ts`), onde ele está ligado: `subagentStatusLine` no global é obsoleta e sai. As chaves
+`~/.claude/statusline.py`. `subagentStatusLine` no global é chave obsoleta e sai: o padrão não traz linha dos subagents. As chaves
 que o Claude Code recusa de projeto — `permissions.defaultMode` (bypass/auto só valem do escopo
 user), `skipDangerousModePermissionPrompt`, `autoMode` (só vale no global) e
-`env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code
-Mode, que o `/padrao:code-mode` liga e desliga) — ficam se o usuário já as tem; o padrão não as
+`env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code Mode) — ficam se o usuário já as tem; o padrão não as
 cria.
 
 Os modelos estão em `modelos/` e o inventário em `inventariar.py`, ao lado deste arquivo
@@ -144,8 +142,8 @@ listados no índice dele (sem `@`: import carrega sempre e não economiza contex
    houver outro: é o atalho da Store, que abre devagar) e `<HOME>` = o home com `/` (no Git Bash, `cygpath -m "$HOME"`; trocar as
    barras do caminho do Windows à mão come as barras). Copie `<plugin>/statusline/statusline.py`
    para `~/.claude/` (rodar a skill de novo o atualiza; o hook de abertura avisa se ficar
-   velho). Apague `~/.claude/subagent-statusline.py`, se houver: a linha dos subagents roda
-   direto do plugin. Apague as sobras e o que foi migrado.
+   velho). Apague `~/.claude/subagent-statusline.py`, se houver: é obsoleto, o padrão
+   não traz linha dos subagents. Apague as sobras e o que foi migrado.
 2. Valide todo JSON tocado (`jq empty <arquivo>`).
 3. Confira: `printf '{}' | CLAUDE_PROJECT_DIR=<raiz> sh <plugin>/scripts/conferir-padrao.sh` não
    imprime nada, e rodar o inventário de novo mostra o global vazio.

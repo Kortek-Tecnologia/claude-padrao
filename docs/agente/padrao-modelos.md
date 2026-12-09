@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 2.18.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo na família **5.5, com 1M de contexto** (nativo nela), fixado no `.claude/settings.json`:
@@ -16,9 +16,7 @@ muda sozinho quando sair versão nova. Subagent sem `model` roda em sonnet
 (`CLAUDE_CODE_SUBAGENT_MODEL`), não no Opus da sessão; agente com `model:` no frontmatter usa o
 dele; o `fork` roda no da sessão. Coleta pede `haiku` explícito. O hook corrige `Plan` para opus,
 `Explore`, coletor e leitor para haiku, revisor e executor para sonnet, e recusa `model` fora de
-`haiku|sonnet|opus`. Esses são os modelos padrão dos papéis; o projeto troca por
-`env.PADRAO_MODELO_PLANO`, `_EXECUCAO`, `_REVISAO` e `_COLETA` (haiku, sonnet ou opus) no
-`.claude/settings.json`: o hook corrige a chamada para o configurado e a abertura avisa.
+`haiku|sonnet|opus`.
 
 ## Quando a tarefa pede mais
 
@@ -54,8 +52,10 @@ própria sessão; a próxima volta ao padrão:
 | coletar — busca, leitura, resumo de log, saída de CI | `haiku` | `padrao:coletor` (só lê); `Explore` |
 
 Travados no hook: `Plan` em opus; `Explore`, coletor e leitor em haiku; revisor e executor
-em sonnet. Coletor, leitor, revisor e `Explore` só leem: o Bash deles passa por uma trava que
-recusa gravar, redirecionar e executar programa (sed e awk só com `--sandbox` logo após o nome);
+em sonnet. Coletor, leitor, revisor e `Explore` só leem: o Bash deles só aceita comando de
+leitura de uma lista curta (`cat`, `head`, `tail`, `wc`, `ls`, `grep`, `jq`, `git` de leitura),
+numa linha só, sem variável, substituição de comando nem redirecionamento para arquivo — busca
+e leitura de arquivo vão por Read, Grep e Glob;
 PowerShell, MCP e as ferramentas que executam ou gravam (Monitor, Workflow, CronCreate…)
 fechados. Coleta que exige julgamento ou escrita vai num `general-purpose` com sonnet.
 
@@ -93,12 +93,11 @@ nasce do branch padrão do remoto, não do seu HEAD: só serve a trabalho já pu
 - **`fork` herda a conversa inteira:** cada requisição dele relê todo o contexto da sessão, no
   modelo da sessão. Use só quando o subagent precisa da conversa; senão, um agente com ficha.
 - **Workflow:** nomeie o modelo de cada `agent()` (`haiku` na coleta) — sem ele o agente cai no
-  `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet). O hook de modelo em sh não vê o `agent()`; o mod do
-  plugin vê, onde os mods rodam: corrige o papel fixo e recusa Fable e Mythos (a recusa derruba
-  aquele `agent()` do script). O tamanho é orientado pelo `workflowSizeGuideline` do projeto
+  `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet). O hook de modelo não vê o `agent()` de um workflow:
+  ali vale o `model` que o script der. O tamanho é orientado pelo `workflowSizeGuideline` do projeto
   (`medium`: menos de 10 agentes).
 - **Agent teams fica desligado** (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`, experimental): com
   ele, subagent chamado com `name` vira teammate — uma sessão inteira a mais cada um — e a trava
   de leitura não o reconhece (o hook recebe o nome, não o tipo). O hook de abertura acusa a
-  variável, e o mod recusa `Explore`, coletor, leitor e revisor como teammate.
+  variável.
 - **Medir:** `/padrao:medir` (haiku em zero = coleta não delegada).

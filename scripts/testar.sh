@@ -9,13 +9,16 @@ command -v jq >/dev/null || { echo "jq ausente"; exit 1; }
 D=scripts
 
 FALHAS=0
-# rodar HOOK MODO: MODO=cmd embrulha a linha em {tool_input:{command}}; MODO=raw usa a linha como está.
+# rodar HOOK MODO: MODO=cmd embrulha a linha em {tool_input:{command}}; MODO=ro, no Bash de um
+# agente que só lê (padrao:coletor); MODO=raw usa a linha como está.
 rodar() {
   local hook="$1" modo="$2" esperado entrada saida obtido
   while IFS=$'\t' read -r esperado entrada; do
     [ -n "$esperado" ] || continue
     if [ "$modo" = cmd ]; then
       saida=$(printf '%s' "$entrada" | jq -Rs '{tool_input:{command:.}}' | sh "$D/$hook")
+    elif [ "$modo" = ro ]; then
+      saida=$(printf '%s' "$entrada" | jq -Rs '{agent_type:"padrao:coletor",tool_name:"Bash",tool_input:{command:.}}' | sh "$D/$hook")
     else
       saida=$(printf '%s' "$entrada" | sh "$D/$hook")
     fi

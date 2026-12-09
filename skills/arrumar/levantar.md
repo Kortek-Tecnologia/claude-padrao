@@ -46,8 +46,8 @@ desvio. O que o repositório não mostra (VPS, DNS, segredos em runtime, runner)
 
 **Checagens.** Depois do levantamento, confira você a lista de `checagens.md`, ao lado deste
 arquivo: segurança (segredo versionado ou no histórico, debug em produção, dependência
-vulnerável, permissão do CI, skill com efeito colateral que o modelo dispara sozinho), tempo de CI e execução de CI que não precisava ter rodado. Só o
-item cujo "Vale quando" bate, só com evidência, e os de CI só com o tempo ou a contagem medidos. Cada desvio entra no `INFRA.md` com o id da checagem.
+vulnerável, permissão do CI, skill com efeito colateral que o modelo dispara sozinho). Só o
+item cujo "Vale quando" bate, só com evidência. Cada desvio entra no `INFRA.md` com o id da checagem.
 
 **Padronização.** Em seguida, do mesmo jeito, a lista de `padronizacao.md`, ao lado deste
 arquivo: estrutura de arquivos por convenção (`E1`–`E7`: resíduo versionado, cópia no nome,

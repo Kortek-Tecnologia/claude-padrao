@@ -149,8 +149,8 @@ lib="$SEGMENTOS_DIR/segmentos.sh"
 # (`--git-dir x`) — nenhuma apareceu no histórico.
 arg="([^[:space:]\"']|\"[^\"]*\"|'[^']*')+"
 commit="^((then|do|else|time|command|exec|env|sudo)[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=($arg)?[[:space:]]+)*([^[:space:]\"']*[/\\\\])?git(\\.exe)?([[:space:]]+(-[Cc][[:space:]]+$arg|--?[A-Za-z][A-Za-z-]*(=$arg)?))*[[:space:]]+commit([[:space:]]|\$)"
-# Corpo de heredoc é texto, não comando: sai antes do corte. O segmentador é o
-# da trava, que parte na crase por segurança, e veria um commit em todo texto
+# Corpo de heredoc é texto, não comando: sai antes do corte. O segmentador
+# (`segmentos.sh`) parte na crase, e veria um commit em todo texto
 # que cita `git commit` (entrada de AGENT_LEARNINGS, doc gravada por `cat <<EOF`).
 # Só some o corpo que fecha: `<<` de aritmética ou entre aspas não tem linha de
 # fim, e o que vinha depois (talvez um commit) volta.
