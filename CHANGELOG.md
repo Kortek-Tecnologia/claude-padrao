@@ -8,6 +8,13 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 3.0.2 — 2026-12-16
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` mudou.
+
+- **`AGENT_LEARNINGS.md` só com o erro que se repete.** Entra o erro que custou retrabalho e se
+  repetiria em outra sessão; tropeço de uma vez só não vira regra lida em toda tarefa.
+
 ## 3.0.1 — 2026-12-09
 
 - **`/padrao:arrumar` não trata mais o `CHANGELOG` de quem usa como excesso.** A regra "sem
