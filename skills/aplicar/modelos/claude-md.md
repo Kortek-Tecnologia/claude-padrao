@@ -1,4 +1,4 @@
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.1.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.2; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -6,14 +6,13 @@ pessoal); global limpo. Se o hook do plugin `padrao` avisar que algo saiu do lug
 grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama esse comando.
 
 **Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku` (detalhe em `docs/agente/padrao-modelos.md`).
-Delegue quando a parte se separa e paga a releitura do subagent; ler alguns arquivos ou fazer uma busca, a sessão faz.
 
 | Papel | Agente |
 |---|---|
 | decidir e o difícil — plano, arquitetura, bug sem pista; a mudança de poucas chamadas de ferramenta, em sessão ainda curta | a sessão (opus); `Plan` |
 | executar lote com ficha fechada (arquivos, mudança, aceite, verificação que roda): o de muitos passos, e todo lote quando a sessão já está longa | `padrao:executor` (sonnet) |
 | revisar diff grande ou arriscado, antes do commit | `padrao:revisor` (sonnet, só lê) |
-| coletar em volume — busca ampla, muitos arquivos, log ou saída de CI longos | `padrao:coletor` (haiku, só lê); `Explore` |
+| coletar — busca, leitura, log, saída de CI | `padrao:coletor` (haiku, só lê); `Explore` |
 
 ### Decida e siga; pare só no irreversível
 

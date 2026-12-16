@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.1.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo na família **5.5, com 1M de contexto** (nativo nela), fixado no `.claude/settings.json`:
@@ -49,7 +49,7 @@ própria sessão; a próxima volta ao padrão:
 | decidir e o difícil — plano, arquitetura, revisão de invariante, bug sem pista; a mudança de poucas chamadas de ferramenta, em sessão ainda curta | `opus` | a sessão; `Plan` |
 | executar lote com ficha fechada (arquivos, mudança, critério de aceite, verificação que roda): o de muitos passos, e todo lote quando a sessão já está longa | `sonnet` | `padrao:executor` |
 | revisar diff grande ou arriscado contra plano e critério de aceite | `sonnet` | `padrao:revisor` (só lê) |
-| coletar em volume — busca ampla, muitos arquivos, resumo de log, saída de CI longos | `haiku` | `padrao:coletor` (só lê); `Explore` |
+| coletar — busca, leitura, resumo de log, saída de CI | `haiku` | `padrao:coletor` (só lê); `Explore` |
 
 Travados no hook: `Plan` em opus; `Explore`, coletor e leitor em haiku; revisor e executor
 em sonnet. Coletor, leitor, revisor e `Explore` só leem: o Bash deles só aceita comando de
