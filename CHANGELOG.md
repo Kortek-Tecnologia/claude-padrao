@@ -8,6 +8,17 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 3.1.0 — 2026-12-16
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` e o `docs/agente/padrao-modelos.md` mudaram.
+
+- **Coleta pequena fica na sessão.** O bloco diz quando delegar (a parte se separa e paga a
+  releitura do subagent), e o coletor fica para a coleta em volume: busca ampla, muitos arquivos,
+  log ou saída de CI longos. Ler alguns arquivos ou fazer uma busca, a sessão faz. A regra do
+  executor (todo lote quando a sessão já está longa) segue a mesma.
+- **`AGENT_LEARNINGS.md` só com o erro que se repete.** Entra o erro que custou retrabalho e se
+  repetiria em outra sessão; tropeço de uma vez só não vira regra lida em toda tarefa.
+
 ## 3.0.1 — 2026-12-09
 
 - **`/padrao:arrumar` não trata mais o `CHANGELOG` de quem usa como excesso.** A regra "sem

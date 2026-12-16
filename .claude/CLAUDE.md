@@ -60,7 +60,7 @@ cobre o texto das skills. Os casos moram em `scripts/testes/<tema>.sh`, carregad
 `testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .`. O CI roda no Ubuntu (dash, mawk), no Windows (Git Bash) e no macOS (bash 3.2, BSD, zsh).
 Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.1.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -68,13 +68,14 @@ pessoal); global limpo. Se o hook do plugin `padrao` avisar que algo saiu do lug
 grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama esse comando.
 
 **Opus decide, Sonnet executa lote com ficha, Haiku coleta** — subagent sem `model` roda em sonnet; coleta pede `haiku` (detalhe em `docs/agente/padrao-modelos.md`).
+Delegue quando a parte se separa e paga a releitura do subagent; ler alguns arquivos ou fazer uma busca, a sessão faz.
 
 | Papel | Agente |
 |---|---|
 | decidir e o difícil — plano, arquitetura, bug sem pista; a mudança de poucas chamadas de ferramenta, em sessão ainda curta | a sessão (opus); `Plan` |
 | executar lote com ficha fechada (arquivos, mudança, aceite, verificação que roda): o de muitos passos, e todo lote quando a sessão já está longa | `padrao:executor` (sonnet) |
 | revisar diff grande ou arriscado, antes do commit | `padrao:revisor` (sonnet, só lê) |
-| coletar — busca, leitura, log, saída de CI | `padrao:coletor` (haiku, só lê); `Explore` |
+| coletar em volume — busca ampla, muitos arquivos, log ou saída de CI longos | `padrao:coletor` (haiku, só lê); `Explore` |
 
 ### Decida e siga; pare só no irreversível
 
@@ -114,9 +115,9 @@ Estes arquivos não carregam sozinhos: leia o que a tarefa pedir, quando pedir.
 | `docs/agente/padrao-modelos.md` | antes de delegar a subagent, montar Workflow ou propor subir effort ou modelo |
 | `docs/agente/padrao-configuracao.md` | ao mexer em settings, plugins, MCP, memória ou status line |
 
-Registre em `AGENT_LEARNINGS.md` todo erro que custou retrabalho (o usuário corrigiu, comando ou
-teste falhou por suposição errada, hook recusou, algo refeito); subagent devolve o erro e a
-sessão registra. Contexto do projeto que não vale em toda sessão não engorda este arquivo: vai
+Registre em `AGENT_LEARNINGS.md` o erro que custou retrabalho (o usuário corrigiu, comando ou
+teste falhou por suposição errada, hook recusou, algo refeito) e que se repetiria em outra sessão;
+tropeço de uma vez só não vira regra. Subagent devolve o erro e a sessão registra. Contexto do projeto que não vale em toda sessão não engorda este arquivo: vai
 para `docs/agente/<tema>.md`, com uma linha "Leia quando" na seção do projeto
 `## Contexto sob demanda` (fora deste bloco); regra presa a caminhos vai para `.claude/rules/`
 com `paths:`.
