@@ -101,7 +101,7 @@ no fim, o `padrao:revisor` confere o conjunto. Sem push (`git revert <hash>` des
 O rascunho fica em `_audit/`, fora dos commits, e se a execução parar, rodar de novo retoma.
 Foco opcional: `só docs`, `só infra`, `só a estrutura`, `só as versões`, `só o CLAUDE.md`.
 
-- **O que muda:** documentação, estrutura de arquivos, versões fixadas, `CLAUDE.md` (o que não
+- **O que muda:** documentação, estrutura de arquivos, versões fixadas (a stack em dia só é relatada), `CLAUDE.md` (o que não
   vale em toda sessão vai para `docs/agente/<tema>.md`; instrução em maiúsculas volta a texto
   simples) e infraestrutura. Código, só comentário, docstring e o lugar do arquivo (abaixo).
 - **Segurança, só com evidência** (`S1`–`S7`): segredo versionado ou no histórico, `.env` fora do
@@ -112,6 +112,10 @@ Foco opcional: `só docs`, `só infra`, `só a estrutura`, `só as versões`, `s
   ferramenta do projeto lê, a da linguagem ou o que o projeto pratica em 4 de cada 5 casos.
 - **Versões fixadas** (`V1`–`V6`): lockfile, instalação sem versão exata, tag de imagem que anda,
   action por branch. Fixar não é atualizar: a referência solta vira a versão que resolve hoje.
+- **Stack em dia, só relatada** (`D1`–`D3`): runtime ou framework fora de suporte (pelo
+  [endoflife.date](https://endoflife.date)), dependência direta duas ou mais versões maiores
+  atrás, pacote que o registro marca como depreciado. Subir versão muda comportamento: vai para
+  o relatório com o destino de menor salto, nunca em lote.
 - **Move, com a verificação como juiz:** documentação, configuração, CI e script que o código não
   importa entram em lote, com toda referência ao caminho antigo no mesmo commit. Arquivo-fonte
   fora da convenção entra em lote de mover, por último, **só com verificação que roda**

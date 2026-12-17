@@ -53,7 +53,8 @@ item cujo "Vale quando" bate, só com evidência. Cada desvio entra no `INFRA.md
 arquivo: estrutura de arquivos por convenção (`E1`–`E7`: resíduo versionado, cópia no nome,
 documento solto ou órfão, nomes misturados, arquivo fora da pasta que a ferramenta lê, script
 avulso, fim de linha) e versões fixadas (`V1`–`V6`: lockfile, instalação sem versão, imagem,
-action e runner, runtime, versão do projeto). É ela que dá critério à "estrutura de diretórios"
+action e runner, runtime, versão do projeto) e stack em dia (`D1`–`D3`: runtime ou framework
+fora de suporte, versões maiores de atraso, pacote depreciado; só relata). É ela que dá critério à "estrutura de diretórios"
 do levantamento: a régua é a norma que a ferramenta lê e o que o projeto pratica, não um layout.
 
 ## Trilha C — o que a documentação diz → `CONFRONTO.md`

@@ -39,12 +39,12 @@ printf -- '---\nname: release\ndisable-model-invocation: true\n---\nCorte a rele
 s7=$(cd "$REPO" && grep -L '^disable-model-invocation: *true' .claude/skills/*/SKILL.md .claude/commands/*.md 2>/dev/null | tr -d '\r')
 [ "$s7" = ".claude/skills/deploy/SKILL.md" ] || { echo "divergiu: checagem S7 devolveu '$s7'"; FALHAS=$((FALHAS + 1)); }
 rm -rf "$REPO"
-# Checagens de padronizacao do arrumar (estrutura de arquivos e versoes fixadas): todo item
+# Checagens de padronizacao do arrumar (estrutura de arquivos, versoes fixadas e stack em dia): todo item
 # traz os cinco campos, e cada padrao casa os casos que devem virar candidato e nao casa os
 # que nao devem; os comandos de E1 e E3 rodam num repositorio de teste.
 PD=skills/arrumar/padronizacao.md
-itens=$(grep -c '^### [EV][0-9]' "$PD")
-[ "$itens" -ge 13 ] || { echo "divergiu: padronizacao com $itens itens"; FALHAS=$((FALHAS + 1)); }
+itens=$(grep -c '^### [EVD][0-9]' "$PD")
+[ "$itens" -ge 16 ] || { echo "divergiu: padronizacao com $itens itens"; FALHAS=$((FALHAS + 1)); }
 for campo in 'Vale quando' 'Conferir' 'Desvio' 'Gravidade' 'Correção'; do
   n=$(grep -c "^- $campo: " "$PD")
   [ "$n" = "$itens" ] || { echo "divergiu: padronizacao: campo '$campo' em $n de $itens itens"; FALHAS=$((FALHAS + 1)); }

@@ -1,7 +1,7 @@
 # Checagens de padronização da trilha B
 
-Lista fechada de desvios de **estrutura de arquivos** (`E`) e de **versões fixadas** (`V`) que a
-trilha B do `/padrao:arrumar` confere, com as mesmas regras de `checagens.md`, ao lado deste
+Lista fechada de desvios de **estrutura de arquivos** (`E`), de **versões fixadas** (`V`) e de
+**stack em dia** (`D`) que a trilha B do `/padrao:arrumar` confere, com as mesmas regras de `checagens.md`, ao lado deste
 arquivo: só o item cujo "Vale quando" bate, só com evidência (`arquivo:linha` ou a saída do
 comando), uma linha por checagem no fim do `INFRA.md` (`desvio`, `sem desvio`, `não se aplica`,
 `não verificável`), e cada desvio vira um `INF-*` com o id da checagem na evidência (`E3`, `V4`).
@@ -219,3 +219,46 @@ quem decide se é desvio é o texto de "Desvio" de cada item.
 - Gravidade: média (a publicação lê o valor errado), baixa (o resto).
 - Correção: `infra` — alinhar os manifestos ou fazer o secundário ler do principal, quando é
   configuração; `código` se o valor mora em arquivo-fonte; `usuário` para tag já publicada.
+
+## Stack em dia
+
+Fixar não é atualizar, e o `D` também não atualiza: subir versão maior muda comportamento e pede
+os testes, então todo desvio daqui vai para o relatório (`código`), com o destino e o que ele
+quebra. O que entra é o fato verificável — suporte encerrado, versões maiores de atraso, pacote
+que o próprio registro marca como depreciado —, nunca a preferência de quem audita por outra
+stack.
+
+### D1 — Runtime ou framework fora de suporte
+- Vale quando: o projeto declara a versão do runtime (os arquivos da V5) ou do framework
+  principal, a dependência direta que dá nome à stack (Django, Rails, Spring Boot, React,
+  Next.js, Angular, Laravel, .NET).
+- Conferir: a versão em uso (a da V5; a do lockfile para o framework) contra o ciclo de suporte
+  publicado: `curl -s https://endoflife.date/api/<produto>.json`, o campo `eol` do ciclo daquela
+  versão. Sem rede, ou produto fora da lista: `não verificável`.
+- Desvio: o ciclo com `eol` já passado ou nos próximos seis meses, com a data e `arquivo:linha`
+  da declaração.
+- Gravidade: alta (suporte encerrado: sem correção de segurança), média (encerra em até seis
+  meses).
+- Correção: `código` — relatório com o destino de menor salto (o ciclo suportado mais antigo) e
+  o link das notas de migração dele.
+
+### D2 — Dependência direta com versões maiores de atraso
+- Vale quando: há lockfile, as dependências já estão instaladas e o gerenciador tem comando de
+  defasagem só de leitura (`npm outdated --json`, `pnpm outdated`, `yarn outdated`,
+  `uv pip list --outdated`, `go list -m -u all`, `bundle outdated`, `composer outdated --direct`;
+  `cargo outdated` se instalado).
+- Conferir: rode-o sem `update` nem `upgrade` e fique só com as dependências diretas do
+  manifesto. Dependências não instaladas: `não verificável` (não instale para medir).
+- Desvio: a dependência direta duas ou mais versões maiores atrás da última publicada, com a
+  versão em uso e a última; a contagem das que estão uma maior atrás.
+- Gravidade: média (duas ou mais maiores), baixa (a contagem de uma).
+- Correção: `código` — relatório, uma linha por dependência, a mais atrasada primeiro.
+
+### D3 — Dependência depreciada pelo registro
+- Vale quando: há `package-lock.json`, `npm-shrinkwrap.json` ou `pnpm-lock.yaml` (o registro do
+  npm grava a marca de depreciação no lockfile).
+- Conferir: `git grep -nE '^[[:space:]]+"?deprecated"?:' -- package-lock.json npm-shrinkwrap.json pnpm-lock.yaml`
+  e, para cada linha, o pacote dono do bloco; se é dependência direta, pelo manifesto.
+- Desvio: o pacote, a mensagem do registro (que costuma dizer o substituto) e se é direto.
+- Gravidade: média (direto), baixa (transitivo).
+- Correção: `código` — relatório com o substituto que a mensagem indica.

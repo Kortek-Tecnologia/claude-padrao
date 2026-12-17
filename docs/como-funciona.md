@@ -246,12 +246,15 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
     em `regras-docs.md` e o relatório final em `relatorio.md`, lidos na hora em que servem.
   - As checagens moram no plugin, não no `CLAUDE.md` do projeto, onde pesariam em toda requisição:
     `checagens.md` (segurança, `S1`–`S7`) e `padronizacao.md` (estrutura `E1`–`E7`, versões
-    fixadas `V1`–`V6`). Cada item tem "Vale quando", comando, desvio, gravidade e destino da
+    fixadas `V1`–`V6`, stack em dia `D1`–`D3`). Cada item tem "Vale quando", comando, desvio, gravidade e destino da
     correção (`infra`, `código` ou `usuário`: só `infra` entra em lote). Os padrões moram nos
     arquivos e o `testar.sh` os tira dali, com casos dos dois lados.
   - **Convenção, não layout:** a régua é a norma que uma ferramenta lê, a da linguagem ou o que o
     projeto pratica em 4 de cada 5 casos. **Fixar não é atualizar:** sem fonte da versão em uso,
     `não verificável`. Estrutura não se documenta, confere-se.
+  - **Stack em dia (`D`), só relatada:** suporte encerrado pelo endoflife.date, versões maiores
+    de atraso pelo `outdated` do gerenciador (sem instalar nada) e a marca de depreciação do
+    lockfile. É fato verificável, não gosto: trocar de stack nunca é achado.
 - **Mover código, dentro do `arrumar`** (`skills/arrumar/mover.md`): até a 3.x era o
   `/padrao:reorganizar`, à parte, e não rodou nenhuma vez nos transcripts de 14 dias do mantenedor — o `arrumar` não deixava a lista, e as
   condições dele o barravam. Agora o par "de → para" vira lote no mesmo OK, só com verificação
