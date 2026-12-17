@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.1.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.1.1; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -40,7 +40,8 @@ trabalho não commitado apagado, não. A regra casa o texto do comando: `git che
 do projeto que os nomes comuns não cobrem fica em `env.PADRAO_VERIFICACAO` (um ou mais,
 separados por `;`): é o que o `/padrao:medir` conta como verificação antes do commit.
 
-`permissions.ask` pergunta antes de `git push` e `gh pr merge` (Bash e PowerShell; regra do
+`permissions.ask` pergunta antes de `git push`, `gh pr merge` e `gh api *merge*` (o merge pela
+API; Bash e PowerShell; regra do
 `.claude/settings.local.json`, para a sessão na nuvem, que não o leva, não parar esperando a
 resposta: lá quem segura o merge é a proteção da branch) e antes de editar
 `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` (do `.claude/settings.json`),

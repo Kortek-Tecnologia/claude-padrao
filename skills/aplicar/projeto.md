@@ -31,7 +31,7 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   as regras do modelo às do projeto, como no `deny`: a edição dos arquivos do global
   (`~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude.json`) passa a perguntar, mesmo
   em bypass ou auto. Por isso o próprio Claude Code pede confirmação nos passos deste
-  `/padrao:aplicar` que gravam no global. As de `git push` e `gh pr merge` moram no
+  `/padrao:aplicar` que gravam no global. As de `git push`, `gh pr merge` e `gh api *merge*` moram no
   `settings.local.json` (abaixo): tire-as do `ask` do projeto, se ele as tiver (o modelo as punha
   lá até a 3.0.2), porque a sessão na nuvem, que lê o do projeto, pararia esperando a resposta. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
   `Write(~/.claude.json)` que a 2.20.0 gravava: o Claude Code avisa na abertura que nunca casam (a
@@ -52,7 +52,7 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum
   outro plugin `@kortek-tools` estiver ligado) e reinstale como no README do plugin.
 - `.claude/settings.local.json` (pessoal, fora do git): mescle `modelos/settings.local.json`
-  (`syncClaudeAiPlugins` e o `permissions.ask` de `git push` e `gh pr merge`, unido ao que o
+  (`syncClaudeAiPlugins` e o `permissions.ask` de `git push`, `gh pr merge` e `gh api *merge*`, unido ao que o
   arquivo já tiver: pergunta antes, mesmo em bypass ou auto; não pega `git -C pasta push` nem
   `sh -c 'git push'`). Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
   memória é desligada no `settings.json`. Some as chaves `local`.

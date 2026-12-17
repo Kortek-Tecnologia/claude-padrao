@@ -4,8 +4,10 @@
     "ask": [
       "Bash(git push *)",
       "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)",
       "PowerShell(git push *)",
-      "PowerShell(gh pr merge *)"
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh api *merge*)"
     ]
   }
 }

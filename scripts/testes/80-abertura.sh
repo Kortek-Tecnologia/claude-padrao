@@ -101,7 +101,7 @@ jq '.permissions.ask += ["Bash(git push *)"]' "$PROJ/ask.bak" >"$PROJ/.claude/se
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ask de push que esta no projeto: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 cp "$PROJ/ask.bak" "$PROJ/.claude/settings.json"
 jq 'del(.permissions)' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), Bash(gh pr merge *), PowerShell(git push *), PowerShell(gh pr merge *) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou o local sem ask: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), Bash(gh pr merge *), Bash(gh api *merge*), PowerShell(git push *), PowerShell(gh pr merge *), PowerShell(gh api *merge*) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou o local sem ask: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions.ask = "x"' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), "*) ;; *) echo "divergiu: ask que nao e lista no local calou o hook: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions = "x"' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
@@ -202,7 +202,7 @@ while read -r arq carimbo soma; do
 done <<'CARIMBOS'
 claude-md.md 3.1.0 1530629544
 agente/padrao-modelos.md 3.0.0 648152867
-agente/padrao-configuracao.md 3.1.0 4249651182
+agente/padrao-configuracao.md 3.1.1 3711865627
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de
