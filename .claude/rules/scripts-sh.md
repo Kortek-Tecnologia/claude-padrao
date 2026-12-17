@@ -20,4 +20,4 @@ paths:
 - A trava de leitura (`so-le.awk`) não acompanha o shell: nega o que teria de interpretar
   (variável, substituição, várias linhas). Comando novo na lista só se nenhum argumento dele
   grava nem executa, com caso em `scripts/testes/30-trava-shell.sh`, que roda no shell de verdade.
-- awk POSIX: sem `[[:classe:]]` nem `{n}` (o CI roda em mawk e no awk do BSD).
+- awk POSIX: sem `[[:classe:]]` nem `{n}` (o CI roda em mawk).

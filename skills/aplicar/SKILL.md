@@ -15,7 +15,8 @@ interface do terminal e tem de aparecer em qualquer pasta, inclusive no home —
 que o Claude Code recusa de projeto — `permissions.defaultMode` (bypass/auto só valem do escopo
 user), `skipDangerousModePermissionPrompt`, `autoMode` (só vale no global) e
 `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Code Mode) — ficam se o usuário já as tem; o padrão não as
-cria.
+cria. Ficam também `permissions.deny` e `sandbox` que o usuário já tenha: valem para toda pasta
+(negar `~/.ssh`, `~/.aws`, isolar o shell) e são escolha de quem usa a máquina.
 
 Os modelos estão em `modelos/` e o inventário em `inventariar.py`, ao lado deste arquivo
 (o diretório base desta skill). Plugin não carrega settings — por isso esta skill os grava.
@@ -29,7 +30,7 @@ e grave o backup em `~/Documents/backup-claude-global-<AAAA-MM-DD>/`.
 
 - **Git Bash** no Windows: os hooks do plugin rodam em `bash`.
 - **jq**: sem ele os hooks negam o coletor e não conferem o global. Ausente → ofereça
-  instalar (`winget install jqlang.jq` | `sudo apt install jq` | `brew install jq`).
+  instalar (`winget install jqlang.jq` | `sudo apt install jq`).
 - **Python 3.9+**: rode sempre por `sh <plugin>/scripts/py.sh` (`<plugin>` = dois níveis acima
   desta skill), que acha `python3`/`python`/`py` — no Windows o `python3` costuma ser o atalho
   quebrado da Microsoft Store.
@@ -135,8 +136,8 @@ listados no índice dele (sem `@`: import carrega sempre e não economiza contex
 ## 8. Limpe o global e feche
 
 1. Grave `~/.claude/settings.json` como `modelos/global.json`, mais `permissions.defaultMode`,
-   `skipDangerousModePermissionPrompt`, `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` e `autoMode`
-   (este quando o usuário decidiu mantê-lo) só se o
+   `skipDangerousModePermissionPrompt`, `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`,
+   `permissions.deny`, `sandbox` e `autoMode` (este quando o usuário decidiu mantê-lo) só se o
    usuário já os tinha (com o mesmo valor; não os crie), `<PYTHON>` = o interpretador que o `py.sh` acha nesta máquina (`python3`,
    `python` ou `py`; no Windows, o que `command -v` mostra na pasta `WindowsApps` só se não
    houver outro: é o atalho da Store, que abre devagar) e `<HOME>` = o home com `/` (no Git Bash, `cygpath -m "$HOME"`; trocar as

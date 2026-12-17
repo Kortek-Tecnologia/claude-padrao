@@ -8,6 +8,25 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 3.1.0 — 2026-12-17
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md`, o `docs/agente/padrao-configuracao.md` e
+os settings do projeto mudaram.
+
+- **Git que descarta trabalho é negado.** O `.claude/settings.json` ganha `deny` para
+  `git * --hard*`, `git checkout -- *`, `git clean *`, `git stash drop*` e `git stash clear*`
+  (Bash e PowerShell): trabalho não commitado apagado não volta, e a regra só no texto do
+  `CLAUDE.md` não segurava. `git restore` segue liberado (o `/padrao:reorganizar` desfaz lote
+  com ele).
+- **O `ask` de `git push` e `gh pr merge` vai para o `.claude/settings.local.json`.** No settings
+  do projeto, a sessão na nuvem parava esperando uma resposta que ninguém dava. O `aplicar` tira
+  as duas regras do projeto e as põe no pessoal; o hook de abertura aceita nos dois lugares.
+- **`permissions.deny` e `sandbox` podem ficar no global.** Valem para toda pasta (negar
+  `~/.ssh`, `~/.aws`, isolar o shell) e são escolha de quem usa a máquina: o hook de abertura não os acusa mais, e o
+  `aplicar` os deixa lá.
+- **Sem macOS.** O CI deixa de rodar no macOS e a documentação não promete mais suporte lá; o
+  zsh de verdade dos casos da trava passa a rodar no Ubuntu.
+
 ## 3.0.2 — 2026-12-16
 
 **Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` mudou.

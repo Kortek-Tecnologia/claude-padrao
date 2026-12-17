@@ -64,10 +64,11 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
 |---|---|
 | `model`, `effortLevel`, `modelSettings` (campo ou modelo só do projeto não conta), `env`, `outputStyle` (o do `settings.local.json` é pessoal) | `modelos/settings.json` |
 | `permissions.deny` e `permissions.ask` do projeto | cada regra do modelo tem de estar lá; as a mais, e o `allow`, não contam |
+| `permissions.ask` do `settings.local.json` | cada regra de `modelos/settings.local.json` (push, merge) lá ou no do projeto: no pessoal, a sessão na nuvem não a leva e não para esperando a resposta |
 | as mesmas chaves no `settings.local.json` | o local vence o projeto: outro valor é acusado |
 | `fallbackModel`; `disableClaudeAiConnectors`; `syncClaudeAiPlugins` | ausente; `true`; `false` (só vale no local) |
 | `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | ausentes do **ambiente do processo do hook** (o `env` dos settings chega por ali; as duas últimas passam com `0` ou `false`). A primeira vence o `effort` do frontmatter e o da chamada; a segunda ignora o `model` do frontmatter (coletor e leitor sairiam do haiku); com agent teams o subagent com nome vira teammate |
-| `~/.claude/settings.json` | só `permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMode`, `autoMemoryEnabled`, a status line, o effort que o `/effort` salva e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Claude Code só a lê do global) |
+| `~/.claude/settings.json` | só `permissions.defaultMode`, `permissions.deny`, `sandbox` (valem para toda pasta; escolha de quem usa a máquina), `skipDangerousModePermissionPrompt`, `autoMode`, `autoMemoryEnabled`, a status line, o effort que o `/effort` salva e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Claude Code só a lê do global) |
 | `~/.claude/`, `~/.claude.json`, memória do projeto | sem `CLAUDE.md`, agents, commands, output-styles, rules, workflows, skills pessoais; `statusline.py` igual ao do plugin; sem MCP de escopo user ou local deste projeto |
 | `autoUpdate` do marketplace; versão instalada × clone | `true`; por **diferença**, não por ordem: a numeração recomeçou em 1.0.0 quando a anterior já ia em 3.x, e instalada com número maior que a publicada também tem de ser avisada |
 | carimbo `modelo X` do bloco do `CLAUDE.md` e dos `docs/agente/padrao-*.md` | o da 1ª linha do arquivo em `modelos/` |
@@ -78,7 +79,7 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
 - **Custo:** no Windows abrir um processo custa 100 a 800 ms. Arquivos pelo `read` do shell,
   pastas por glob, carimbo sem `sed`: sobram dois `jq` e um `cmp` (0,7 a 0,9 s, contra ~45
   processos antes). Os settings vão ao `jq` pela entrada padrão (heredoc num fd 3 fora do
-  `$(...)`, que o bash 3.2 erra com aspas soltas), não por `--arg`: o Windows limita a linha de
+  `$(...)`, que bash antigo erra com aspas soltas), não por `--arg`: o Windows limita a linha de
   comando a ~32 KB e um settings grande fazia a conferência se calar. A variável do laço do
   `read` não pode ser `_` (nunca fica vazia: o laço não termina).
 
@@ -299,8 +300,7 @@ Tirado na 3.0.0, simplificação (o histórico está no `CHANGELOG.md` e no git)
 
 ## Testes
 
-`bash scripts/testar.sh` (o CI roda no Ubuntu com dash e mawk, no Windows com Git Bash e no macOS
-com bash 3.2, awk do BSD e zsh). Os casos moram em `scripts/testes/<tema>.sh`, carregados em ordem
+`bash scripts/testar.sh` (o CI roda no Ubuntu com dash, mawk e zsh, e no Windows com Git Bash). Os casos moram em `scripts/testes/<tema>.sh`, carregados em ordem
 de nome no mesmo shell. Cobre as decisões dos seis hooks (inclusive sem `jq`, o matcher do
 `hooks.json` e a trava rodando de verdade no bash e no zsh), a abertura com HOME e projeto falsos,
 os carimbos (modelo de `skills/aplicar/modelos/` não muda sem subir o carimbo, e as cópias do

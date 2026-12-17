@@ -28,17 +28,19 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   exceto `permissions`, `hooks`, `env` (una) e chaves que o projeto tenha e o modelo não cite
   (preserve). `outputStyle` é do modelo (`Concise`, com maiúscula: o valor é sensível a ela); o
   que o usuário quer de outro vai no `settings.local.json`, que vence. Em `permissions.ask`, una
-  as regras do modelo às do projeto, como no `deny`: `git push`, `gh pr merge` e a edição dos
-  arquivos do global (`~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude.json`)
-  passam a perguntar, mesmo em bypass ou auto; a regra não pega `git -C pasta push` nem
-  `sh -c 'git push'`. Por isso o próprio Claude Code pede confirmação nos passos deste
-  `/padrao:aplicar` que gravam no global. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
+  as regras do modelo às do projeto, como no `deny`: a edição dos arquivos do global
+  (`~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude.json`) passa a perguntar, mesmo
+  em bypass ou auto. Por isso o próprio Claude Code pede confirmação nos passos deste
+  `/padrao:aplicar` que gravam no global. As de `git push` e `gh pr merge` moram no
+  `settings.local.json` (abaixo): tire-as do `ask` do projeto, se ele as tiver (o modelo as punha
+  lá até a 3.0.2), porque a sessão na nuvem, que lê o do projeto, pararia esperando a resposta. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
   `Write(~/.claude.json)` que a 2.20.0 gravava: o Claude Code avisa na abertura que nunca casam (a
   `Edit` do mesmo caminho já cobre). Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
   `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
   e o `cat`/`head`/`tail`/`sed` do Bash não abrem esses arquivos (`grep -r` na pasta e script
-  passam por fora); `.env.example` segue legível, e o hook de abertura acusa a regra que
-  faltar. Some as chaves `time` vindas do global.
+  passam por fora); `.env.example` segue legível — e as do git que descarta trabalho sem volta
+  (`git * --hard*`, `git checkout -- *`, `git clean *`, `git stash drop*`, `git stash clear*`,
+  no Bash e no PowerShell). O hook de abertura acusa a regra que faltar. Some as chaves `time` vindas do global.
 - Verificação do projeto: se o projeto tem um comando de teste, build ou validação que os
   nomes comuns não cobrem (`scripts/validar.sh`, `make smoke`; `pytest`, `npm test`,
   `cargo test` e afins já são reconhecidos), ponha uma linha no plano propondo
@@ -50,7 +52,9 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum
   outro plugin `@kortek-tools` estiver ligado) e reinstale como no README do plugin.
 - `.claude/settings.local.json` (pessoal, fora do git): mescle `modelos/settings.local.json`
-  (só `syncClaudeAiPlugins`). Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
+  (`syncClaudeAiPlugins` e o `permissions.ask` de `git push` e `gh pr merge`, unido ao que o
+  arquivo já tiver: pergunta antes, mesmo em bypass ou auto; não pega `git -C pasta push` nem
+  `sh -c 'git push'`). Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
   memória é desligada no `settings.json`. Some as chaves `local`.
   Sem `statusLine` aqui: ela vem do global (passo 8). O `syncClaudeAiPlugins: false` do modelo
   corta os plugins `@synced` da conta claude.ai (os do app); ele só vale daqui ou do global — o

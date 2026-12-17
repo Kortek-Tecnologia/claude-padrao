@@ -6,7 +6,7 @@ SEMJQ_PATH=$(printf '%s' "$PATH" | tr ':' '
 ' | while IFS= read -r d; do
   [ -x "$d/jq" ] || [ -x "$d/jq.exe" ] || printf '%s:' "$d"; done)
 SEMJQ=
-# (no macOS o jq mora em /usr/bin e o sh em /bin: o sh sobra, mas tr, sed e head somem —
+# (com o jq em /usr/bin e o sh em /bin, o sh sobra, mas tr, sed e head somem —
 # por isso a conferência é de todos os que os hooks usam, não só do sh)
 semjq_falta=
 for b in sh cat grep sed tr head find awk dirname printf cut; do

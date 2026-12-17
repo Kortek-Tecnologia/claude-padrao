@@ -14,13 +14,12 @@ código.
 
 ## Ambiente
 
-- Linux, macOS, ou Windows com Git Bash.
+- Linux, ou Windows com Git Bash.
 - `jq`, Python 3.9+ e Claude Code 2.1.326+ (para `claude plugin validate`).
 
 ## Regras do código
 
-- Hooks em sh POSIX com awk e sed: no CI do Ubuntu o `sh` é dash e o awk pode ser mawk; no do
-  macOS o `sh` é o bash 3.2 e o awk e o sed são os do BSD. Sem
+- Hooks em sh POSIX com awk e sed: no CI do Ubuntu o `sh` é dash e o awk pode ser mawk. Sem
   `[[ ]]`, sem array, sem `[[:classe:]]` nem `{n}` no awk.
 - Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: onde um
   `case` ou um glob resolve, não abra `cat`, `sed` nem `ls`.
@@ -42,7 +41,7 @@ os casos dela em `scripts/testes/` (um arquivo por tema, que o `testar.sh` carre
 shell): o que passa e o que é recusado. Regra da trava de leitura vem
 também com o caso em `scripts/testes/30-trava-shell.sh`, que roda o comando de verdade no bash
 e, onde houver, no zsh. O
-CI roda o mesmo no Ubuntu, no Windows e no macOS e valida o plugin e os diagramas Mermaid.
+CI roda o mesmo no Ubuntu e no Windows e valida o plugin e os diagramas Mermaid.
 
 O que abre sessão do Claude custa e não é exigido em PR: o teste de ponta a ponta
 das skills. Se rodou, diga no PR o que rodou e o resultado.

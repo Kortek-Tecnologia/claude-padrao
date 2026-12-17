@@ -1,6 +1,6 @@
 # Corte de um comando do shell em comandos simples, para o cobrar-docs.sh achar o
 # `git commit` (por segmentos.sh). A trava de leitura não o usa: so-le.awk nega o que
-# teria de interpretar. POSIX awk (gawk, mawk, awk do BSD): sem gensub, sem classes
+# teria de interpretar. POSIX awk (gawk, mawk): sem gensub, sem classes
 # [[:...:]] e sem intervalo {n}.
 #
 # segmentar(T, SEG): corta o comando T nos comandos simples e devolve quantos;

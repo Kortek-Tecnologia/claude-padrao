@@ -6,8 +6,7 @@ Plugin de [Claude Code](https://code.claude.com) que deixa todo projeto no mesmo
 mantém assim com hooks, não com disciplina: configuração **no projeto** e global limpo, agentes
 que só leem **travados em leitura**, documentação **curta e verdadeira**, e modelos da
 **família 5.5** com papéis fixos — Opus decide, Sonnet executa lote com ficha, Haiku coleta.
-Funciona no Windows (Git Bash) e no Linux. No macOS os hooks passam no CI (bash 3.2, awk do BSD e
-zsh); as skills ainda não foram exercitadas lá.
+Funciona no Windows (Git Bash) e no Linux.
 
 [O que ele resolve](#o-que-ele-resolve) · [Comece em cinco minutos](#comece-em-cinco-minutos) ·
 [O que foi medido](#o-que-foi-medido) · [Os comandos](#os-comandos) ·
@@ -50,8 +49,8 @@ O que tem número está aqui; o que não tem, também. Recusas medidas: [`docs/c
   (Opus 5.5, sem e com o plugin), o acerto foi igual (15 de 21 em cada braço), nenhuma sessão
   delegou e a diferença de custo ficou no ruído. O ganho em sessão longa não foi medido.
 - Os números do revisor e do benchmark são da 2.21 ou anteriores, de um harness que saiu do
-  repositório na 3.0.0. As decisões de cada hook são conferidas a cada push, no Ubuntu, no
-  Windows e no macOS (a trava, no bash e no zsh de verdade).
+  repositório na 3.0.0. As decisões de cada hook são conferidas a cada push, no Ubuntu e no
+  Windows (a trava, no bash e no zsh de verdade).
 
 ## Os comandos
 
@@ -74,12 +73,12 @@ backup. Cada item vai para um destino:
 
 - **Descartados** (o padrão fixa): `model`, `effortLevel`, `modelSettings`, `fallbackModel`,
   `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors`.
-- **`.claude/settings.json`** (time, no git): `env`, `hooks`, `permissions.deny/ask`,
-  `enabledPlugins`, `extraKnownMarketplaces`. O `deny` se une às regras do padrão (leitura de
-  `.env`, `.env.local`, `.env.*.local`, `.env.production`; `.env.example` segue legível) e o `ask`
-  às que perguntam antes de `git push`, `gh pr merge` e da edição do global.
+- **`.claude/settings.json`** (time, no git): `env`, `hooks`, `permissions.ask`,
+  `enabledPlugins`, `extraKnownMarketplaces`. O projeto ganha o `deny` do padrão (leitura de
+  `.env`, `.env.local`, `.env.*.local`, `.env.production`, com `.env.example` legível; o git que
+  descarta trabalho) e o `ask` que pergunta antes de editar o global.
 - **`.claude/settings.local.json`** (pessoal, fora do git): `env` com nome de segredo (TOKEN, KEY,
-  SECRET, PASS, URL…), idioma, tema. `outputStyle`: o projeto leva o `Concise`, e o seu só vai
+  SECRET, PASS, URL…), idioma, tema, e o `ask` de `git push` e `gh pr merge`. `outputStyle`: o projeto leva o `Concise`, e o seu só vai
   para o local se você quiser. `permissions.allow`: pergunta regra a regra, time ou pessoal.
 - **`CLAUDE.md` do projeto:** só o fato durável do `CLAUDE.md` global e das memórias; preferência
   pessoal vai para o `CLAUDE.local.md`, fora do git. Agents, skills, commands e rules vão para o
@@ -229,7 +228,7 @@ A trava de leitura não tem chave: sem ela o agente que só lê deixaria de ser 
 
 - Claude Code **v2.1.317+** (o mínimo do manifesto: antes, o subagent herda o effort da sessão).
   O Fable 5.2 pede a v2.1.321.
-- Windows: **Git Bash** (os hooks rodam em `bash`). Um `awk` qualquer (gawk, mawk, BSD) para a
+- Windows: **Git Bash** (os hooks rodam em `bash`). Um `awk` qualquer (gawk, mawk) para a
   trava de leitura; o Git Bash e as distribuições já trazem.
 - **jq** — `winget install jqlang.jq` | `sudo apt install jq`. **Obrigatório**: sem ele (ou com
   ele falhando) o hook de modelo nega a chamada e os agentes que só leem ficam sem Bash; a
@@ -314,9 +313,13 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   `.env.*.local` e `.env.production`, também em subpasta, e `cat` e afins no Bash. É regra de
   permissão, não sandbox: o que o Claude Code não analisa (`grep -r`, `source .env`, laço com o
   nome em variável) passa, e outro nome (`.env.staging`) não é coberto.
+- **Git que descarta trabalho negado** (`permissions.deny`): `git * --hard*`, `git checkout -- `,
+  `git clean`, `git stash drop` e `clear`. Casa o texto: `git checkout .` e `git restore` passam.
 - **Push, merge e edição do global perguntam** (`permissions.ask`), mesmo em modo bypass ou auto:
-  `git push`, `gh pr merge` e a edição de `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e
-  `~/.claude.json`. Não pega `git -C pasta push` nem `sh -c 'git push'`. O padrão fixa também
+  `git push` e `gh pr merge` pelo `.claude/settings.local.json` (a sessão na nuvem não o leva e
+  não para esperando; lá, quem segura o merge é a proteção da branch), a edição de
+  `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` pelo do projeto. Não pega
+  `git -C pasta push` nem `sh -c 'git push'`. O padrão fixa também
   `outputStyle: "Concise"`; outro estilo vai no `.claude/settings.local.json`.
 - **Lembrete das pendências, aberto por padrão.** Reconhece a pendência por frases ("quer que
   eu…?", "não fiz commit"), em português e inglês, e erra para os dois lados; por isso recusa uma
@@ -336,7 +339,7 @@ bash scripts/testar.sh
 claude plugin validate --strict .
 ```
 
-O CI roda o `testar.sh` no Ubuntu, no Windows e no macOS e valida o plugin e os diagramas
+O CI roda o `testar.sh` no Ubuntu e no Windows e valida o plugin e os diagramas
 Mermaid. Publicar: suba a `version` em `.claude-plugin/plugin.json`, dê a entrada no
 `CHANGELOG.md` e, se mudou um modelo de `skills/aplicar/modelos/`, suba o carimbo dele. As peças,
 a decisão de cada hook e o roteiro das skills: [docs/como-funciona.md](docs/como-funciona.md).
