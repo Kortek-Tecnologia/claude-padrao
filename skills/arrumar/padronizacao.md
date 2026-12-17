@@ -21,6 +21,7 @@ comando), uma linha por checagem no fim do `INFRA.md` (`desvio`, `sem desvio`, `
 - **Correção** diz o destino: `infra` entra em lote — documentação, configuração, CI,
   `.gitignore`, script que o código não importa; `código` vai para o relatório, com a lista
   pronta — mover ou renomear arquivo-fonte quebra import, e gerar lockfile muda o que se instala;
+  o par "de → para" de arquivo-fonte vira lote de mover quando há verificação que roda (`mover.md`);
   `usuário` é o que só ele faz (renomear tag publicada).
 - **Lote que move arquivo:** `git mv`, e no mesmo lote toda referência ao caminho antigo (links,
   CI, manifestos, `Dockerfile`, scripts) — antes de mover, confira quem consome
@@ -91,7 +92,7 @@ quem decide se é desvio é o texto de "Desvio" de cada item.
   (componente `Pascal`, hook `camel`) não contam.
 - Gravidade: baixa.
 - Correção: `infra` em documentação, configuração e script que o código não importa (`git mv` e
-  as referências); `código` em arquivo-fonte, com a lista "de → para" no relatório.
+  as referências); `código` em arquivo-fonte: lote de mover quando há verificação que roda (`mover.md`), senão a lista "de → para" no relatório.
 
 ### E5 — Arquivo fora da pasta que a ferramenta lê
 - Vale quando: o projeto tem runner de testes configurado, ou arquivos do Claude Code próprios
@@ -103,7 +104,7 @@ quem decide se é desvio é o texto de "Desvio" de cada item.
 - Desvio: o arquivo com nome de teste que o runner não alcança, com a linha da configuração que
   o deixa de fora; a skill ou o agente no formato que o Claude Code não carrega.
 - Gravidade: média (teste que não roda e instrução que não carrega passam por garantia).
-- Correção: `código` para teste (mover muda import: vai para o relatório); `infra` para os
+- Correção: `código` para teste (mover muda import: lote de mover, `mover.md`); `infra` para os
   arquivos do Claude Code.
 
 ### E6 — Script avulso na raiz

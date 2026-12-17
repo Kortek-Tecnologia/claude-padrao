@@ -58,7 +58,6 @@ O que tem número está aqui; o que não tem, também. Recusas medidas: [`docs/c
 |---|---|---|
 | `/padrao:aplicar [só o plano]` | ao adotar o padrão, ou quando o hook de abertura avisar | um OK no plano |
 | `/padrao:arrumar [foco]` | quando a documentação ou o `CLAUDE.md` envelhecerem | um OK no plano |
-| `/padrao:reorganizar [de → para]` | para mover os arquivos-fonte que o `arrumar` deixou no relatório | um OK na lista |
 | `/padrao:medir` | para ver se a política de modelos pegou | nenhuma |
 
 Só rodam quando você os chama (`disable-model-invocation`); quando a abertura avisa, o Claude
@@ -90,7 +89,7 @@ O bloco que entra no `CLAUDE.md` é curto: o detalhe fica em arquivos lidos **so
 Claude decide: segue no reversível, para no irreversível e, ao fechar, não deixa pendência em
 lista aberta (vira pergunta com opções). Extras: servidor de linguagem já instalado ganha a
 oferta do plugin de LSP; comando de verificação próprio vai em `env.PADRAO_VERIFICACAO`
-(separados por `;`; o `/padrao:medir` o conta e o `/padrao:reorganizar` o usa como juiz); com
+(separados por `;`; o `/padrao:medir` o conta e o `/padrao:arrumar` o usa como juiz ao mover código); com
 `AGENTS.md`, o plano põe `@AGENTS.md` na primeira linha do `CLAUDE.md`.
 
 ### `/padrao:arrumar` — levantar, um OK, executar tudo
@@ -104,7 +103,7 @@ Foco opcional: `só docs`, `só infra`, `só a estrutura`, `só as versões`, `s
 
 - **O que muda:** documentação, estrutura de arquivos, versões fixadas, `CLAUDE.md` (o que não
   vale em toda sessão vai para `docs/agente/<tema>.md`; instrução em maiúsculas volta a texto
-  simples) e infraestrutura. Código, só comentário e docstring.
+  simples) e infraestrutura. Código, só comentário, docstring e o lugar do arquivo (abaixo).
 - **Segurança, só com evidência** (`S1`–`S7`): segredo versionado ou no histórico, `.env` fora do
   `.gitignore`, debug em produção, dependência vulnerável, permissão larga do CI, skill do projeto
   com efeito colateral que o Claude pode disparar sozinho. Mudança de código ou troca de chave vai
@@ -113,17 +112,13 @@ Foco opcional: `só docs`, `só infra`, `só a estrutura`, `só as versões`, `s
   ferramenta do projeto lê, a da linguagem ou o que o projeto pratica em 4 de cada 5 casos.
 - **Versões fixadas** (`V1`–`V6`): lockfile, instalação sem versão exata, tag de imagem que anda,
   action por branch. Fixar não é atualizar: a referência solta vira a versão que resolve hoje.
-- **Move e relata:** documentação, configuração, CI e script que o código não importa entram em
-  lote, com toda referência ao caminho antigo no mesmo commit. Mover arquivo-fonte vai para o
-  relatório como "de → para", que o `/padrao:reorganizar` executa.
-
-### `/padrao:reorganizar` — mover código, com a verificação como juiz
-
-Executa a lista "de → para" que o `arrumar` deixou, **só com verificação que roda** (a linha de
-base tem de passar antes) e árvore git limpa. **Só move e acerta referência** (`git mv` e a troca
-em cada consumidor), sem refatorar. Um OK na lista; cada lote vira um commit em
-`padrao/reorganizar-<data>`, sem push. Fica de fora nome que é contrato externo (pacote
-publicado, `exports`, rota) e arquivo carregado por nome montado em tempo de execução.
+- **Move, com a verificação como juiz:** documentação, configuração, CI e script que o código não
+  importa entram em lote, com toda referência ao caminho antigo no mesmo commit. Arquivo-fonte
+  fora da convenção entra em lote de mover, por último, **só com verificação que roda**
+  (`env.PADRAO_VERIFICACAO` ou o teste do projeto) e passando antes: só `git mv` e a troca em cada
+  consumidor, sem refatorar; lote cuja verificação falha duas vezes é desfeito com `git revert`.
+  Sem verificação, ou nome que é contrato externo (pacote publicado, `exports`, rota), o par
+  "de → para" fica no relatório.
 
 ### `/padrao:medir` — a delegação pegou?
 
@@ -264,6 +259,9 @@ de custo por subagent e a trava de modelo no `agent()` de workflow e no teammate
 avaliação. `PADRAO_MODELO_*` e a peça `linha` do `PADRAO_DESLIGAR` ficam sem efeito (os papéis são
 fixos). Os agentes que só leem aceitam menos comandos no Bash (sem `sort`, `find`, `sed`, `awk`,
 `printf`, `$(…)` e afins; Read, Grep e Glob cobrem o resto).
+
+**Da 3.x para a 4.0.0:** o `/padrao:reorganizar` saiu; rode o `/padrao:arrumar`, que move o
+código no mesmo OK. Rode também o `/padrao:aplicar` (o `deny` ganhou o `git restore`).
 
 **Projeto de um marketplace antigo** (`padrao@kortek-tools` ou `padrao@padrao`): de dentro dele,
 `claude plugin uninstall` do antigo (`--scope project`), os dois comandos de [Instalar](#instalar)

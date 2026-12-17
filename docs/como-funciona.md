@@ -252,10 +252,12 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
   - **Convenção, não layout:** a régua é a norma que uma ferramenta lê, a da linguagem ou o que o
     projeto pratica em 4 de cada 5 casos. **Fixar não é atualizar:** sem fonte da versão em uso,
     `não verificável`. Estrutura não se documenta, confere-se.
-- **`reorganizar`:** executa a lista "de → para" do `arrumar`, em skill à parte para o `arrumar`
-  seguir sem alterar código. Para com árvore suja, sem verificação que roda ou com a linha de
-  base falhando; só `git mv` e troca de referência; lote que falha é desfeito inteiro. O
-  `padrao:revisor` confere o conjunto uma vez, no fim, como no `arrumar`.
+- **Mover código, dentro do `arrumar`** (`skills/arrumar/mover.md`): até a 3.x era o
+  `/padrao:reorganizar`, à parte, e não rodou nenhuma vez nos transcripts de 14 dias do mantenedor — o `arrumar` não deixava a lista, e as
+  condições dele o barravam. Agora o par "de → para" vira lote no mesmo OK, só com verificação
+  que roda e verde antes; só `git mv` e troca de referência. Lote que falha duas vezes é
+  desfeito com commit e `git revert`: o `git restore` é negado e o `git stash` com caminho não
+  desfaz o `git mv` (medido no git 2.56).
 - **`atualizar-docs`:** roda num subagent (`context: fork`, `model: sonnet`), fora do contexto da
   sessão. Sem injeção `` !`git diff` ``: comando que falha aborta a skill.
 - **`medir`:** lê os `*.jsonl` de `~/.claude/projects/<chave>/` e os `subagents/`; modelo efetivo

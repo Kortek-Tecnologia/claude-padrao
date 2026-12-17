@@ -1,4 +1,4 @@
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.2.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.0.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`

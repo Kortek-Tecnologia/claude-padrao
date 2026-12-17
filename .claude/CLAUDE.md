@@ -60,7 +60,7 @@ cobre o texto das skills. Os casos moram em `scripts/testes/<tema>.sh`, carregad
 `testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .`. O CI roda no Ubuntu (dash, mawk, zsh) e no Windows (Git Bash).
 Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.2.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.0.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
