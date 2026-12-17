@@ -45,7 +45,7 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 ### Política de modelos mudada só por artigo (2026-11-10)
 - Erro: troquei a regra de delegação e o lema com base num post ("o Opus edita por padrão") e tive de voltar atrás em ~10 arquivos quando o histórico das sessões mostrou o contrário.
 - Evitar: mudar regra de modelo, delegação ou custo apoiado só em documentação ou artigo.
-- Fazer: antes de mexer, medir no histórico local (`/padrao:medir` mostra custo e contexto por requisição) e, se a dúvida for de qualidade, rodar o mesmo lote nos dois modelos com o teste de aceite escrito antes. Texto novo de regra no bloco do `CLAUDE.md`: sondar em sessão real (`claude -p` no sandbox) com um caso de cada lado da regra — "pequena" sem critério foi lida de um jeito que só a sondagem mostrou.
+- Fazer: antes de mexer, medir no histórico local (`/padrao:medir` mostra custo e contexto por requisição) e, se a dúvida for de qualidade, rodar o mesmo lote nos dois modelos com o teste de aceite escrito antes. Texto novo de regra no bloco do `CLAUDE.md`: sondar em sessão real (`claude -p` no sandbox) com um caso de cada lado da regra — "pequena" sem critério foi lida de um jeito que só a sondagem mostrou. Reincidiu em 2026-12-09: recomendei afrouxar a coleta por um post (+55% com delegação obrigatória) antes de medir; o `medir` mostrou 7 chamadas do coletor em 14 dias e US$ 0,65 de haiku em US$ 200. Vale também para recomendar, não só para editar: meça antes de pôr a opção na pergunta.
 
 ### Comportamento novo só como texto no bloco (2026-11-23)
 - Erro: pus a regra "pendência vira pergunta com opções" no bloco do `CLAUDE.md` e sondei três redações: em 6 de 6 sessões o Claude não abriu o `AskUserQuestion`. No hook, a primeira cobrança mandava também "fazer o reversível", e o Claude rodou script e aplicou sugestão sem pedido.
@@ -166,3 +166,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: três executores em paralelo (arquivos disjuntos) rodaram o `testar.sh` cada um; a árvore estava no meio do caminho, uma rodada deu 175 divergências de arquivo alheio e um executor gastou o teto de turnos esperando a dele.
 - Evitar: pedir a suíte inteira na ficha de lote que roda em paralelo com outro na mesma árvore.
 - Fazer: na ficha, verificação só do que é do lote (`sh -n`, `grep` de aceite, o hook à mão com um caso); a sessão roda o `testar.sh` uma vez, em segundo plano e com `timeout`, depois que todos os lotes voltarem.
+
+### Suíte verde aqui por arquivo fora do git (2026-12-17)
+- Erro: mudei o modelo de `settings.local.json` e o `testar.sh` passou só porque o meu `.claude/settings.local.json` (fora do git) já tinha a regra; no CI, sem o arquivo, o caso "o hook acusa este repositório" reprovou.
+- Evitar: dar a suíte por verde quando a mudança mexe no que é lido de arquivo pessoal ou ignorado (`settings.local.json`, `.env`, global).
+- Fazer: rodar o `testar.sh` também sem o arquivo (`mv .claude/settings.local.json` para o scratchpad, rodar, devolver), como o CI o vê.
