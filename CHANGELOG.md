@@ -8,6 +8,27 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.0.0 — 2026-12-17
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md`, o `docs/agente/padrao-configuracao.md` e
+o `.claude/settings.json` mudaram.
+
+- **O `/padrao:reorganizar` sai; o `/padrao:arrumar` move o código.** O par "de → para" de
+  arquivo-fonte entra no mesmo OK como lote de mover, por último, só com verificação que roda
+  (`env.PADRAO_VERIFICACAO` ou o teste do projeto) e passando antes. Só `git mv` e troca de
+  referência; lote que falha duas vezes é desfeito com `git revert`, e a tentativa fica no
+  histórico. Sem verificação, o par segue no relatório, com o que o destrava.
+- **O `/padrao:arrumar` confere se a stack está em dia** (`D1`–`D3`): runtime ou framework fora
+  de suporte (pelo endoflife.date), dependência direta duas ou mais versões maiores atrás e
+  pacote depreciado pelo registro. Só relata, com o destino de menor salto: atualizar muda
+  comportamento. Entra no foco `só as versões`.
+- **`git restore` é negado.** O `deny` do `.claude/settings.json` ganha `git restore *` (Bash e
+  PowerShell): descarta mudança não commitada sem volta, como o `git checkout --`. Para tirar do
+  stage, `git reset -- <arquivo>`. O hook de abertura acusa a regra que faltar.
+- **O `aplicar` propõe tirar `allow` amplo.** `Bash`, `Bash(*)`, `PowerShell(*)` e interpretador
+  com curinga (`Bash(python*)`, `Bash(sh *)`) entram no plano com "descartar" como recomendada:
+  liberam qualquer comando, inclusive o `sh -c '…'` que passa por fora do `deny`.
+
 ## 3.1.1 — 2026-12-17
 
 **Rode o `/padrao:aplicar`**: o `docs/agente/padrao-configuracao.md` e o

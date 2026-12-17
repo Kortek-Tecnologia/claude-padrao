@@ -171,3 +171,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: mudei o modelo de `settings.local.json` e o `testar.sh` passou só porque o meu `.claude/settings.local.json` (fora do git) já tinha a regra; no CI, sem o arquivo, o caso "o hook acusa este repositório" reprovou.
 - Evitar: dar a suíte por verde quando a mudança mexe no que é lido de arquivo pessoal ou ignorado (`settings.local.json`, `.env`, global).
 - Fazer: rodar o `testar.sh` também sem o arquivo (`mv .claude/settings.local.json` para o scratchpad, rodar, devolver), como o CI o vê.
+
+### Comando git de desfazer escrito em skill sem testar o estado sujo (2026-12-17)
+- Erro: pus no `arrumar` o desfazer do lote de mover por `git stash push -- <caminhos>` (não desfaz o `git mv`) e depois por `git revert` (recusa com algo no índice); o revisor achou o segundo.
+- Evitar: escrever em skill um comando git de desfazer ou mover sem rodá-lo no estado em que a skill o usa.
+- Fazer: repositório de brinquedo no scratchpad com `git mv`, arquivo novo, alteração não staged e outra staged do "usuário"; rodar o comando e conferir `git status --short` antes de pô-lo no texto.

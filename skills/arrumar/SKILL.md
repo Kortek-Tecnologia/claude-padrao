@@ -1,6 +1,6 @@
 ---
 name: arrumar
-description: Audita e corrige a documentação, a infraestrutura, a estrutura de arquivos (por convenção), as versões fixadas e o CLAUDE.md do projeto — levanta tudo, volta com o plano completo para um único OK e, aprovado, executa todos os lotes, um commit por lote num branch novo, sem push. O padrao:executor aplica, a verificação roda de verdade e o padrao:revisor confere o conjunto no fim.
+description: Audita e corrige a documentação, a infraestrutura, a estrutura de arquivos (por convenção; move arquivo-fonte quando há verificação que roda), as versões fixadas (e relata a stack fora de suporte ou atrasada) e o CLAUDE.md do projeto — levanta tudo, volta com o plano completo para um único OK e, aprovado, executa todos os lotes, um commit por lote num branch novo, sem push. O padrao:executor aplica, a verificação roda de verdade e o padrao:revisor confere o conjunto no fim.
 argument-hint: "[foco opcional — ex.: só docs, só infra, só a estrutura, só as versões, só o CLAUDE.md]"
 disable-model-invocation: true
 ---
@@ -18,7 +18,7 @@ Três fases numa invocação só:
    os ids e faz um commit por lote; no fim, o revisor confere o conjunto. Sem push. Relatório no fim.
 
 Foco: **$ARGUMENTS** (vazio = tudo). Com foco, levante e planeje só a parte pedida (ex.: "só
-docs" pula a trilha B; "só a estrutura" e "só as versões" fazem só essas checagens da trilha B; "só o CLAUDE.md" faz só a carga fixa) e registre o recorte em `ESCOPO.md`.
+docs" pula a trilha B; "só a estrutura" e "só as versões" (V e D) fazem só essas checagens da trilha B; "só o CLAUDE.md" faz só a carga fixa) e registre o recorte em `ESCOPO.md`.
 
 ## Retomada
 
@@ -105,11 +105,12 @@ seguem as regras de documentação de lá.
 2. **Decisões assumidas**: cada dúvida que só o usuário responderia, com a resposta
    recomendada que o plano adota e os ids que dependem dela. Divergência em que a documentação
    traz um porquê contra o código (o erro pode estar no código) entra aqui: recomende manter a
-   documentação e listar o código no relatório — este fluxo não altera código.
+   documentação e listar o código no relatório — este fluxo não altera o que o código faz.
 3. **Lotes**, independentes e na ordem de execução. Recorte sugerido, ajuste ao caso:
    `CLAUDE.md` enxuto · rules · docs consolidadas · infra · estrutura de arquivos · versões
-   fixadas. Lote que move arquivo leva junto as referências ao caminho antigo (regra em
-   `padronizacao.md`, ao lado deste arquivo). Ficha por lote:
+   fixadas · mover código, por último. Lote que move arquivo leva junto as referências ao caminho antigo (regra em
+   `padronizacao.md`, ao lado deste arquivo). Par "de → para" de arquivo-fonte: leia `mover.md`,
+   ao lado deste arquivo — ele diz quando vira lote e o que a ficha leva. Ficha por lote:
    - título e ids que resolve;
    - o que muda: arquivos e a mudança em cada um;
    - **verificação** checável — grep, existência ou ausência de arquivo, contagem de linhas,
@@ -118,7 +119,8 @@ seguem as regras de documentação de lá.
    - depende de; e `Situação: pendente`.
 4. **Fica de fora**: ids que dependem de decisão sem resposta recomendável, os
    `não verificável`, os de arquivos com alteração sem commit (o commit do lote misturaria o
-   trabalho do usuário) e os desvios de `checagens.md` e de `padronizacao.md` com correção `código` ou `usuário`.
+   trabalho do usuário) e os desvios de `checagens.md` e de `padronizacao.md` com correção `usuário` ou `código` que não
+   virou lote de mover.
 5. **Critérios de sucesso**: métricas verificáveis para o fim (ex.: carga fixa ≤ 150 linhas,
    nenhuma Divergência alta aberta, todo `docs/agente/*.md` no índice).
 6. **Execução**: branch `padrao/arrumar-<AAAA-MM-DD>`, um commit por lote, sem push.
@@ -150,9 +152,10 @@ partir do HEAD atual — `git switch -c padrao/arrumar-<AAAA-MM-DD>` (já existe
 `git switch` para ele; nome ocupado por outro trabalho → sufixo `-2`). Alteração sem commit do
 usuário viaja junto e não entra em commit nenhum.
 
-**Para cada lote aprovado, na ordem:**
+**Para cada lote aprovado, na ordem** (lote de mover: releia antes `mover.md`, que a compactação
+não preserva — linha de base, desfazer e mensagem do commit são de lá):
 
-1. **Dependência** parcial ou pulada → este lote fica `pulado`, com o motivo.
+1. **Dependência** parcial, pulada ou desfeita → este lote fica `pulado`, com o motivo.
 2. **Executor** (`padrao:executor`): passe a ficha, as decisões do plano que ela usa e estas
    regras — mude só os arquivos da ficha; documentação segue `regras-docs.md`, ao lado deste arquivo (passe o caminho absoluto: o
    executor o lê);
@@ -173,8 +176,8 @@ usuário viaja junto e não entra em commit nenhum.
    vez; persistindo, é bloqueio (o lote seguinte misturaria as mudanças). Estes commits não
    passam pelo `atualizar-docs`: o plano já cuidou da documentação. O lembrete do commit
    (`cobrar-docs.sh`) os deixa passar porque a mensagem começa por `arrumar: lote `: mantenha.
-5. **Situação** no `PLANO.md`: `feito (<hash>)`, `parcial (<hash>; ids abertos)` ou
-   `pulado (motivo)`.
+5. **Situação** no `PLANO.md`: `feito (<hash>)`, `parcial (<hash>; ids abertos)`,
+   `pulado (motivo)` ou, no lote de mover, `desfeito`.
 
 **Depois do último lote**, uma revisão só, do conjunto (`padrao:revisor`; revisar cada lote
 encarece sem achar mais): passe o `git diff <origem>..HEAD`, os arquivos novos, as fichas e
@@ -184,8 +187,8 @@ turnos: retome-o igual), refaça a verificação dele e faça um commit novo, `a
 sobrar fica aberto. Depois confira o conjunto: carga fixa medida de novo (como em `levantar.md`); o índice
 `## Contexto sob demanda` (todo `docs/agente/*.md`, menos `padrao-*`, tem linha; toda linha
 aponta para arquivo que existe; nenhuma usa `@`); links e âncoras entre os .md; nenhum arquivo
-de código mudou fora de comentário ou docstring nem foi movido (`git diff --stat -M
-<origem>..HEAD`); nenhuma referência a caminho que um lote moveu; a checagem
+de código mudou fora de comentário, docstring e lote de mover (`git diff --stat -M
+<origem>..HEAD`; no lote de mover, só rename e troca de referência); nenhuma referência a caminho que um lote moveu; a checagem
 de segredos. Algo quebrado → um lote final de correção, pelo mesmo ciclo.
 
 ### Relatório — a resposta final

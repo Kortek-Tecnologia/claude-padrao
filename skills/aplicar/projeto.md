@@ -40,7 +40,12 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   e o `cat`/`head`/`tail`/`sed` do Bash não abrem esses arquivos (`grep -r` na pasta e script
   passam por fora); `.env.example` segue legível — e as do git que descarta trabalho sem volta
   (`git * --hard*`, `git checkout -- *`, `git clean *`, `git stash drop*`, `git stash clear*`,
-  no Bash e no PowerShell). O hook de abertura acusa a regra que faltar. Some as chaves `time` vindas do global.
+  `git restore *`, no Bash e no PowerShell). O hook de abertura acusa a regra que faltar. Em
+  `permissions.allow` (do `settings.json` e do `settings.local.json`), regra ampla — `Bash`,
+  `Bash(*)`, `PowerShell(*)` ou interpretador com curinga (`Bash(python*)`, `Bash(node *)`,
+  `Bash(sh *)`, `Bash(bash *)`, `Bash(npx *)` e afins) — entra no plano com a recomendação de
+  tirar: libera qualquer comando sem pergunta, inclusive o `sh -c '…'` que passa por fora do
+  `deny`. Some as chaves `time` vindas do global.
 - Verificação do projeto: se o projeto tem um comando de teste, build ou validação que os
   nomes comuns não cobrem (`scripts/validar.sh`, `make smoke`; `pytest`, `npm test`,
   `cargo test` e afins já são reconhecidos), ponha uma linha no plano propondo

@@ -34,7 +34,7 @@ body:
         - Lembrete das pendências
         - Instrução da compactação
         - /padrao:aplicar
-        - /padrao:arrumar ou /padrao:reorganizar
+        - /padrao:arrumar
         - /padrao:medir
         - Status line
         - Outra

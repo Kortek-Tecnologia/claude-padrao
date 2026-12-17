@@ -13,7 +13,8 @@ confere é a sessão, não o `padrao:leitor`: os comandos abaixo são git e `gh`
   linha e commit. Não troque `-l`, `cut` ou `--name-only` por saída que mostre a linha casada.
 - **Correção** diz o destino do desvio: `infra` entra em lote (CI, `.gitignore`, compose,
   Dockerfile, configuração versionada); `código` e `usuário` ficam de fora do plano e vão para o
-  relatório — este fluxo não altera código, e revogar chave é de quem tem a conta.
+  relatório — este fluxo não altera o que o código faz (só o lugar do arquivo-fonte, em lote de
+  mover: `mover.md`), e revogar chave é de quem tem a conta.
 - Cada desvio vira um `INF-*` em `PENDENCIAS.md`, com o id da checagem na evidência (`S2`).
 
 Padrão de segredo (formatos comuns de token e chave privada), para S1 e S2:
