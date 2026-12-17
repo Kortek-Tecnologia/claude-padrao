@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.1.1; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.2.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -34,9 +34,10 @@ Claude Code reconhece no Bash (`cat`, `head`, `tail`, `sed`); não alcança coma
 nomear o arquivo (`grep -r` na pasta), script que o abre nem outro nome (`.env.staging`): não
 rode esses sobre arquivo de segredo. Para saber que variáveis existem, leia o `.env.example`.
 Nega também o git que descarta trabalho sem volta, no Bash e no PowerShell: `git * --hard*`,
-`git checkout -- `, `git clean`, `git stash drop` e `git stash clear`. Código errado se desfaz;
-trabalho não commitado apagado, não. A regra casa o texto do comando: `git checkout .` e
-`git restore` passam (o `/padrao:reorganizar` desfaz o lote com `git restore`). O comando de verificação
+`git checkout -- `, `git clean`, `git stash drop`, `git stash clear` e `git restore`. Código errado se desfaz;
+trabalho não commitado apagado, não. Para tirar arquivo do stage, `git reset -- <arquivo>`; para
+desfazer sem perder, `git stash push --include-untracked`. A regra casa o texto do comando:
+`git checkout .` e `sh -c '…'` passam. O comando de verificação
 do projeto que os nomes comuns não cobrem fica em `env.PADRAO_VERIFICACAO` (um ou mais,
 separados por `;`): é o que o `/padrao:medir` conta como verificação antes do commit.
 

@@ -279,7 +279,7 @@ O `/padrao:aplicar` só grava depois do seu OK e, antes, copia o global como era
    `<!-- padrao:inicio` e `<!-- padrao:fim -->` do `CLAUDE.md`, `docs/agente/padrao-*.md`,
    `AGENT_LEARNINGS.md`, `.gitignore`, `.mcp.json`). O `CLAUDE.local.md` e o
    `.claude/settings.local.json` (fora do git e do backup) desfaça à mão. Antes do commit, `git
-   restore` e apagar os novos; depois, `git revert`.
+   restore` e apagar os novos (rode você: o Claude tem o `git restore` negado); depois, `git revert`.
 2. **Global.** Copie de volta para `~/.claude/` o `settings.json` e o que mais estiver no backup.
    A status line do padrão é o `~/.claude/statusline.py`: apague-o se o `settings.json`
    restaurado não apontar para ele.
@@ -314,7 +314,8 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   permissão, não sandbox: o que o Claude Code não analisa (`grep -r`, `source .env`, laço com o
   nome em variável) passa, e outro nome (`.env.staging`) não é coberto.
 - **Git que descarta trabalho negado** (`permissions.deny`): `git * --hard*`, `git checkout -- `,
-  `git clean`, `git stash drop` e `clear`. Casa o texto: `git checkout .` e `git restore` passam.
+  `git clean`, `git stash drop` e `clear`, `git restore`. Casa o texto: `git checkout .` e
+  `sh -c '…'` passam. Regra de `allow` ampla (`Bash(*)`, `Bash(python*)`) o `aplicar` propõe tirar.
 - **Push, merge e edição do global perguntam** (`permissions.ask`), mesmo em modo bypass ou auto:
   `git push`, `gh pr merge` e `gh api *merge*` pelo `.claude/settings.local.json` (a sessão na nuvem não o leva e
   não para esperando; lá, quem segura o merge é a proteção da branch), a edição de

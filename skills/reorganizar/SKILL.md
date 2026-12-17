@@ -86,9 +86,10 @@ sufixo `-2`). Para cada lote aprovado, na ordem:
    saída real; consumidor que a ficha não listou e a verificação revelou → pare e devolva.
 2. **Verificação — você**: rode o comando e guarde a saída. Falhou → devolva ao mesmo executor
    (`SendMessage`), uma vez, com a saída. Falhou de novo → desfaça o lote
-   (`git restore --source=HEAD --staged --worktree -- .` e apague o que o lote criou; a árvore
-   estava limpa, então nada do usuário se perde), marque-o `desfeito` com a saída das duas
-   rodadas e siga para o próximo lote independente.
+   (`git stash push --include-untracked -m "padrao/reorganizar: lote <n> desfeito"`: a árvore
+   estava limpa, então o stash guarda só o lote, e o que ele criou sai junto; o `git restore` é
+   negado), marque-o `desfeito` com a saída das duas rodadas e o nome do stash, e siga para o
+   próximo lote independente.
 3. **Sobra de referência**: o `git grep -nF` do caminho antigo e do nome antigo do módulo sai
    vazio, ou cada ocorrência que fica tem razão dita (histórico citado em documento, por
    exemplo).

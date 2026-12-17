@@ -200,9 +200,9 @@ while read -r arq carimbo soma; do
   [ "$tem_c $tem_s" = "$carimbo $soma" ] ||
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em scripts/testes/80-abertura.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
-claude-md.md 3.1.0 1530629544
+claude-md.md 3.2.0 1013152949
 agente/padrao-modelos.md 3.0.0 648152867
-agente/padrao-configuracao.md 3.1.1 3711865627
+agente/padrao-configuracao.md 3.2.0 3364734401
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de

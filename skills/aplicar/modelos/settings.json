@@ -44,11 +44,13 @@
       "Bash(git clean *)",
       "Bash(git stash drop*)",
       "Bash(git stash clear*)",
+      "Bash(git restore *)",
       "PowerShell(git * --hard*)",
       "PowerShell(git checkout -- *)",
       "PowerShell(git clean *)",
       "PowerShell(git stash drop*)",
-      "PowerShell(git stash clear*)"
+      "PowerShell(git stash clear*)",
+      "PowerShell(git restore *)"
     ],
     "ask": [
       "Edit(~/.claude/settings.json)",
