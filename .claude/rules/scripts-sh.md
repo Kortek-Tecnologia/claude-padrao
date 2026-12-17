@@ -14,8 +14,8 @@ paths:
   entrada com o `read` do shell e não abra `cat`, `sed` ou `ls` onde um `case` ou um glob resolve.
 - O hook lê `PADRAO_DESLIGAR` do ambiente, sem abrir processo, antes de
   qualquer `jq`/`git`/`awk`; a trava de leitura não tem chave.
-  `PADRAO_VERIFICACAO` é outra coisa: o `medir-modelos.py` e a skill `arrumar` a leem do
-  `.claude/settings.json`, não é do ambiente de hook. `PADRAO_DIR` e `PADRAO_ESPERADO` são nomes
+  `PADRAO_VERIFICACAO`: o `verificar.sh` a lê do ambiente; o `medir-modelos.py` e a skill
+  `arrumar`, do `.claude/settings.json`. `PADRAO_DIR` e `PADRAO_ESPERADO` são nomes
   internos dos testes (`scripts/testes/85-statusline.sh`).
 - A trava de leitura (`so-le.awk`) não acompanha o shell: nega o que teria de interpretar
   (variável, substituição, várias linhas). Comando novo na lista só se nenhum argumento dele

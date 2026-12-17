@@ -13,6 +13,8 @@ flowchart LR
   BT["PreToolUse: Bash, PowerShell,<br/>mcp__*, Monitor, Workflow…"] --> TL["trava-leitura.sh"] --> SL["so-le.awk"]
   GC["PreToolUse: Agent, Skill; Bash e<br/>PowerShell com git"] --> CD["cobrar-docs.sh"] --> SH["segmentos.sh"] --> SG["segmentos.awk"]
   ST["Stop"] --> CPG["cobrar-pergunta.sh"]
+  ST --> VF["verificar.sh"]
+  SS -->|"inicio"| VF
   PC["PreCompact"] --> IC["instruir-compactacao.sh"]
   AP["skill aplicar"] -->|"grava a partir de"| MOD["skills/aplicar/modelos/"]
   CP -->|"compara com"| MOD
@@ -20,7 +22,7 @@ flowchart LR
 
 | Caminho | Papel |
 |---|---|
-| `hooks/hooks.json` | os seis hooks, todos `shell: bash`, timeout de 10 s (abertura e trava de leitura, 30 s). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes e na compactação (falhou, o commit, o fim do turno ou a compactação segue); a abertura não leva a chave. Nos outros ela vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
+| `hooks/hooks.json` | os sete hooks, todos `shell: bash`, timeout de 10 s (abertura, base da verificação e trava de leitura, 30 s; a verificação, 600 s). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes, na verificação e na compactação (falhou, o commit, o fim do turno ou a compactação segue); a abertura não leva a chave. Nos outros ela vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
 | `skills/aplicar/modelos/` | **fonte única** do padrão: o `aplicar` grava a partir dela e o hook de abertura compara com ela |
 | `scripts/py.sh` | acha `python3`, `python` ou `py` 3.9+ e roda com `-I`; o atalho da Store (`WindowsApps`) fica por último, porque abre o dobro de devagar |
 | `agents/*.md` | os que só leem têm `tools` fechado; coletor e leitor, `autoCompactWindow: 100000`; `maxTurns` (coletor e leitor 30, revisor 40, executor 100): ao chegar nele o agente para e devolve o que tem |
@@ -45,6 +47,7 @@ quebra de linha; vazia ou ausente, nada muda.
 | `docs`, `revisao` | `cobrar-docs.sh` não cobra nem anota aquela peça; com as duas, sai calado |
 | `pendencias` | `cobrar-pergunta.sh` sai calado |
 | `compactacao` | `instruir-compactacao.sh` sai sem imprimir |
+| `verificacao` | `verificar.sh` sai sem rodar nada |
 
 - **A trava de leitura não tem chave:** sem ela o agente que só lê deixa de ser o que o nome diz;
   quem quer um agente que grava usa o `executor`.
@@ -209,6 +212,37 @@ sessões sondadas o Claude encerrou com "não fiz commit" ou "quer que eu…?" e
   script que ninguém pediu; "não executei" e "não testei" saíram das frases. Em `claude -p` ele
   lista as opções com a recomendada marcada. O `medir` reconhece o texto (`PENDENCIA`).
 
+## Verificação do projeto — `verificar.sh`
+
+Declarar o comando não bastava: no projeto que tinha `env.PADRAO_VERIFICACAO`, 14 de 16 commits
+em 14 dias saíram sem teste nem build antes (`/padrao:medir`). O hook o roda quando o turno da
+sessão principal fecha.
+
+- **Só com `PADRAO_VERIFICACAO`**, num repositório git: sem a chave sai sem abrir processo. É o
+  comando que o projeto declarou, rodado com `sh -c` da raiz, um por vez (separados por `;`).
+- **Só quando o turno mudou algo:** a impressão da árvore (HEAD, `git diff HEAD` e os arquivos
+  novos com o conteúdo, fora o `.gitignore`) é gravada na abertura da sessão (`verificar.sh
+  inicio`, no `SessionStart` de `startup`, `resume` e `clear`) e a cada verde; igual a uma das
+  duas, não roda. Turno de conversa não paga. A base é por sessão: outra que abra no mesmo
+  checkout não esconde a mudança desta. O custo é o `cksum` dos arquivos novos: `node_modules`
+  fora do `.gitignore` o paga a cada turno.
+- **Falhou → exit 2**, com as últimas 80 linhas (até 8000 bytes) no stderr: o Claude Code
+  devolve o turno ao Claude (exit 1 só avisaria e encerraria). O texto manda não afrouxar teste
+  e, se a falha já existia, dizer isso ao usuário. `stop_hook_active` não o cala: voltar ao
+  trabalho é o propósito.
+- **Desiste na 3ª falha seguida da sessão**, com `systemMessage`, e não confere mais nela:
+  checagem que nunca passa (ou que já falhava antes) não prende a sessão. O verde zera a conta.
+- O estado mora em `.git/padrao-verificacao/` (base e tentativas por sessão; as de mais de 14
+  dias saem na abertura). Escrita de estado que falha solta o turno: sem gravar a contagem não
+  há teto. Roda fora de sandbox, como todo hook (o artigo da Anthropic de 2026-12-16 o liga só
+  na nuvem por isso; no Windows nativo não há sandbox). Passou de 10 min, o Claude Code
+  abandona o hook e o turno fecha (no Windows o processo filho pode sobrar): verificação lenta
+  vai para o CI.
+- **Sondado** com `claude -p --plugin-dir .` num repositório de brinquedo: o turno que mudou a
+  árvore e quebrou a verificação voltou ao Claude, que corrigiu e fechou verde; o turno só de
+  pergunta não a rodou. O exit 2 devolveu o turno com o `onFailure: "continue"` do
+  `hooks.json`.
+
 ## Instrução da compactação — `instruir-compactacao.sh`
 
 Evento `PreCompact`: o stdout do hook (saída 0) vira instrução do resumo. Sem processo nem `jq`.
@@ -306,7 +340,7 @@ Tirado na 3.0.0, simplificação (o histórico está no `CHANGELOG.md` e no git)
 ## Testes
 
 `bash scripts/testar.sh` (o CI roda no Ubuntu com dash, mawk e zsh, e no Windows com Git Bash). Os casos moram em `scripts/testes/<tema>.sh`, carregados em ordem
-de nome no mesmo shell. Cobre as decisões dos seis hooks (inclusive sem `jq`, o matcher do
+de nome no mesmo shell. Cobre as decisões dos sete hooks (inclusive sem `jq`, o matcher do
 `hooks.json` e a trava rodando de verdade no bash e no zsh), a abertura com HOME e projeto falsos,
 os carimbos (modelo de `skills/aplicar/modelos/` não muda sem subir o carimbo, e as cópias do
 padrão neste repositório seguem iguais), o inventário, o `medir`, o `py.sh`, as checagens do

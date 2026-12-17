@@ -37,7 +37,7 @@ Leitura:
 - Verificação antes do commit: dos mesmos commits, quantos tiveram desde o commit anterior um
   teste, build, checagem de tipos ou lint rodado na sessão, uma chamada ao `padrao:revisor` (ou
   skill de revisão) ou um lote pelo `padrao:executor` — um commit pode contar em mais de uma — e
-  quantos saíram sem nenhuma. Só mede: não há hook cobrando. O comando é reconhecido pelos nomes
+  quantos saíram sem nenhuma. Só mede: não cobra (a verificação do fim do turno é do hook `verificar.sh`). O comando é reconhecido pelos nomes
   comuns (`pytest`, `npm test`, `cargo test`, `tsc`, `testar.sh`…) e pelos que o projeto declara
   em `env.PADRAO_VERIFICACAO` do `.claude/settings.json` (separados por `;`; a linha de baixo os
   lista). Teste do projeto com outro nome e não declarado não entra — se a conta de "sem
