@@ -8,6 +8,15 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 3.1.1 — 2026-12-17
+
+**Rode o `/padrao:aplicar`**: o `docs/agente/padrao-configuracao.md` e o
+`.claude/settings.local.json` mudaram.
+
+- **Merge pela API também pergunta.** O `ask` do `.claude/settings.local.json` ganha
+  `gh api *merge*` (Bash e PowerShell): `gh api .../pulls/N/merge` fazia o merge sem passar pelo
+  `ask` do `gh pr merge`. O hook de abertura acusa a regra que faltar.
+
 ## 3.1.0 — 2026-12-17
 
 **Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md`, o `docs/agente/padrao-configuracao.md` e
