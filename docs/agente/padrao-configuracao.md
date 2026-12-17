@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.0.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.1.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -39,7 +39,9 @@ trabalho não commitado apagado, não. Para tirar arquivo do stage, `git reset -
 desfazer sem perder, `git stash push --include-untracked`. A regra casa o texto do comando:
 `git checkout .` e `sh -c '…'` passam. O comando de verificação
 do projeto que os nomes comuns não cobrem fica em `env.PADRAO_VERIFICACAO` (um ou mais,
-separados por `;`): é o que o `/padrao:medir` conta como verificação antes do commit.
+separados por `;`): o hook do plugin o roda no fim do turno que mudou a árvore e, se falhar,
+devolve o turno com a saída (corrija; não afrouxe teste; na 3ª falha seguida ele desiste na
+sessão); o `/padrao:medir` o conta como verificação antes do commit.
 
 `permissions.ask` pergunta antes de `git push`, `gh pr merge` e `gh api *merge*` (o merge pela
 API; Bash e PowerShell; regra do

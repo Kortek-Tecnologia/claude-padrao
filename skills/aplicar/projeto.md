@@ -46,12 +46,12 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `Bash(sh *)`, `Bash(bash *)`, `Bash(npx *)` e afins) — entra no plano com a recomendação de
   tirar: libera qualquer comando sem pergunta, inclusive o `sh -c '…'` que passa por fora do
   `deny`. Some as chaves `time` vindas do global.
-- Verificação do projeto: se o projeto tem um comando de teste, build ou validação que os
-  nomes comuns não cobrem (`scripts/validar.sh`, `make smoke`; `pytest`, `npm test`,
-  `cargo test` e afins já são reconhecidos), ponha uma linha no plano propondo
-  `env.PADRAO_VERIFICACAO` no `.claude/settings.json` com ele — um ou mais, separados por `;`,
-  sem aspas. É o que o `/padrao:medir` conta como verificação antes do commit; sem a chave,
-  nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
+- Verificação do projeto: se o projeto tem comando de teste, build ou validação que termina em
+  poucos minutos (`npm test`, `pytest`, `scripts/validar.sh`, `make smoke`), ponha uma linha no
+  plano propondo `env.PADRAO_VERIFICACAO` no `.claude/settings.json` com ele — um ou mais,
+  separados por `;`, sem aspas. O hook do plugin o roda no fim do turno que mudou a árvore e
+  devolve o turno ao Claude se falhar; o `/padrao:medir` o conta como verificação antes do
+  commit. O que leva mais de alguns minutos fica fora (vai para o CI); sem a chave, nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
   `Makefile`). Projeto de marketplace antigo: tire
   `enabledPlugins["padrao@padrao"]`, `enabledPlugins["padrao@kortek-tools"]`,
   `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum

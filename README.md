@@ -132,7 +132,7 @@ do hook foram seguidos); subagents por tipo e modelo; tokens e custo por modelo;
 requisição da sessão principal; Haiku acima de 100K. Haiku perto de zero com muita entrada no Opus
 = leitura que devia ter ido ao coletor. O custo é estimativa a preço de lista, na data do
 cabeçalho. Commit sem verificação = nem teste ou build, nem revisor, nem lote pelo executor desde
-o commit anterior (só mede: nenhum hook cobra, e o que roda num pre-commit não entra na conta).
+o commit anterior (só mede; o hook de verificação do fim do turno é à parte, e o que roda num pre-commit não entra na conta).
 
 ## O que roda sozinho
 
@@ -145,6 +145,7 @@ o commit anterior (só mede: nenhum hook cobra, e o que roda num pre-commit não
 | Lembrete da revisão | `git commit` da sessão principal com 200+ linhas de código | se não houve revisão na sessão, recusa uma vez e manda chamar o `padrao:revisor` |
 | Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar (plano, decisões, arquivos alterados, última verificação, autorizações; no subagent, a tarefa e os fatos coletados); `/compact <foco>` vale sozinho |
 | Lembrete das pendências | fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto, recusa uma vez e manda só perguntar, com opções |
+| Verificação do projeto | fim de turno da sessão principal que mudou a árvore | roda o `env.PADRAO_VERIFICACAO`; falhou, devolve o turno ao Claude com a saída, até a 3ª falha seguida da sessão |
 | Status line | sempre | modelo, effort, contexto, limites e cache |
 
 Parte delas se desliga por projeto, menos a trava de leitura ([Configurar](#configurar)).
@@ -218,6 +219,7 @@ vírgula, espaço, tab ou quebra de linha:
 | `revisao` | o lembrete de chamar o `padrao:revisor` antes do `git commit` de 200+ linhas |
 | `pendencias` | o lembrete de transformar pendência em pergunta com opções |
 | `compactacao` | a instrução do que preservar ao compactar |
+| `verificacao` | a verificação do projeto no fim do turno |
 
 A trava de leitura não tem chave: sem ela o agente que só lê deixaria de ser o que o nome diz
 (para um agente que grava, use o `executor`). Com peça desligada, a abertura diz quais
@@ -331,8 +333,12 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
 - **Segredos:** o inventário e o `arrumar` nunca imprimem valor de variável, de opção de MCP nem
   trecho com cara de segredo (sai `(oculto)`). O backup guarda o `settings.json` global com os
   valores do `env` (fora do git): vale apagá-lo depois de conferir a migração.
+- **Verificação no fim do turno, só com `PADRAO_VERIFICACAO`.** Roda o comando declarado com `sh -c`,
+  fora de sandbox, só quando a árvore mudou desde a abertura ou desde o último verde; até 10 min
+  (o mais lento vai para o CI). Falhou, o Claude volta ao trabalho; na 3ª falha seguida o hook
+  desiste naquela sessão. Se o hook falhar, o turno fecha.
 - **Repositório de terceiros:** o `env` do `.claude/settings.json` pode desligar peças, inclusive
-  o aviso de abertura; leia-o antes de abrir a sessão. **Achou um furo?** Relate em privado, como
+  o aviso de abertura, e o `PADRAO_VERIFICACAO` é comando que o hook roda; leia-o antes de abrir a sessão. **Achou um furo?** Relate em privado, como
   diz o [SECURITY.md](.github/SECURITY.md); não abra issue pública com o comando que passa pela trava.
 
 ## Desenvolver

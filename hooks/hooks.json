@@ -11,6 +11,18 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/verificar.sh\" inicio",
+            "timeout": 30,
+            "onFailure": "continue"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -21,6 +33,14 @@
             "shell": "bash",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cobrar-pergunta.sh\"",
             "timeout": 10,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/verificar.sh\"",
+            "timeout": 600,
+            "statusMessage": "Verificação do projeto",
             "onFailure": "continue"
           }
         ]

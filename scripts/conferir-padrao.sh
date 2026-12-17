@@ -352,7 +352,7 @@ fi
 # pode esquecer). `abertura` já saiu lá em cima.
 if [ -n "${PADRAO_DESLIGAR:-}" ]; then
   validas=
-  for peca in global modelo docs revisao pendencias compactacao; do
+  for peca in global modelo docs revisao pendencias compactacao verificacao; do
     desligada "$peca" && validas="${validas:+$validas, }$peca"
   done
   [ -n "$validas" ] && nota "desligado neste projeto (PADRAO_DESLIGAR): $validas"

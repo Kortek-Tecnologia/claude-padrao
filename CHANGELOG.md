@@ -8,6 +8,20 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.1.0 — 2026-12-17
+
+**Rode o `/padrao:aplicar`**: o `docs/agente/padrao-configuracao.md` mudou, e o plano passa a
+propor o `env.PADRAO_VERIFICACAO` para todo projeto com teste ou build rápido.
+
+- **A verificação do projeto roda no fim do turno.** Com `env.PADRAO_VERIFICACAO`, o hook a roda
+  quando o turno da sessão principal mudou a árvore (desde a abertura ou desde o último verde);
+  falhou, devolve o turno ao Claude com o fim da saída, para corrigir. Na 3ª falha seguida desiste
+  naquela sessão, com um aviso. Desliga com `PADRAO_DESLIGAR=verificacao`. Até 10 min: o que
+  passa disso vai para o CI.
+- **Quem já tinha `PADRAO_VERIFICACAO`:** o valor agora é executado com `sh -c`, um comando por
+  `;`. Confira que ele roda assim (`testar.ps1` sozinho não roda: `pwsh -File testar.ps1`), ou o
+  turno volta ao Claude com "not found".
+
 ## 4.0.0 — 2026-12-17
 
 **Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md`, o `docs/agente/padrao-configuracao.md` e
