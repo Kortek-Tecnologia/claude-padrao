@@ -57,10 +57,10 @@ arquivo só serve ao Code Review gerenciado do GitHub).
 
 `bash scripts/testar.sh`: decisões dos seis hooks, scripts Python, carimbos e cópias do padrão; não
 cobre o texto das skills. Os casos moram em `scripts/testes/<tema>.sh`, carregados em ordem pelo
-`testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .`. O CI roda no Ubuntu (dash, mawk), no Windows (Git Bash) e no macOS (bash 3.2, BSD, zsh).
+`testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .`. O CI roda no Ubuntu (dash, mawk, zsh) e no Windows (Git Bash).
 Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.2; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 3.1.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -84,7 +84,9 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 - **Irreversível → pare e pergunte:** commit, push, merge, deploy, publicar, apagar o que você
   não criou, dado de produção, mexer no global (`~/.claude`), mensagem para uma pessoa fora da
   sessão (e-mail, chat, comentário em PR ou issue), compra, serviço pago ou recurso de nuvem que
-  gera cobrança. Push e merge também pedem confirmação pela permissão `ask` do projeto.
+  gera cobrança. Push e merge também pedem confirmação pela permissão `ask` do
+  `settings.local.json`; o git que descarta trabalho sem volta (`reset --hard`, `clean`,
+  `checkout --`, `stash drop`) é negado: se for preciso, peça ao usuário que rode.
   Antes de todo commit, a skill `padrao:atualizar-docs` acerta a doc que o diff deixou falsa.
   Autorizado uma vez, vale até o fim daquele trabalho (subagent incluso: cite a autorização);
   volte só se o risco for maior do que o usuário aprovou.

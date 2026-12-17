@@ -55,6 +55,7 @@ DESTINO = {
     "skipDangerousModePermissionPrompt": "global",
     "switchModelsOnFlag": "local",
     "autoMode": "global",
+    "sandbox": "global",  # o que o usuário isola em toda pasta
     "advisorModel": "local",  # o /advisor grava no global; vale de qualquer settings
 }
 
@@ -63,8 +64,9 @@ DESTINO = {
 ENV_GLOBAL = {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"}
 
 # permissions.<chave>: `allow` pode ser regra do time ou liberação pessoal
-# (pergunte); diretórios extras são caminhos desta máquina; o resto é do time.
-PERMISSOES = {"defaultMode": "global", "allow": "avaliar", "additionalDirectories": "local"}
+# (pergunte); diretórios extras são caminhos desta máquina; `deny` vale para toda
+# pasta (~/.ssh, ~/.aws): fica; o resto é do time.
+PERMISSOES = {"defaultMode": "global", "deny": "global", "allow": "avaliar", "additionalDirectories": "local"}
 
 # Variável de `env` com nome de segredo vai para o settings.local.json (fora do
 # git). Na dúvida, local: URL de banco costuma levar senha.

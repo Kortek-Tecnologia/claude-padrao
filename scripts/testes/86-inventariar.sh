@@ -2,15 +2,17 @@
 # Inventário: do env global saem só os nomes (o JSON vai para o transcript); nome
 # de segredo vai para o local, o que o modelo define é descartado, allow pergunta.
 # Os opcionais: a variável do Code Mode fica no global (só vale lá) e o advisorModel
-# vai para o settings.local.json do projeto.
+# vai para o settings.local.json do projeto. O deny e o sandbox ficam no global: valem para toda
+# pasta.
 # Path.home() lê HOME no Linux e USERPROFILE no Windows.
 CASA=$(mktemp -d); mkdir -p "$CASA/.claude"
-printf '%s' '{"env":{"GITHUB_TOKEN":"ghp_SEGREDO_DE_TESTE","MEU_MODO":"x9z_VALOR","ANTHROPIC_DEFAULT_HAIKU_MODEL":"claude-haiku-4-5","CLAUDE_CODE_EXPERIMENTAL_CODE_MODE":"1"},"advisorModel":"fable","permissions":{"allow":["Bash(rm:*)"],"defaultMode":"default"}}' >"$CASA/.claude/settings.json"
+printf '%s' '{"env":{"GITHUB_TOKEN":"ghp_SEGREDO_DE_TESTE","MEU_MODO":"x9z_VALOR","ANTHROPIC_DEFAULT_HAIKU_MODEL":"claude-haiku-4-5","CLAUDE_CODE_EXPERIMENTAL_CODE_MODE":"1"},"advisorModel":"fable","sandbox":{"enabled":true},"permissions":{"allow":["Bash(rm:*)"],"deny":["Read(~/.ssh/**)"],"defaultMode":"default"}}' >"$CASA/.claude/settings.json"
 inv=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/aplicar/inventariar.py --projeto "$(nativo "$CASA")")
 case "$inv" in *SEGREDO_DE_TESTE* | *x9z_VALOR*) echo "divergiu: inventariar imprimiu valor do env"; FALHAS=$((FALHAS + 1)) ;; esac
 ok=$(printf '%s' "$inv" | jq -r '[.settings_global[] | {(.chave): .destino}] | add
   | [."env.GITHUB_TOKEN" == "local", ."env.MEU_MODO" == "time", ."env.ANTHROPIC_DEFAULT_HAIKU_MODEL" == "padrao",
      ."permissions.allow" == "avaliar", ."permissions.defaultMode" == "global",
+     ."permissions.deny" == "global", .sandbox == "global",
      ."env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE" == "global", .advisorModel == "local"] | all')
 [ "$ok" = true ] || { echo "divergiu: inventariar: $(printf '%s' "$inv" | jq -c .settings_global)"; FALHAS=$((FALHAS + 1)); }
 # settings.json com BOM (editor do Windows) não pode contar como global vazio; a URL de MCP sai

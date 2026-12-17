@@ -26,7 +26,7 @@
 # Sem expansão, as palavras são exatamente as escritas: a regra de opção olha a
 # palavra inteira, sem aspas. Opção longa vale abreviada, por isso casa o prefixo.
 #
-# POSIX awk (gawk, mawk, awk do BSD): sem classes [[:...:]] nem intervalo {n}.
+# POSIX awk (gawk, mawk): sem classes [[:...:]] nem intervalo {n}.
 
 function negar(porque) {
   # aspas, barra e caractere de controle deixariam o JSON inválido, e recusa que

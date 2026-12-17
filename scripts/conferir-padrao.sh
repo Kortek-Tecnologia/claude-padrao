@@ -16,10 +16,13 @@
 #    `CLAUDE_CODE_DISABLE_AUTO_MEMORY` vence `autoMemoryEnabled`
 #    nos dois sentidos: por isso basta conferir o env. Também no .claude/settings.json: as regras de `permissions.deny` e `permissions.ask` do
 #    modelo (o projeto pode ter mais) e o `outputStyle` igual ao do modelo; o `outputStyle` do
-#    settings.local.json é preferência pessoal e não é conferido.
+#    settings.local.json é preferência pessoal e não é conferido. As regras de `permissions.ask`
+#    de modelos/settings.local.json (push e merge) no settings.local.json ou no do projeto: no
+#    pessoal elas não seguem para a sessão na nuvem, que travaria esperando a resposta.
 # 2. Global limpo: ~/.claude/settings.json só com permissions.defaultMode,
 #    skipDangerousModePermissionPrompt, autoMode (o que o usuário decidiu manter: só
-#    vale no global), autoMemoryEnabled e statusLine
+#    vale no global), permissions.deny e sandbox (o que o usuário nega ou isola em toda
+#    pasta, como negar ~/.ssh: escolha de quem usa a máquina), autoMemoryEnabled e statusLine
 #    (interface do terminal: vale em qualquer pasta, inclusive no home), com o
 #    script em ~/.claude igual ao do plugin. Nada de CLAUDE.md, agents, commands, skills, output-styles, rules ou workflows
 #    em ~/.claude; nenhum MCP de escopo user nem local deste projeto no
@@ -88,6 +91,7 @@ ler() {
 ler "$raiz/.claude/settings.json"; t_proj=$LIDO
 ler "$raiz/.claude/settings.local.json"; t_local=$LIDO
 ler "$plugin/skills/aplicar/modelos/settings.json"; t_mod=$LIDO
+ler "$plugin/skills/aplicar/modelos/settings.local.json"; t_modl=$LIDO
 t_glob=
 [ -n "$sem_global" ] || { ler "$g/settings.json"; t_glob=$LIDO; }
 ler "$plugin/.claude-plugin/plugin.json"; t_inst=$LIDO
@@ -97,8 +101,8 @@ ler "$g/plugins/marketplaces/claude-padrao/.claude-plugin/plugin.json"; t_pub=$L
 # não alfanumérico do caminho vira "-"), seguida de "|"; as demais, os achados.
 # As duas variáveis desligam, só nesta chamada, a conversão de caminho do Git
 # Bash: sem elas um $raiz como /tmp/x chegaria ao jq do Windows já trocado.
-# Os seis conteúdos entram pela entrada padrão (fd 3, aberto fora do `$(...)`: o bash 3.2 do
-# macOS erra o fim de um `$(...)` com heredoc de parênteses ou aspas soltas), separados por uma
+# Os sete conteúdos entram pela entrada padrão (fd 3, aberto fora do `$(...)`: bash antigo
+# erra o fim de um `$(...)` com heredoc de parênteses ou aspas soltas), separados por uma
 # linha `#padrao#fim#`, que JSON válido não tem (quebra de linha não cabe em string JSON). O
 # heredoc sem aspas não reprocessa o valor expandido: barra invertida e `$` dos settings ficam
 # como estão. Marcador no meio de um arquivo (que então não é JSON) muda a conta das partes: o
@@ -109,6 +113,8 @@ $t_proj
 $t_local
 #padrao#fim#
 $t_mod
+#padrao#fim#
+$t_modl
 #padrao#fim#
 $t_glob
 #padrao#fim#
@@ -125,9 +131,9 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   def env_fora: if type == "object"
     then keys - ["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"] | map("env." + .) else ["env"] end;
   ([inputs] | join("\n") | split("\n#padrao#fim#\n")
-    | if length == 6 then . else error("partes") end) as [$proj, $local, $mod, $glob, $inst, $pub]
+    | if length == 7 then . else error("partes") end) as [$proj, $local, $mod, $modl, $glob, $inst, $pub]
   | (($raiz | gsub("[^A-Za-z0-9]"; "-")) + "|"),
-  (($proj | obj) as $P | ($local | obj) as $L | ($mod | obj) as $M | ($glob | obj) as $G
+  (($proj | obj) as $P | ($local | obj) as $L | ($mod | obj) as $M | ($modl | obj) as $ML | ($glob | obj) as $G
   | (($inst | obj) // {} | .version // "") as $vi
   | (($pub | obj) // {} | .version // "") as $vp
   # as chaves que o padrão fixa: [nome no aviso, caminho]
@@ -163,18 +169,26 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
     | select($v != null and ($v | tostring) != $quer)
     | "\(.[0]) em .claude/settings.local.json e '\''\($v | tostring)'\'' e vence o do projeto (o padrao e '\''\($quer)'\''): tire a chave"
   else empty end),
-  # as regras de `permissions.deny` do modelo (leitura de .env): o projeto une as dele, mas
+  # as regras de `permissions.deny` do modelo (leitura de .env, git que descarta trabalho): o projeto une as dele, mas
   # tem de trazer estas; a comparação é por regra, e o que o projeto tem a mais não conta
   (if $M and $P then
     (($M.permissions.deny // []) - (try ($P.permissions.deny | if type == "array" then . else [] end) catch []))
     | select(length > 0)
-    | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env)"
+    | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env e o git que descarta trabalho)"
   else empty end),
-  # `permissions.ask` do modelo (push, merge e edição do global): mesma comparação por regra
+  # `permissions.ask` do modelo (edição do global): mesma comparação por regra
   (if $M and $P then
     (($M.permissions.ask // []) - (try ($P.permissions.ask | if type == "array" then . else [] end) catch []))
     | select(length > 0)
-    | "permissions.ask do projeto sem \(join(", ")) (o padrao pergunta antes de push, merge e edicao do global)"
+    | "permissions.ask do projeto sem \(join(", ")) (o padrao pergunta antes de editar o global)"
+  else empty end),
+  # `permissions.ask` do modelo pessoal (push e merge): no settings.local.json ou no do projeto
+  (if $ML then
+    (($ML.permissions.ask // [])
+      - (try ($L.permissions.ask | if type == "array" then . else [] end) catch [])
+      - (try ($P.permissions.ask | if type == "array" then . else [] end) catch []))
+    | select(length > 0)
+    | "permissions.ask do .claude/settings.local.json sem \(join(", ")) (o padrao pergunta antes de push e merge)"
   else empty end),
   # `outputStyle` do modelo no settings do projeto; o do settings.local.json é preferência
   # pessoal e não é conferido
@@ -189,10 +203,10 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   (if $vi != "" and $vp != "" and $vi != $vp then
     "padrao \($vi) instalado, \($vp) disponivel: rode '\''claude plugin update padrao@claude-padrao --scope project'\'' e depois /reload-plugins" else empty end),
   (if $G then
-    ((($G | keys) - ["permissions", "autoMemoryEnabled", "skipDangerousModePermissionPrompt", "autoMode", "statusLine", "effortLevel", "env"]
+    ((($G | keys) - ["permissions", "autoMemoryEnabled", "skipDangerousModePermissionPrompt", "autoMode", "sandbox", "statusLine", "effortLevel", "env"]
         - (if ($G.modelSettings | so_effort) then ["modelSettings"] else [] end))
       + (if ($G | has("env")) then ($G.env | env_fora) else [] end)
-      + (($G.permissions // {}) | keys - ["defaultMode"] | map("permissions." + .))
+      + (($G.permissions // {}) | keys - ["defaultMode", "deny"] | map("permissions." + .))
     | select(length > 0) | "~/.claude/settings.json tem chaves fora do padrao: \(join(", "))")
   else empty end)
   | "- " + .)

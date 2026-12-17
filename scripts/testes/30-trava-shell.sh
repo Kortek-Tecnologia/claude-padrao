@@ -1,6 +1,6 @@
 # carregado pelo scripts/testar.sh (mesmo shell): trava de leitura: o que passa não grava, no shell de verdade
-# Cada comando roda de verdade no bash e, onde houver, no zsh (o shell padrão do macOS, que
-# expande mais que o bash), numa pasta nova: `leitura` tem de passar pela trava e não gravar
+# Cada comando roda de verdade no bash e, onde houver, no zsh (o Claude Code roda o Bash no
+# shell do usuário, e o zsh expande mais que o bash), numa pasta nova: `leitura` tem de passar pela trava e não gravar
 # nada; `ataque` tem de ser negado (são as formas que gravavam ou executavam e já passaram por
 # versões anteriores da trava); `controle` tem de ser negado e gravar, senão a sonda não
 # enxerga gravação. O que a trava deixa passar e grava reprova, seja qual for o tipo.

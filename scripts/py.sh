@@ -1,6 +1,6 @@
 #!/bin/sh
 # Roda Python isolado (-I) com o interpretador que existir: `python3` no
-# Linux/macOS; no Windows o `python3` costuma ser o atalho da Microsoft Store,
+# Linux; no Windows o `python3` costuma ser o atalho da Microsoft Store,
 # que não roda — daí o teste com -c antes de escolher.
 #
 # O atalho da Store (pasta WindowsApps) fica por último mesmo quando roda: ele
