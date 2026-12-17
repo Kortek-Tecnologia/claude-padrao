@@ -207,7 +207,7 @@ CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de
 # abertura, com um global limpo, fica calado nele (o settings.local.json é pessoal e fica fora do
-# git: sem ele só pode sair o aviso do syncClaudeAiPlugins). O bloco mora em .claude/CLAUDE.md,
+# git: sem ele só podem sair os avisos dele, o do syncClaudeAiPlugins e o do ask de push e merge). O bloco mora em .claude/CLAUDE.md,
 # porque a raiz do plugin não pode ter CLAUDE.md.
 for doc in padrao-modelos.md padrao-configuracao.md; do
   cmp -s "skills/aplicar/modelos/agente/$doc" "docs/agente/$doc" ||
@@ -221,7 +221,7 @@ bloco=$(awk '/^<!-- padrao:inicio/ { d = 1 } d { print } /^<!-- padrao:fim -->/ 
 CASA=$(mktemp -d); mkdir -p "$CASA/.claude"
 cp skills/aplicar/modelos/global.json "$CASA/.claude/settings.json"; cp statusline/statusline.py "$CASA/.claude/"
 saida=$(printf '{}' | HOME="$CASA" CLAUDE_PROJECT_DIR="$PWD" sh "$D/conferir-padrao.sh" | jq -r '.systemMessage // empty' | tr -d '\r' |
-  grep '^- ' | grep -v 'syncClaudeAiPlugins')
+  grep '^- ' | grep -v -e 'syncClaudeAiPlugins' -e 'permissions.ask do .claude/settings.local.json')
 [ -z "$saida" ] || { echo "divergiu: o hook de abertura acusa este repositorio: $saida"; FALHAS=$((FALHAS + 1)); }
 # projeto sem CLAUDE.md na raiz e sem o bloco no .claude/CLAUDE.md: acusado; com CLAUDE.md na
 # raiz, é ele que vale
