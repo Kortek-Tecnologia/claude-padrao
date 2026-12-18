@@ -23,6 +23,11 @@ passa a ser negado:
 - **O `ask` pessoal fica só com o push.** O `aplicar` tira `gh pr merge *` e `gh api *merge*` do
   `ask` do `.claude/settings.local.json` e do projeto, se houver (o `deny` vence). O hook de
   abertura acusa a regra de merge que faltar no `deny`.
+- **Bloco do `CLAUDE.md` mais curto** (4,6 KB → 3,7 KB). Sai o que hook ou permissão já garante:
+  a lista do git negado (o `deny` recusa), o "antes de todo commit, `padrao:atualizar-docs`" (o
+  hook cobra) e o detalhe da regra de encerrar (o hook lembra; fica uma frase). Sai também o
+  "dúvida que um comando responde, rode o comando", que o modelo atual já faz. A tabela e a
+  linha de delegação ficam: vieram de medição (2.1.0).
 
 ## 4.2.0 — 2026-12-18
 

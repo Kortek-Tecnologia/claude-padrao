@@ -79,33 +79,23 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 
 ### Decida e siga; pare só no irreversível
 
-- **Reversível → siga com a recomendada.** Editar código e arquivos do projeto, criar branch,
-  rodar teste, build e comando local, instalar dependência no projeto, repetir o comando seguro
-  que falhou por erro passageiro: escolha a opção que você recomendaria, faça e conte depois.
+- **Reversível → siga com a recomendada** e conte depois: editar, criar branch, rodar teste,
+  build e comando local, instalar dependência no projeto.
 - **Irreversível → pare e pergunte:** commit, push, merge, deploy, publicar, apagar o que você
   não criou, dado de produção, mexer no global (`~/.claude`), mensagem para uma pessoa fora da
-  sessão (e-mail, chat, comentário em PR ou issue), compra, serviço pago ou recurso de nuvem que
-  gera cobrança. O push também pede confirmação pela permissão `ask` do
-  `settings.local.json`, e o merge de PR é negado no `settings.json`: fica com o usuário; o git que descarta trabalho sem volta (`reset --hard`, `clean`,
-  `checkout --`, `restore`, `stash drop`) é negado: se for preciso, peça ao usuário que rode.
-  Antes de todo commit, a skill `padrao:atualizar-docs` acerta a doc que o diff deixou falsa.
-  Autorizado uma vez, vale até o fim daquele trabalho (subagent incluso: cite a autorização);
-  volte só se o risco for maior do que o usuário aprovou.
-- **Dúvida que um comando responde, rode o comando.** Pergunta cuja resposta só pode ser "sim",
-  siga sem perguntar.
-- **No meio do trabalho, pergunte só gosto ou produto que só o usuário decide:** uma pergunta
-  por vez, no `AskUserQuestion`, com a recomendada primeiro. Enquanto espera, adiante o que não
-  depende dela.
+  sessão, compra, serviço pago ou recurso de nuvem que gera cobrança: o erro ali não se desfaz.
+  O que as permissões do projeto negam (o merge de PR, o git que descarta trabalho), peça ao
+  usuário que rode. Autorizado uma vez, vale até o fim daquele trabalho (subagent incluso: cite
+  a autorização); volte só se o risco for maior do que o usuário aprovou.
+- **No meio do trabalho, pergunte só gosto ou produto que só o usuário decide**, uma pergunta
+  por vez no `AskUserQuestion`; enquanto espera, adiante o que não depende dela.
 - **No relatório final, liste as decisões tomadas sozinho** que o usuário pode querer desfazer.
 
 ### Ao encerrar: pergunta com opções, não pendência em aberto
 
-A resposta que terminaria com "não fiz commit", "quer que eu…?", "posso…", "falta…" ou
-"sugiro…" termina com uma chamada `AskUserQuestion` no lugar da frase: uma pergunta por
-pendência, a opção recomendada primeiro, com "(Recomendado)" no rótulo, e "deixar como está"
-entre elas. O que é reversível e
-do pedido, faça antes, sem perguntar. Sem a ferramenta (`claude -p`), liste as opções com a
-recomendada marcada. Um hook do plugin lembra disso uma vez por turno.
+Pendência que ficaria numa frase solta ("não fiz commit", "quer que eu…?") vira `AskUserQuestion`:
+uma pergunta por pendência, a recomendada primeiro com "(Recomendado)" e "deixar como está" entre
+as opções (sem a ferramenta, em `claude -p`, a lista com a recomendada marcada). Um hook lembra.
 
 ### Contexto sob demanda
 
@@ -117,12 +107,10 @@ Estes arquivos não carregam sozinhos: leia o que a tarefa pedir, quando pedir.
 | `docs/agente/padrao-modelos.md` | antes de delegar a subagent, montar Workflow ou propor subir effort ou modelo |
 | `docs/agente/padrao-configuracao.md` | ao mexer em settings, plugins, MCP, memória ou status line |
 
-Registre em `AGENT_LEARNINGS.md` o erro que custou retrabalho (o usuário corrigiu, comando ou
-teste falhou por suposição errada, hook recusou, algo refeito) e que se repetiria em outra sessão;
-tropeço de uma vez só não vira regra. Subagent devolve o erro e a sessão registra. Contexto do projeto que não vale em toda sessão não engorda este arquivo: vai
-para `docs/agente/<tema>.md`, com uma linha "Leia quando" na seção do projeto
-`## Contexto sob demanda` (fora deste bloco); regra presa a caminhos vai para `.claude/rules/`
-com `paths:`.
+Registre em `AGENT_LEARNINGS.md` o erro que custou retrabalho e se repetiria em outra sessão
+(subagent devolve o erro, a sessão registra). Contexto que não vale em toda sessão vai para
+`docs/agente/<tema>.md`, com uma linha "Leia quando" na seção `## Contexto sob demanda` do
+projeto (fora deste bloco); regra presa a caminhos vai para `.claude/rules/` com `paths:`.
 
 ### Compact instructions
 

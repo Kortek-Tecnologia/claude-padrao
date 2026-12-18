@@ -206,7 +206,7 @@ while read -r arq carimbo soma; do
   [ "$tem_c $tem_s" = "$carimbo $soma" ] ||
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em scripts/testes/80-abertura.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
-claude-md.md 4.3.0 3190031541
+claude-md.md 4.3.0 3717213972
 agente/padrao-modelos.md 3.0.0 648152867
 agente/padrao-configuracao.md 4.3.0 1093712004
 CARIMBOS
