@@ -35,7 +35,7 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `settings.local.json` (abaixo): tire-a do `ask` do projeto, se ele a tiver (o modelo a punha
   lá até a 3.0.2), porque a sessão na nuvem, que lê o do projeto, pararia esperando a resposta.
   Tire também `gh pr merge *` e `gh api *merge*` do `ask` do projeto e do `settings.local.json`, se
-  houver (3.x até 4.2.0): são redundantes, o `deny` vence. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
+  houver (2.20.0 até 4.2.0): são redundantes, o `deny` vence. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
   `Write(~/.claude.json)` que a 2.20.0 gravava: o Claude Code avisa na abertura que nunca casam (a
   `Edit` do mesmo caminho já cobre). Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
   `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
