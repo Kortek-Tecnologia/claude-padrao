@@ -74,11 +74,11 @@ backup. Cada item vai para um destino:
   `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors`.
 - **`.claude/settings.json`** (time, no git): `env`, `hooks`, `permissions.ask`,
   `enabledPlugins`, `extraKnownMarketplaces`. O projeto ganha o `deny` do padrão (leitura de
-  `.env`, `.env.local`, `.env.*.local`, `.env.production`, com `.env.example` legível; `~/.ssh` e `~/.aws`; o git que descarta trabalho), uma regra para cada
+  `.env`, `.env.local`, `.env.*.local`, `.env.production`, com `.env.example` legível; `~/.ssh` e `~/.aws`; o git que descarta trabalho; o merge de PR), uma regra para cada
   arquivo de segredo ignorado que o projeto tenha (o plano propõe), e o `ask` que pergunta antes
   de editar o global e os settings e hooks do projeto.
 - **`.claude/settings.local.json`** (pessoal, fora do git): `env` com nome de segredo (TOKEN, KEY,
-  SECRET, PASS, URL…), idioma, tema, e o `ask` de `git push` e de merge (`gh pr merge`, `gh api *merge*`). `outputStyle`: o projeto leva o `Concise`, e o seu só vai
+  SECRET, PASS, URL…), idioma, tema, e o `ask` de `git push`. `outputStyle`: o projeto leva o `Concise`, e o seu só vai
   para o local se você quiser. `permissions.allow`: pergunta regra a regra, time ou pessoal.
 - **`CLAUDE.md` do projeto:** só o fato durável do `CLAUDE.md` global e das memórias; preferência
   pessoal vai para o `CLAUDE.local.md`, fora do git. Agents, skills, commands e rules vão para o
@@ -322,9 +322,13 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
 - **Git que descarta trabalho negado** (`permissions.deny`): `git * --hard*`, `git checkout -- `,
   `git clean`, `git stash drop` e `clear`, `git restore`. Casa o texto: `git checkout .` e
   `sh -c '…'` passam. Regra de `allow` ampla (`Bash(*)`, `Bash(python*)`) o `aplicar` propõe tirar.
-- **Push, merge e edição do global perguntam** (`permissions.ask`), mesmo em modo bypass ou auto:
-  `git push`, `gh pr merge` e `gh api *merge*` pelo `.claude/settings.local.json` (a sessão na nuvem não o leva e
-  não para esperando; lá, quem segura o merge é a proteção da branch), a edição de
+- **O merge de PR é negado** (`permissions.deny`): `gh pr merge` e `gh api *merge*`, no Bash e no
+  PowerShell. Sem branch protegida (repositório privado em plano gratuito), um `ask` aprovado no
+  automático já deixou passar merge com o CI vermelho; o `deny` só recusa, sem a sessão na nuvem
+  parar esperando. O merge fica com o usuário.
+- **Push e edição do global perguntam** (`permissions.ask`), mesmo em modo bypass ou auto:
+  `git push` pelo `.claude/settings.local.json` (a sessão na nuvem não o leva e
+  não para esperando), a edição de
   `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` pelo do projeto, e também a
   de `.claude/settings.json`, `.claude/settings.local.json` e `.claude/hooks/` (onde moram o `deny`
   e o `PADRAO_VERIFICACAO`: afrouxar a verificação não passa calado). Não pega

@@ -1,4 +1,4 @@
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.0.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.3.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -22,8 +22,8 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 - **Irreversível → pare e pergunte:** commit, push, merge, deploy, publicar, apagar o que você
   não criou, dado de produção, mexer no global (`~/.claude`), mensagem para uma pessoa fora da
   sessão (e-mail, chat, comentário em PR ou issue), compra, serviço pago ou recurso de nuvem que
-  gera cobrança. Push e merge também pedem confirmação pela permissão `ask` do
-  `settings.local.json`; o git que descarta trabalho sem volta (`reset --hard`, `clean`,
+  gera cobrança. O push também pede confirmação pela permissão `ask` do
+  `settings.local.json`, e o merge de PR é negado no `settings.json`: fica com o usuário; o git que descarta trabalho sem volta (`reset --hard`, `clean`,
   `checkout --`, `restore`, `stash drop`) é negado: se for preciso, peça ao usuário que rode.
   Antes de todo commit, a skill `padrao:atualizar-docs` acerta a doc que o diff deixou falsa.
   Autorizado uma vez, vale até o fim daquele trabalho (subagent incluso: cite a autorização);

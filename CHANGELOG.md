@@ -8,6 +8,22 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.3.0 — 2026-12-18
+
+**Rode o `/padrao:aplicar`**: o `.claude/settings.json`, o `.claude/settings.local.json`, o bloco do
+`CLAUDE.md` e o `docs/agente/padrao-configuracao.md` mudaram. O merge de PR deixa de perguntar e
+passa a ser negado:
+
+- **Merge de PR negado no projeto.** O `deny` do `.claude/settings.json` ganha `gh pr merge *` e
+  `gh api *merge*` (Bash e PowerShell). Sem branch protegida (repositório privado em plano
+  gratuito), um `ask` aprovado no automático deixou passar um merge com o CI vermelho; o artigo da
+  Anthropic "Rethinking Claude Code best practices" (2026-12-16) põe as mesmas duas regras no
+  `deny` do repositório. O `deny` só recusa: não faz a sessão na nuvem parar esperando, motivo
+  pelo qual o `ask` saiu do projeto na 3.1.0. O merge fica com o usuário.
+- **O `ask` pessoal fica só com o push.** O `aplicar` tira `gh pr merge *` e `gh api *merge*` do
+  `ask` do `.claude/settings.local.json` e do projeto, se houver (o `deny` vence). O hook de
+  abertura acusa a regra de merge que faltar no `deny`.
+
 ## 4.2.0 — 2026-12-18
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-configuracao.md`
