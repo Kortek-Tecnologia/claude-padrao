@@ -17,7 +17,7 @@
 #    nos dois sentidos: por isso basta conferir o env. Também no .claude/settings.json: as regras de `permissions.deny` e `permissions.ask` do
 #    modelo (o projeto pode ter mais) e o `outputStyle` igual ao do modelo; o `outputStyle` do
 #    settings.local.json é preferência pessoal e não é conferido. As regras de `permissions.ask`
-#    de modelos/settings.local.json (push) no settings.local.json ou no do projeto: no
+#    de modelos/settings.local.json (push e merge) no settings.local.json ou no do projeto: no
 #    pessoal elas não seguem para a sessão na nuvem, que travaria esperando a resposta.
 # 2. Global limpo: ~/.claude/settings.json só com permissions.defaultMode,
 #    skipDangerousModePermissionPrompt, autoMode (o que o usuário decidiu manter: só
@@ -169,12 +169,12 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
     | select($v != null and ($v | tostring) != $quer)
     | "\(.[0]) em .claude/settings.local.json e '\''\($v | tostring)'\'' e vence o do projeto (o padrao e '\''\($quer)'\''): tire a chave"
   else empty end),
-  # as regras de `permissions.deny` do modelo (leitura de .env e das chaves do home, git que descarta trabalho, merge de PR): o projeto une as dele, mas
+  # as regras de `permissions.deny` do modelo (leitura de .env e das chaves do home, git que descarta trabalho): o projeto une as dele, mas
   # tem de trazer estas; a comparação é por regra, e o que o projeto tem a mais não conta
   (if $M and $P then
     (($M.permissions.deny // []) - (try ($P.permissions.deny | if type == "array" then . else [] end) catch []))
     | select(length > 0)
-    | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env e das chaves do home, o git que descarta trabalho e o merge de PR)"
+    | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env e das chaves do home e o git que descarta trabalho)"
   else empty end),
   # `permissions.ask` do modelo (edição do global e dos settings e hooks do projeto): mesma comparação por regra
   (if $M and $P then
@@ -182,13 +182,13 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
     | select(length > 0)
     | "permissions.ask do projeto sem \(join(", ")) (o padrao pergunta antes de editar o global e os settings e hooks do projeto)"
   else empty end),
-  # `permissions.ask` do modelo pessoal (push): no settings.local.json ou no do projeto
+  # `permissions.ask` do modelo pessoal (push e merge): no settings.local.json ou no do projeto
   (if $ML then
     (($ML.permissions.ask // [])
       - (try ($L.permissions.ask | if type == "array" then . else [] end) catch [])
       - (try ($P.permissions.ask | if type == "array" then . else [] end) catch []))
     | select(length > 0)
-    | "permissions.ask do .claude/settings.local.json sem \(join(", ")) (o padrao pergunta antes de push)"
+    | "permissions.ask do .claude/settings.local.json sem \(join(", ")) (o padrao pergunta antes de push e merge)"
   else empty end),
   # `outputStyle` do modelo no settings do projeto; o do settings.local.json é preferência
   # pessoal e não é conferido

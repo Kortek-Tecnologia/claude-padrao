@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.3.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.2.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -46,17 +46,15 @@ separados por `;`): o hook do plugin o roda no fim do turno que mudou a árvore 
 devolve o turno com a saída (corrija; não afrouxe teste; na 3ª falha seguida ele desiste na
 sessão); o `/padrao:medir` o conta como verificação antes do commit.
 
-`permissions.ask` pergunta antes de `git push` (Bash e PowerShell; regra do
+`permissions.ask` pergunta antes de `git push`, `gh pr merge` e `gh api *merge*` (o merge pela
+API; Bash e PowerShell; regra do
 `.claude/settings.local.json`, para a sessão na nuvem, que não o leva, não parar esperando a
-resposta) e antes de editar
+resposta: lá quem segura o merge é a proteção da branch) e antes de editar
 `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` (do `.claude/settings.json`),
-mesmo em bypass ou auto. O merge de PR (`gh pr merge`, `gh api *merge*`, Bash e PowerShell) não
-pergunta: é negado no `.claude/settings.json`. Sem branch protegida (repositório privado em plano
-gratuito), um `ask` aprovado no automático deixou passar merge com o CI vermelho; o `deny` só
-recusa, não faz a sessão na nuvem parar esperando, e o merge fica com o usuário. Pergunta também antes de editar `.claude/settings.json`,
+mesmo em bypass ou auto. Pergunta também antes de editar `.claude/settings.json`,
 `.claude/settings.local.json` e `.claude/hooks/`, onde moram o `deny`, os hooks e o
-`PADRAO_VERIFICACAO`: afrouxar a verificação para o turno fechar verde passa pelo usuário. A
-regra de push casa cada comando de uma linha composta (`a && git push`), mas não `git -C pasta push` nem
+`PADRAO_VERIFICACAO`: afrouxar a verificação para o turno fechar verde passa pelo usuário. As
+regras de push e merge casam cada comando de uma linha composta (`a && git push`), mas não `git -C pasta push` nem
 `sh -c 'git push'`. É a trava que vale: a regra "pare antes" no texto do `CLAUDE.md` sozinha
 não segura. O `/padrao:aplicar` grava no global e nos settings do projeto, então o Claude Code pede confirmação nesses
 passos. `outputStyle: "Concise"` (estilo embutido) abre pelo resultado, sem preâmbulo nem

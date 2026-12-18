@@ -21,8 +21,8 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 - **Irreversível → pare e pergunte:** commit, push, merge, deploy, publicar, apagar o que você
   não criou, dado de produção, mexer no global (`~/.claude`), mensagem para uma pessoa fora da
   sessão, compra, serviço pago ou recurso de nuvem que gera cobrança: o erro ali não se desfaz.
-  O que as permissões do projeto negam (o merge de PR, o git que descarta trabalho), peça ao
-  usuário que rode. Autorizado uma vez, vale até o fim daquele trabalho (subagent incluso: cite
+  O push e o merge pedem confirmação (`ask` do `settings.local.json`); o que as permissões negam
+  (o git que descarta trabalho), peça ao usuário que rode. Autorizado uma vez, vale até o fim daquele trabalho (subagent incluso: cite
   a autorização); volte só se o risco for maior do que o usuário aprovou.
 - **No meio do trabalho, pergunte só gosto ou produto que só o usuário decide**, uma pergunta
   por vez no `AskUserQuestion`; enquanto espera, adiante o que não depende dela.

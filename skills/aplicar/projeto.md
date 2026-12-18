@@ -31,11 +31,9 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   as regras do modelo às do projeto, como no `deny`: a edição dos arquivos do global
   (`~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude.json`) passa a perguntar, mesmo
   em bypass ou auto. Por isso o próprio Claude Code pede confirmação nos passos deste
-  `/padrao:aplicar` que gravam no global. A de `git push` mora no
-  `settings.local.json` (abaixo): tire-a do `ask` do projeto, se ele a tiver (o modelo a punha
-  lá até a 3.0.2), porque a sessão na nuvem, que lê o do projeto, pararia esperando a resposta.
-  Tire também `gh pr merge *` e `gh api *merge*` do `ask` do projeto e do `settings.local.json`, se
-  houver (2.20.0 até 4.2.0): são redundantes, o `deny` vence. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
+  `/padrao:aplicar` que gravam no global. As de `git push`, `gh pr merge` e `gh api *merge*` moram no
+  `settings.local.json` (abaixo): tire-as do `ask` do projeto, se ele as tiver (o modelo as punha
+  lá até a 3.0.2), porque a sessão na nuvem, que lê o do projeto, pararia esperando a resposta. Tire do `ask` do projeto as regras `Write(~/.claude/...)` e
   `Write(~/.claude.json)` que a 2.20.0 gravava: o Claude Code avisa na abertura que nunca casam (a
   `Edit` do mesmo caminho já cobre). Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
   `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
@@ -44,10 +42,7 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   de SSH e credencial de nuvem do home: nenhuma tarefa do projeto precisa abri-las, e o `ssh` e a
   CLI da nuvem as leem sem passar pela regra) e as do git que descarta trabalho sem volta
   (`git * --hard*`, `git checkout -- *`, `git clean *`, `git stash drop*`, `git stash clear*`,
-  `git restore *`, no Bash e no PowerShell) e as do merge de PR (`gh pr merge *` e `gh api *merge*`,
-  no Bash e no PowerShell: sem branch protegida, um `ask` aprovado no automático já deixou passar
-  merge com o CI vermelho, e o `deny` só recusa, sem a sessão na nuvem parar esperando). O hook de
-  abertura acusa a regra que faltar.
+  `git restore *`, no Bash e no PowerShell). O hook de abertura acusa a regra que faltar.
   Arquivo de segredo próprio do projeto: rode
   `git ls-files --others --ignored --exclude-standard --directory` e, para cada nome com cara de
   segredo que o modelo não cobre (`.env.staging`, `*.pem`, `*.key`, `*.p12`, `credentials*.json`,
@@ -72,7 +67,7 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum
   outro plugin `@kortek-tools` estiver ligado) e reinstale como no README do plugin.
 - `.claude/settings.local.json` (pessoal, fora do git): mescle `modelos/settings.local.json`
-  (`syncClaudeAiPlugins` e o `permissions.ask` de `git push`, unido ao que o
+  (`syncClaudeAiPlugins` e o `permissions.ask` de `git push`, `gh pr merge` e `gh api *merge*`, unido ao que o
   arquivo já tiver: pergunta antes, mesmo em bypass ou auto; não pega `git -C pasta push` nem
   `sh -c 'git push'`). Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
   memória é desligada no `settings.json`. Some as chaves `local`.

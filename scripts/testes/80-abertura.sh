@@ -87,7 +87,7 @@ cp "$PROJ/bak.json" "$PROJ/.claude/settings.json"; rm "$PROJ/bak.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ambiente limpo depois dos casos de env: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 # permissions.ask e outputStyle do modelo no settings.json do projeto: regra de ask que falta
 # acusa (a que o projeto tem a mais, não); tudo presente cala; outputStyle ausente ou diferente
-# acusa; o do settings.local.json é preferência pessoal e não acusa. O ask de push mora
+# acusa; o do settings.local.json é preferência pessoal e não acusa. O ask de push e merge mora
 # no settings.local.json (o da sessão na nuvem não o leva): falta acusa, no do projeto também vale.
 cp "$PROJ/.claude/settings.json" "$PROJ/ask.bak"; cp "$PROJ/.claude/settings.local.json" "$PROJ/ask-local.bak"
 jq '.permissions.ask |= map(select(. != "Edit(~/.claude.json)"))' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
@@ -96,12 +96,12 @@ jq 'del(.permissions.ask)' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do projeto sem Edit(~/.claude/settings.json), "*) ;; *) echo "divergiu: conferir-padrao nao acusou o projeto sem ask"; FALHAS=$((FALHAS + 1)) ;; esac
 cp "$PROJ/ask.bak" "$PROJ/.claude/settings.json"
 jq '.permissions.ask -= ["Bash(git push *)"]' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *) (o padrao pergunta antes de push)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o ask de push ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *) (o padrao pergunta antes de push e merge)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o ask de push ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions.ask += ["Bash(git push *)"]' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o ask de push que esta no projeto: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 cp "$PROJ/ask.bak" "$PROJ/.claude/settings.json"
 jq 'del(.permissions)' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), PowerShell(git push *) (o padrao pergunta antes de push)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o local sem ask: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), Bash(gh pr merge *), Bash(gh api *merge*), PowerShell(git push *), PowerShell(gh pr merge *), PowerShell(gh api *merge*) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou o local sem ask: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions.ask = "x"' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), "*) ;; *) echo "divergiu: ask que nao e lista no local calou o hook: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions = "x"' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
@@ -184,9 +184,7 @@ case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto"*) ec
 jq '.permissions.deny -= ["Read(**/.env)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Read(**/.env) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou a regra de deny ausente"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions.deny -= ["PowerShell(git clean *)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem PowerShell(git clean *) (o padrao nega a leitura de .env e das chaves do home, o git que descarta trabalho e o merge de PR)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny de git ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
-jq '.permissions.deny -= ["Bash(gh pr merge *)", "Bash(gh api *merge*)", "PowerShell(gh pr merge *)", "PowerShell(gh api *merge*)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Bash(gh pr merge *), Bash(gh api *merge*), PowerShell(gh pr merge *), PowerShell(gh api *merge*) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny do merge de PR ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem PowerShell(git clean *) (o padrao nega a leitura de .env e das chaves do home e o git que descarta trabalho)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny de git ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions.deny -= ["Read(~/.ssh/**)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Read(~/.ssh/**) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny das chaves do home"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions.ask -= ["Edit(**/.claude/settings.json)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
@@ -206,14 +204,14 @@ while read -r arq carimbo soma; do
   [ "$tem_c $tem_s" = "$carimbo $soma" ] ||
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em scripts/testes/80-abertura.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
-claude-md.md 4.3.0 3717213972
+claude-md.md 4.3.0 735333733
 agente/padrao-modelos.md 3.0.0 648152867
-agente/padrao-configuracao.md 4.3.0 1093712004
+agente/padrao-configuracao.md 4.2.0 1890756850
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de
 # abertura, com um global limpo, fica calado nele (o settings.local.json é pessoal e fica fora do
-# git: sem ele só podem sair os avisos dele, o do syncClaudeAiPlugins e o do ask de push). O bloco mora em .claude/CLAUDE.md,
+# git: sem ele só podem sair os avisos dele, o do syncClaudeAiPlugins e o do ask de push e merge). O bloco mora em .claude/CLAUDE.md,
 # porque a raiz do plugin não pode ter CLAUDE.md.
 for doc in padrao-modelos.md padrao-configuracao.md; do
   cmp -s "skills/aplicar/modelos/agente/$doc" "docs/agente/$doc" ||

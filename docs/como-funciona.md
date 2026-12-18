@@ -67,7 +67,7 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
 |---|---|
 | `model`, `effortLevel`, `modelSettings` (campo ou modelo só do projeto não conta), `env`, `outputStyle` (o do `settings.local.json` é pessoal) | `modelos/settings.json` |
 | `permissions.deny` e `permissions.ask` do projeto | cada regra do modelo tem de estar lá; as a mais, e o `allow`, não contam |
-| `permissions.ask` do `settings.local.json` | cada regra de `modelos/settings.local.json` (push) lá ou no do projeto: no pessoal, a sessão na nuvem não a leva e não para esperando a resposta |
+| `permissions.ask` do `settings.local.json` | cada regra de `modelos/settings.local.json` (push, merge) lá ou no do projeto: no pessoal, a sessão na nuvem não a leva e não para esperando a resposta |
 | as mesmas chaves no `settings.local.json` | o local vence o projeto: outro valor é acusado |
 | `fallbackModel`; `disableClaudeAiConnectors`; `syncClaudeAiPlugins` | ausente; `true`; `false` (só vale no local) |
 | `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | ausentes do **ambiente do processo do hook** (o `env` dos settings chega por ali; as duas últimas passam com `0` ou `false`). A primeira vence o `effort` do frontmatter e o da chamada; a segunda ignora o `model` do frontmatter (coletor e leitor sairiam do haiku); com agent teams o subagent com nome vira teammate |
