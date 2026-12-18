@@ -8,6 +8,16 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.3.0 — 2026-12-18
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` mudou.
+
+- **Bloco do `CLAUDE.md` mais curto** (4,6 KB → 3,7 KB). Sai o que hook ou permissão já garante:
+  a lista do git negado (o `deny` recusa), o "antes de todo commit, `padrao:atualizar-docs`" (o
+  hook cobra) e o detalhe da regra de encerrar (o hook lembra; fica uma frase). Sai também o
+  "dúvida que um comando responde, rode o comando", que o modelo atual já faz. A tabela e a
+  linha de delegação ficam: vieram de medição (2.1.0).
+
 ## 4.2.0 — 2026-12-18
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-configuracao.md`
