@@ -42,8 +42,9 @@ Só o que a árvore de pastas e os cabeçalhos dos arquivos não mostram:
 
 ## Revisão
 
-Vale para o `/code-review` local e o `padrao:revisor` (o `/code-review` não lê `REVIEW.md`; esse
-arquivo só serve ao Code Review gerenciado do GitHub).
+Vale para o `/code-review` local e o `padrao:revisor`. Mora aqui, e não num `REVIEW.md`, porque
+os dois leem o `CLAUDE.md`; o `REVIEW.md` (da branch padrão) só o `/code-review` e o Code Review
+gerenciado leem, o `padrao:revisor` não.
 
 - `docs/agente/padrao-*.md` são cópias que o `testar.sh` confere: não reporte nelas.
 - Grave: a trava de leitura deixar gravar ou executar, ou passar a interpretar o shell (ela nega
