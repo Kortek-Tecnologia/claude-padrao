@@ -90,3 +90,18 @@ Não é scanner de entropia: senha em texto puro e token de formato próprio esc
 - Gravidade: média (alta se o passo alcança produção).
 - Correção: `infra` — `disable-model-invocation: true` no frontmatter: a skill passa a rodar só
   quando o usuário a chama.
+
+### S8 — Branch padrão sem proteção
+- Vale quando: o `origin` é do GitHub e o `gh` está autenticado (`gh auth status`).
+- Conferir: `b=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)`, depois
+  `gh api "repos/{owner}/{repo}/rules/branches/$b" --jq '[.[].type] | unique'` (regras de
+  ruleset; não pede admin) e
+  `gh api "repos/{owner}/{repo}/branches/$b/protection" --jq '[(.required_pull_request_reviews != null), (.required_status_checks.contexts // [] | length), .enforce_admins.enabled]'`
+  (proteção clássica; `Branch not protected` é a resposta de quem não tem). Erro 403 nas duas
+  (sem admin, ou repositório privado em plano grátis) → `não verificável`.
+- Desvio: nem ruleset com `pull_request` nem proteção clássica com revisão obrigatória (aceita
+  push direto); ou, com CI no repositório, nenhum job exigido (`required_status_checks`). Regra
+  e instrução no `CLAUDE.md` não seguram o merge de uma sessão na nuvem: só a branch protegida.
+- Gravidade: média; alta se o merge na branch padrão faz deploy sozinho.
+- Correção: `usuário` — proteger a branch no GitHub (PR obrigatório, o job do CI exigido, sem
+  bypass de admin); é configuração da conta, fora do repositório.

@@ -271,6 +271,11 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
   linha do `CLAUDE.md` (com um `CLAUDE.md` na pasta o Claude Code deixa de ler o `AGENTS.md`).
   LSP é só oferta (com e sem ele, resultado e custo foram os mesmos); preferência pessoal vai
   para o `CLAUDE.local.md`, não para o time.
+  - **Permissões que seguem o artigo da Anthropic de 2026-12-16** (o que não se desfaz vira
+    regra): o `deny` do modelo é fixo e o hook o confere; o arquivo de segredo próprio do projeto
+    (`git ls-files --others --ignored`) vira regra proposta no plano, só pelo nome, porque varia
+    por projeto e o hook não teria contra o que comparar. O `ask` dos settings e hooks do projeto
+    é `ask`, não `deny` como no artigo: o próprio `aplicar` grava ali.
 - **`arrumar`:** o estado mora em `_audit/` (levantamento fechado com `<!-- COMPLETO -->`,
   `PENDENCIAS.md`, `PLANO.md` com `<!-- APROVADO … -->`) e é o que permite retomar; um commit por
   lote em `padrao/arrumar-<data>`, sem push.
@@ -279,7 +284,7 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
     e a fase 3 perdia o que precisa. A fase 1 mora em `levantar.md`, as regras de documentação
     em `regras-docs.md` e o relatório final em `relatorio.md`, lidos na hora em que servem.
   - As checagens moram no plugin, não no `CLAUDE.md` do projeto, onde pesariam em toda requisição:
-    `checagens.md` (segurança, `S1`–`S7`) e `padronizacao.md` (estrutura `E1`–`E7`, versões
+    `checagens.md` (segurança, `S1`–`S8`) e `padronizacao.md` (estrutura `E1`–`E7`, versões
     fixadas `V1`–`V6`, stack em dia `D1`–`D3`). Cada item tem "Vale quando", comando, desvio, gravidade e destino da
     correção (`infra`, `código` ou `usuário`: só `infra` entra em lote). Os padrões moram nos
     arquivos e o `testar.sh` os tira dali, com casos dos dois lados.

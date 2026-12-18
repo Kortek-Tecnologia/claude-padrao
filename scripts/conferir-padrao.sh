@@ -169,18 +169,18 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
     | select($v != null and ($v | tostring) != $quer)
     | "\(.[0]) em .claude/settings.local.json e '\''\($v | tostring)'\'' e vence o do projeto (o padrao e '\''\($quer)'\''): tire a chave"
   else empty end),
-  # as regras de `permissions.deny` do modelo (leitura de .env, git que descarta trabalho): o projeto une as dele, mas
+  # as regras de `permissions.deny` do modelo (leitura de .env e das chaves do home, git que descarta trabalho): o projeto une as dele, mas
   # tem de trazer estas; a comparação é por regra, e o que o projeto tem a mais não conta
   (if $M and $P then
     (($M.permissions.deny // []) - (try ($P.permissions.deny | if type == "array" then . else [] end) catch []))
     | select(length > 0)
-    | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env e o git que descarta trabalho)"
+    | "permissions.deny do projeto sem \(join(", ")) (o padrao nega a leitura de .env e das chaves do home e o git que descarta trabalho)"
   else empty end),
-  # `permissions.ask` do modelo (edição do global): mesma comparação por regra
+  # `permissions.ask` do modelo (edição do global e dos settings e hooks do projeto): mesma comparação por regra
   (if $M and $P then
     (($M.permissions.ask // []) - (try ($P.permissions.ask | if type == "array" then . else [] end) catch []))
     | select(length > 0)
-    | "permissions.ask do projeto sem \(join(", ")) (o padrao pergunta antes de editar o global)"
+    | "permissions.ask do projeto sem \(join(", ")) (o padrao pergunta antes de editar o global e os settings e hooks do projeto)"
   else empty end),
   # `permissions.ask` do modelo pessoal (push e merge): no settings.local.json ou no do projeto
   (if $ML then

@@ -15,7 +15,7 @@ Lido pelo `SKILL.md` desta skill antes de montar o plano. Destinos:
 | `permissions.allow` (destino `avaliar`) | pergunte regra a regra: do time → `.claude/settings.json`; liberação pessoal → `.claude/settings.local.json`; regra ampla (`Bash`, `Bash(*)`, `PowerShell(*)`, interpretador com curinga como `Bash(python*)` ou `Bash(sh *)`) tem "descartar" como recomendada: libera qualquer comando, inclusive o que passa por fora do `deny`; regra que vier com `(oculto)` tem cara de segredo: não a copie do inventário, peça ao usuário para movê-la à mão |
 | `permissions.defaultMode`, `skipDangerousModePermissionPrompt` | ficam no global (únicas), se já existem; o padrão não as cria |
 | `permissions.deny`, `sandbox` (destino `global`) | ficam no global, se já existem: valem para toda pasta e são escolha de quem usa a máquina; o padrão não os cria |
-| `autoMode` (só vale em user/managed) | descartar se desatualizado (repo confiável que não existe mais etc.); senão pergunte — mantido, fica no global |
+| `autoMode` (só vale em user/managed) | descartar se desatualizado (repo confiável que não existe mais etc.); senão pergunte — mantido, fica no global. Lista de `environment`, `allow`, `soft_deny` ou `hard_deny` sem o item `"$defaults"` substitui as regras embutidas do Claude Code em vez de somar a elas: proponha acrescentá-lo (recomendada) |
 | destino `avaliar` | pergunte |
 | `settings.local.json` global, `settings.json.*` (backups) | apagar (o Claude Code não lê) |
 | `~/.claude/CLAUDE.md` | o que vale para o projeto e o time: `CLAUDE.md` dele; preferência pessoal (idioma, jeito de responder, atalho do usuário): `CLAUDE.local.md` na raiz dos projetos em que o usuário a quer (pergunte quais), fora do git |

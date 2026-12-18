@@ -74,8 +74,9 @@ backup. Cada item vai para um destino:
   `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors`.
 - **`.claude/settings.json`** (time, no git): `env`, `hooks`, `permissions.ask`,
   `enabledPlugins`, `extraKnownMarketplaces`. O projeto ganha o `deny` do padrão (leitura de
-  `.env`, `.env.local`, `.env.*.local`, `.env.production`, com `.env.example` legível; o git que
-  descarta trabalho) e o `ask` que pergunta antes de editar o global.
+  `.env`, `.env.local`, `.env.*.local`, `.env.production`, com `.env.example` legível; `~/.ssh` e `~/.aws`; o git que descarta trabalho), uma regra para cada
+  arquivo de segredo ignorado que o projeto tenha (o plano propõe), e o `ask` que pergunta antes
+  de editar o global e os settings e hooks do projeto.
 - **`.claude/settings.local.json`** (pessoal, fora do git): `env` com nome de segredo (TOKEN, KEY,
   SECRET, PASS, URL…), idioma, tema, e o `ask` de `git push` e de merge (`gh pr merge`, `gh api *merge*`). `outputStyle`: o projeto leva o `Concise`, e o seu só vai
   para o local se você quiser. `permissions.allow`: pergunta regra a regra, time ou pessoal.
@@ -103,10 +104,10 @@ Foco opcional: `só docs`, `só infra`, `só a estrutura`, `só as versões`, `s
 
 - **O que muda:** documentação, estrutura de arquivos, versões fixadas (a stack em dia só é relatada), `CLAUDE.md` (o que não
   vale em toda sessão vai para `docs/agente/<tema>.md`; instrução em maiúsculas volta a texto
-  simples) e infraestrutura. Código, só comentário, docstring e o lugar do arquivo (abaixo).
-- **Segurança, só com evidência** (`S1`–`S7`): segredo versionado ou no histórico, `.env` fora do
+  simples, e o "nunca" que uma regra de permissão segura vira regra no `deny`) e infraestrutura. Código, só comentário, docstring e o lugar do arquivo (abaixo).
+- **Segurança, só com evidência** (`S1`–`S8`): segredo versionado ou no histórico, `.env` fora do
   `.gitignore`, debug em produção, dependência vulnerável, permissão larga do CI, skill do projeto
-  com efeito colateral que o Claude pode disparar sozinho. Mudança de código ou troca de chave vai
+  com efeito colateral que o Claude pode disparar sozinho, branch padrão sem proteção no GitHub. Mudança de código ou troca de chave vai
   para o relatório.
 - **Estrutura, por convenção** (`E1`–`E7`): sem árvore obrigatória; a régua é a norma que uma
   ferramenta do projeto lê, a da linguagem ou o que o projeto pratica em 4 de cada 5 casos.
@@ -316,14 +317,17 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
 - **Leitura de `.env` negada.** O `.claude/settings.json` nega `Read` em `.env`, `.env.local`,
   `.env.*.local` e `.env.production`, também em subpasta, e `cat` e afins no Bash. É regra de
   permissão, não sandbox: o que o Claude Code não analisa (`grep -r`, `source .env`, laço com o
-  nome em variável) passa, e outro nome (`.env.staging`) não é coberto.
+  nome em variável) passa, e outro nome (`.env.staging`) não é coberto: o `aplicar` propõe a regra
+  de cada arquivo de segredo ignorado que achar. `~/.ssh` e `~/.aws` também são negados.
 - **Git que descarta trabalho negado** (`permissions.deny`): `git * --hard*`, `git checkout -- `,
   `git clean`, `git stash drop` e `clear`, `git restore`. Casa o texto: `git checkout .` e
   `sh -c '…'` passam. Regra de `allow` ampla (`Bash(*)`, `Bash(python*)`) o `aplicar` propõe tirar.
 - **Push, merge e edição do global perguntam** (`permissions.ask`), mesmo em modo bypass ou auto:
   `git push`, `gh pr merge` e `gh api *merge*` pelo `.claude/settings.local.json` (a sessão na nuvem não o leva e
   não para esperando; lá, quem segura o merge é a proteção da branch), a edição de
-  `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` pelo do projeto. Não pega
+  `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` pelo do projeto, e também a
+  de `.claude/settings.json`, `.claude/settings.local.json` e `.claude/hooks/` (onde moram o `deny`
+  e o `PADRAO_VERIFICACAO`: afrouxar a verificação não passa calado). Não pega
   `git -C pasta push` nem `sh -c 'git push'`. O padrão fixa também
   `outputStyle: "Concise"`; outro estilo vai no `.claude/settings.local.json`.
 - **Lembrete das pendências, aberto por padrão.** Reconhece a pendência por frases ("quer que

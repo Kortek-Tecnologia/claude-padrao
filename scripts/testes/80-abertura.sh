@@ -91,7 +91,7 @@ cp "$PROJ/bak.json" "$PROJ/.claude/settings.json"; rm "$PROJ/bak.json"
 # no settings.local.json (o da sessão na nuvem não o leva): falta acusa, no do projeto também vale.
 cp "$PROJ/.claude/settings.json" "$PROJ/ask.bak"; cp "$PROJ/.claude/settings.local.json" "$PROJ/ask-local.bak"
 jq '.permissions.ask |= map(select(. != "Edit(~/.claude.json)"))' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do projeto sem Edit(~/.claude.json) (o padrao pergunta antes de editar o global)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o ask ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do projeto sem Edit(~/.claude.json) (o padrao pergunta antes de editar o global e os settings e hooks do projeto)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o ask ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq 'del(.permissions.ask)' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do projeto sem Edit(~/.claude/settings.json), "*) ;; *) echo "divergiu: conferir-padrao nao acusou o projeto sem ask"; FALHAS=$((FALHAS + 1)) ;; esac
 cp "$PROJ/ask.bak" "$PROJ/.claude/settings.json"
@@ -184,9 +184,13 @@ case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto"*) ec
 jq '.permissions.deny -= ["Read(**/.env)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Read(**/.env) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou a regra de deny ausente"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions.deny -= ["PowerShell(git clean *)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem PowerShell(git clean *) (o padrao nega a leitura de .env e o git que descarta trabalho)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny de git ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem PowerShell(git clean *) (o padrao nega a leitura de .env e das chaves do home e o git que descarta trabalho)"*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny de git ausente: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.permissions.deny -= ["Read(~/.ssh/**)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Read(~/.ssh/**) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny das chaves do home"; FALHAS=$((FALHAS + 1)) ;; esac
+jq '.permissions.ask -= ["Edit(**/.claude/settings.json)"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do projeto sem Edit(**/.claude/settings.json) (o padrao"*) ;; *) echo "divergiu: conferir-padrao nao acusou o ask dos settings do projeto"; FALHAS=$((FALHAS + 1)) ;; esac
 jq 'del(.permissions)' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Read(**/.env), Read(**/.env.local), Read(**/.env.*.local), Read(**/.env.production), Bash(git * --hard*), "*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny ausente"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Read(**/.env), Read(**/.env.local), Read(**/.env.*.local), Read(**/.env.production), Read(~/.ssh/**), Read(~/.aws/**), Bash(git * --hard*), "*) ;; *) echo "divergiu: conferir-padrao nao acusou o deny ausente"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions = "x"' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.deny do projeto sem Read(**/.env), "*"chaves fora do padrao"*) ;; *) echo "divergiu: permissions que nao e objeto calou o hook"; FALHAS=$((FALHAS + 1)) ;; esac
 rm -rf "$CASA" "$PROJ"
@@ -202,7 +206,7 @@ while read -r arq carimbo soma; do
 done <<'CARIMBOS'
 claude-md.md 4.0.0 1013152949
 agente/padrao-modelos.md 3.0.0 648152867
-agente/padrao-configuracao.md 4.1.0 111222664
+agente/padrao-configuracao.md 4.2.0 1890756850
 CARIMBOS
 
 # Este repositório usa o próprio padrão: as cópias seguem iguais aos modelos, e o hook de

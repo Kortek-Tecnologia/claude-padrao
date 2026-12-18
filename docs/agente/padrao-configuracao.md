@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.1.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.2.0; edite no plugin, não aqui -->
 # Configuração: no projeto, nada no global
 
 `.claude/settings.json` (time, no git) e `.claude/settings.local.json` (pessoal: idioma, tela —
@@ -11,7 +11,8 @@ demanda do índice dele. O
 (`permissions.defaultMode`, `skipDangerousModePermissionPrompt`, `autoMode`) se o usuário já o usava: o
 padrão não liga bypass. Também ficam lá o `permissions.deny` e o `sandbox` que o usuário já tinha:
 valem para toda pasta (negar `~/.ssh`, `~/.aws`, isolar o shell) e são escolha de quem
-usa a máquina. Ao abrir, o hook do plugin `padrao` avisa se algo
+usa a máquina. Abra o Claude da raiz do repositório: de uma subpasta, o `.claude/settings.json` (modelo,
+`deny`, `ask`) não é lido. Ao abrir, o hook do plugin `padrao` avisa se algo
 voltou para o global (o `/model` grava lá), se o projeto saiu do padrão ou se o bloco do
 `CLAUDE.md` e estes arquivos são de um modelo anterior (o carimbo `modelo X` da primeira linha):
 peça ao usuário para rodar `/padrao:aplicar` (só ele chama esse comando). O effort que o
@@ -33,6 +34,8 @@ O `.claude/settings.json` nega a leitura de `.env`, `.env.local`, `.env.*.local`
 Claude Code reconhece no Bash (`cat`, `head`, `tail`, `sed`); não alcança comando que lê sem
 nomear o arquivo (`grep -r` na pasta), script que o abre nem outro nome (`.env.staging`): não
 rode esses sobre arquivo de segredo. Para saber que variáveis existem, leia o `.env.example`.
+Nega ainda `~/.ssh/**` e `~/.aws/**`: chave e credencial do home não são do projeto (o `ssh` e a
+CLI da nuvem seguem lendo, a regra só barra o Claude de abri-las).
 Nega também o git que descarta trabalho sem volta, no Bash e no PowerShell: `git * --hard*`,
 `git checkout -- `, `git clean`, `git stash drop`, `git stash clear` e `git restore`. Código errado se desfaz;
 trabalho não commitado apagado, não. Para tirar arquivo do stage, `git reset -- <arquivo>`; para
@@ -48,9 +51,12 @@ API; Bash e PowerShell; regra do
 `.claude/settings.local.json`, para a sessão na nuvem, que não o leva, não parar esperando a
 resposta: lá quem segura o merge é a proteção da branch) e antes de editar
 `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` (do `.claude/settings.json`),
-mesmo em bypass ou auto; casa cada comando de uma linha composta (`a && git push`), mas não `git -C pasta push` nem
+mesmo em bypass ou auto. Pergunta também antes de editar `.claude/settings.json`,
+`.claude/settings.local.json` e `.claude/hooks/`, onde moram o `deny`, os hooks e o
+`PADRAO_VERIFICACAO`: afrouxar a verificação para o turno fechar verde passa pelo usuário. As
+regras de push e merge casam cada comando de uma linha composta (`a && git push`), mas não `git -C pasta push` nem
 `sh -c 'git push'`. É a trava que vale: a regra "pare antes" no texto do `CLAUDE.md` sozinha
-não segura. O `/padrao:aplicar` grava no global, então o Claude Code pede confirmação nesses
+não segura. O `/padrao:aplicar` grava no global e nos settings do projeto, então o Claude Code pede confirmação nesses
 passos. `outputStyle: "Concise"` (estilo embutido) abre pelo resultado, sem preâmbulo nem
 recapitulação, e mantém completos a explicação pedida, o erro, o aviso de segurança e a
 confirmação de ação destrutiva; quem prefere outro estilo o põe no `.claude/settings.local.json`.

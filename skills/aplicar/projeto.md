@@ -38,9 +38,19 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `Edit` do mesmo caminho já cobre). Em `permissions.deny`, una as regras do modelo às do projeto: `Read(**/.env)`,
   `Read(**/.env.local)`, `Read(**/.env.*.local)` e `Read(**/.env.production)` — a ferramenta Read
   e o `cat`/`head`/`tail`/`sed` do Bash não abrem esses arquivos (`grep -r` na pasta e script
-  passam por fora); `.env.example` segue legível — e as do git que descarta trabalho sem volta
+  passam por fora); `.env.example` segue legível —, `Read(~/.ssh/**)` e `Read(~/.aws/**)` (chave
+  de SSH e credencial de nuvem do home: nenhuma tarefa do projeto precisa abri-las, e o `ssh` e a
+  CLI da nuvem as leem sem passar pela regra) e as do git que descarta trabalho sem volta
   (`git * --hard*`, `git checkout -- *`, `git clean *`, `git stash drop*`, `git stash clear*`,
-  `git restore *`, no Bash e no PowerShell). O hook de abertura acusa a regra que faltar. Em
+  `git restore *`, no Bash e no PowerShell). O hook de abertura acusa a regra que faltar.
+  Arquivo de segredo próprio do projeto: rode
+  `git ls-files --others --ignored --exclude-standard --directory` e, para cada nome com cara de
+  segredo que o modelo não cobre (`.env.staging`, `*.pem`, `*.key`, `*.p12`, `credentials*.json`,
+  `service-account*.json`, `secrets.*`), uma linha no plano propondo `Read(**/<nome>)` no `deny`
+  do projeto (só o nome; nunca abra o arquivo). O `ask` do modelo também pergunta antes de
+  editar `.claude/settings.json`, `.claude/settings.local.json` e `.claude/hooks/`: é ali que
+  moram o `deny`, os hooks e o `PADRAO_VERIFICACAO`, e afrouxar a verificação para fechar o
+  turno não pode passar calado. Em
   `permissions.allow` (do `settings.json` e do `settings.local.json`), regra ampla — `Bash`,
   `Bash(*)`, `PowerShell(*)` ou interpretador com curinga (`Bash(python*)`, `Bash(node *)`,
   `Bash(sh *)`, `Bash(bash *)`, `Bash(npx *)` e afins) — entra no plano com a recomendação de
