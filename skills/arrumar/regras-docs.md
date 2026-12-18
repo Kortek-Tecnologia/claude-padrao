@@ -14,6 +14,17 @@ Valem para o plano (fase 2) e para o executor (fase 3).
   `| docs/agente/deploy.md | antes de fazer deploy ou mexer no CI |` — gatilho concreto, verbo +
   objeto. Regra presa a caminhos → `.claude/rules/<tema>.md` com `paths:`. Procedimento de vários
   passos → skill em `.claude/skills/`. `@import` não enxuga: carrega sempre.
+- No `CLAUDE.md`/`AGENTS.md`, o modelo atual segue instrução em tom normal; a gritada ele aplica
+  onde não cabe. Sai ou se reescreve:
+  - `IMPORTANTE`, `NUNCA`, `SEMPRE` e afins em maiúsculas → frase simples, com o porquê, que diz
+    também onde a regra não vale;
+  - "pense bem", "seja minucioso" → nada: é o effort que controla isso;
+  - formato que linter ou formatador do projeto já impõe → sai;
+  - correção de erro de modelo antigo, sem recorrência no histórico → sai;
+  - "nunca" que uma regra de permissão segura (ler arquivo de segredo, comando que publica ou
+    apaga sem volta) → a regra entra no `deny` do `.claude/settings.json` no mesmo lote, e no
+    texto fica uma frase simples (o modo auto e as sessões na nuvem leem o `CLAUDE.md`). O que só
+    um hook ou o CI segura vai para o relatório.
 - Arquivo apontado: um tema por arquivo, nome que diga o tema; tema com menos de ~5 linhas não
   vira arquivo; índice com até ~15 linhas; o conteúdo sai do `CLAUDE.md`.
 - Rules atômicas, sem sobreposição, com nome que diga quando valem.

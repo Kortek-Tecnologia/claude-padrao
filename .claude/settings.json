@@ -39,6 +39,8 @@
       "Read(**/.env.local)",
       "Read(**/.env.*.local)",
       "Read(**/.env.production)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
       "Bash(git * --hard*)",
       "Bash(git checkout -- *)",
       "Bash(git clean *)",
@@ -55,7 +57,10 @@
     "ask": [
       "Edit(~/.claude/settings.json)",
       "Edit(~/.claude/CLAUDE.md)",
-      "Edit(~/.claude.json)"
+      "Edit(~/.claude.json)",
+      "Edit(**/.claude/settings.json)",
+      "Edit(**/.claude/settings.local.json)",
+      "Edit(**/.claude/hooks/**)"
     ]
   },
   "outputStyle": "Concise",

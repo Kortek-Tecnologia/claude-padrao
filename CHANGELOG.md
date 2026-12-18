@@ -8,6 +8,30 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.2.0 — 2026-12-18
+
+**Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-configuracao.md`
+mudaram. O que o artigo da Anthropic "Rethinking Claude Code best practices" recomenda e o padrão
+ainda não levava aos projetos:
+
+- **Chaves do home negadas.** O `deny` do `.claude/settings.json` ganha `Read(~/.ssh/**)` e
+  `Read(~/.aws/**)`. O `ssh` e a CLI da nuvem seguem lendo; só o Claude deixa de abri-las. O hook
+  de abertura acusa a regra que faltar.
+- **Editar os settings e hooks do projeto pergunta.** O `ask` ganha `.claude/settings.json`,
+  `.claude/settings.local.json` e `.claude/hooks/`: é ali que moram o `deny` e o
+  `PADRAO_VERIFICACAO`, e afrouxar a verificação para fechar o turno passa pelo usuário. O próprio
+  `/padrao:aplicar` passa a pedir confirmação ao gravar ali.
+- **O `aplicar` propõe negar o segredo próprio do projeto.** Arquivo ignorado com cara de segredo
+  (`.env.staging`, `*.pem`, `credentials*.json`…) entra no plano como `Read(**/<nome>)`; e o
+  `autoMode` mantido no global sem `"$defaults"` (que troca as regras embutidas em vez de somar)
+  entra com a correção.
+- **O `arrumar` confere a branch padrão** (`S8`): sem proteção no GitHub (aceita push direto, ou
+  nenhum job do CI exigido) é desvio relatado; só a branch protegida segura o merge de uma sessão
+  na nuvem.
+- **O `arrumar` enxuga o `CLAUDE.md` pelo modelo atual:** maiúsculas viram frase com o porquê, "pense
+  bem" e formato que o linter impõe saem, e o "nunca" que uma regra de permissão segura vira
+  regra no `deny`, com uma frase simples no texto.
+
 ## 4.1.0 — 2026-12-17
 
 **Rode o `/padrao:aplicar`**: o `docs/agente/padrao-configuracao.md` mudou, e o plano passa a
