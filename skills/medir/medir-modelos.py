@@ -200,6 +200,7 @@ FIXO = {
     "padrao:coletor": "haiku",
     "padrao:leitor": "haiku",
     "padrao:revisor": "sonnet",
+    "padrao:critico": "sonnet",
     "padrao:executor": "sonnet",
 }
 

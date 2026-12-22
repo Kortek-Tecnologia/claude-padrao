@@ -14,11 +14,13 @@ for a in coletor leitor; do
 done
 # O `model:` de cada agente e o padrao do papel no travar-modelo-subagent.sh: o hook deixa passar
 # `padrao:*` sem `model` contando com o frontmatter.
-for par in coletor:haiku leitor:haiku revisor:sonnet executor:sonnet; do
+for par in coletor:haiku leitor:haiku revisor:sonnet critico:sonnet executor:sonnet; do
   grep -q "^model: ${par#*:}\$" "agents/${par%%:*}.md" || { echo "divergiu: agents/${par%%:*}.md sem model: ${par#*:}"; FALHAS=$((FALHAS + 1)); }
 done
 grep -q '^context: fork$' skills/atualizar-docs/SKILL.md && grep -q '^model: sonnet$' skills/atualizar-docs/SKILL.md ||
   { echo "divergiu: skills/atualizar-docs/SKILL.md sem context: fork e model: sonnet"; FALHAS=$((FALHAS + 1)); }
+# O critico nao passa pela trava de leitura (nao tem Bash): so le porque o `tools` dele e fechado.
+grep -q '^tools: Read, Grep, Glob$' agents/critico.md || { echo "divergiu: agents/critico.md com ferramenta alem de Read, Grep e Glob"; FALHAS=$((FALHAS + 1)); }
 [ -z "$SEMJQ" ] || rm -rf "$SEMJQ"
 # onFailure no hooks.json: as travas bloqueiam se o hook falhar; o lembrete da documentação
 # deixa seguir, e por extenso — no Code Mode, hook que falha sem a chave recusa a chamada.

@@ -35,6 +35,7 @@ body:
         - Instrução da compactação
         - /padrao:aplicar
         - /padrao:arrumar
+        - /padrao:entregar
         - /padrao:medir
         - Status line
         - Outra

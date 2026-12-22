@@ -17,6 +17,8 @@ PASSA	{"tool_input":{"prompt":"x","subagent_type":"padrao:revisor","model":"sonn
 allow	{"tool_input":{"prompt":"x","subagent_type":"padrao:revisor","model":"opus"}}
 allow	{"tool_input":{"prompt":"x","subagent_type":"padrao:executor","model":"haiku"}}
 PASSA	{"tool_input":{"prompt":"x","subagent_type":"padrao:executor"}}
+PASSA	{"tool_input":{"prompt":"x","subagent_type":"padrao:critico"}}
+allow	{"tool_input":{"prompt":"x","subagent_type":"padrao:critico","model":"haiku"}}
 PASSA	{"tool_input":{"prompt":"usa \"model\": \"opus\" aqui","subagent_type":"general-purpose"}}
 PASSA	{"tool_input":{"prompt":"x"}}
 allow	{"tool_input":{"prompt":"x","subagent_type":"Explore"}}

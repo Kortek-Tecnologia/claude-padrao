@@ -25,7 +25,7 @@ flowchart LR
 | `hooks/hooks.json` | os sete hooks, todos `shell: bash`, timeout de 10 s (abertura, base da verificação e trava de leitura, 30 s; a verificação, 600 s). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes, na verificação e na compactação (falhou, o commit, o fim do turno ou a compactação segue); a abertura não leva a chave. Nos outros ela vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
 | `skills/aplicar/modelos/` | **fonte única** do padrão: o `aplicar` grava a partir dela e o hook de abertura compara com ela |
 | `scripts/py.sh` | acha `python3`, `python` ou `py` 3.9+ e roda com `-I`; o atalho da Store (`WindowsApps`) fica por último, porque abre o dobro de devagar |
-| `agents/*.md` | os que só leem têm `tools` fechado; coletor e leitor, `autoCompactWindow: 100000`; `maxTurns` (coletor e leitor 30, revisor 40, executor 100): ao chegar nele o agente para e devolve o que tem |
+| `agents/*.md` | os que só leem têm `tools` fechado; coletor e leitor, `autoCompactWindow: 100000`; `maxTurns` (coletor e leitor 30, crítico 20, revisor 40, executor 100): ao chegar nele o agente para e devolve o que tem |
 | `statusline/` | `statusline.py` é de terceiro (Jhonatan de Souza); nossas linhas ficam entre `padrao: início` e `padrao: fim` ou marcadas `# padrao` |
 
 O que tem hora certa vai em hook: instrução no `CLAUDE.md` depende de o modelo lembrar (a
@@ -92,7 +92,7 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
 |---|---|
 | `Plan` | opus |
 | `Explore`, `padrao:coletor`, `padrao:leitor` | haiku |
-| `padrao:executor`, `padrao:revisor` | sonnet |
+| `padrao:executor`, `padrao:revisor`, `padrao:critico` | sonnet |
 
 Papel fixo com outro `model` é corrigido (`allow` + `updatedInput`, que substitui a entrada
 inteira); `padrao:*` sem `model` passa (o frontmatter já traz); `fork` passa. Tipo livre: sem
@@ -302,6 +302,16 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
   desfaz o `git mv` (medido no git 2.56).
 - **`atualizar-docs`:** roda num subagent (`context: fork`, `model: sonnet`), fora do contexto da
   sessão. Sem injeção `` !`git diff` ``: comando que falha aborta a skill.
+- **`entregar`:** é comando, e não regra no bloco, porque texto no bloco não muda o que o modelo faz
+  num momento fixo, e o crítico custa mais do que vale em tarefa que ninguém vai ver. O
+  `padrao:critico` não tem Bash: fica fora da trava de leitura porque o `tools` dele é fechado (o
+  `testar.sh` cobra). Quem captura é a sessão; ele recebe caminhos e critérios, nunca o que foi feito.
+  - **Sondado** em 2026-12-22, um par de sessões (Opus 5.6 medium, painel de TV com um total que não
+    batia), sem e com o comando: as duas capturaram a tela e acharam o total errado sozinhas. O
+    crítico acrescentou um achado que entrou (equipamento sem dados escondido no rodapé subiu para o
+    título). Na segunda rodada ("ainda não gostei"), sem o comando mudaram as cores do mesmo layout;
+    com ele, mudou a organização. Custo: US$ 0,94 contra 0,63 e 2,5 min contra 1,3 na primeira
+    rodada. É um par só: mostra que funciona, não quanto rende. Slide e documento não foram sondados.
 - **`medir`:** lê os `*.jsonl` de `~/.claude/projects/<chave>/` e os `subagents/`; modelo efetivo
   pela regra do hook, tokens por `message.id`, custo pela tabela `PRECO` (data em `PRECO_EM`).
   Reconhece commit pela regra do `cobrar-docs.sh`, refeita em regex. Só mede.

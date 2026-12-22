@@ -8,6 +8,17 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.5.0 — 2026-12-22
+
+Não pede o `/padrao:aplicar`: nada do que ele grava mudou.
+
+- **`/padrao:entregar <pedido>`**: do pedido de uma linha ao resultado visto. Monta a ficha
+  (resultado, critérios conferíveis, prova), captura a tela antes e depois, executa sem parar entre
+  etapas e fecha com cada critério e a prova dele. `rodada 2: <o que incomodou>` muda a causa, não o
+  acabamento.
+- **`padrao:critico`** (Sonnet, só lê): critica captura, slide ou documento sem saber como foi
+  feito. Só o `/padrao:entregar` o chama, no máximo duas vezes.
+
 ## 4.4.0 — 2026-12-22
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.

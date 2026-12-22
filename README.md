@@ -58,6 +58,7 @@ O que tem número está aqui; o que não tem, também. Recusas medidas: [`docs/c
 |---|---|---|
 | `/padrao:aplicar [só o plano]` | ao adotar o padrão, ou quando o hook de abertura avisar | um OK no plano |
 | `/padrao:arrumar [foco]` | quando a documentação ou o `CLAUDE.md` envelhecerem | um OK no plano |
+| `/padrao:entregar <pedido>` | para tela, slide, relatório ou o que mais alguém vai ver; e na segunda rodada | só o que o projeto não responde |
 | `/padrao:medir` | para ver se a política de modelos pegou | nenhuma |
 
 Só rodam quando você os chama (`disable-model-invocation`); quando a abertura avisa, o Claude
@@ -125,6 +126,16 @@ Foco opcional: `só docs`, `só infra`, `só a estrutura`, `só as versões`, `s
   Sem verificação, ou nome que é contrato externo (pacote publicado, `exports`, rota), o par
   "de → para" fica no relatório.
 
+### `/padrao:entregar` — do pedido curto ao resultado visto
+
+`/padrao:entregar a visão geral está complexa, quero algo visual` vira uma ficha (resultado, 3 a 5
+critérios conferíveis, a prova de cada um, o que não muda) e segue sem esperar OK: captura a tela
+antes, faz tudo, captura depois e passa as imagens ao `padrao:critico`, que não sabe como foi feito
+(no máximo duas passagens). Fecha dizendo cada critério com a prova, o que está commitado e o que
+ficou de fora. Não gostou? `/padrao:entregar rodada 2: <o que incomodou>` muda a causa, não o
+acabamento, e na terceira tentativa traz duas alternativas em imagem. Precisa do Chrome ou do Edge
+para capturar página.
+
 ### `/padrao:medir` — a delegação pegou?
 
 Lê os transcripts locais do projeto (últimos 14 dias) e mostra: as correções e recusas do hook de
@@ -165,6 +176,7 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
 | decidir, planejar, o difícil | a sessão; `Plan` | Opus 5.6 (1M) |
 | executar lote com ficha fechada | `padrao:executor` | Sonnet |
 | revisar diff grande ou arriscado, antes do commit (só lê) | `padrao:revisor` | Sonnet |
+| criticar com olhos frescos o que alguém vai ver (só lê) | `padrao:critico`, pelo `/padrao:entregar` | Sonnet |
 | coletar: busca, leitura, log (só leem) | `padrao:coletor`, `padrao:leitor`, `Explore` | Haiku |
 
 - Opus e Sonnet 5.6 e Haiku 5.5, com **1M de contexto** e effort **medium**; o `/effort` muda só a sessão em
@@ -182,7 +194,7 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
   aliases (`opus`, `sonnet`, `haiku`, `fable`) apontam fixo para o 5.6, o Haiku 5.5 e o Fable 5.2.
 - **Coletor e leitor** (o leitor roda sem o `CLAUDE.md`, para análise que não pode se contaminar
   pela documentação) compactam aos 100K: acima disso o Haiku paga a requisição inteira cinco
-  vezes mais caro. `maxTurns`: coletor e leitor 30, revisor 40, executor 100.
+  vezes mais caro. `maxTurns`: coletor e leitor 30, crítico 20, revisor 40, executor 100.
 - **Workflow e agent teams.** No `agent()` de um workflow vale o `model` que o script der (o hook
   de modelo só vê a ferramenta `Agent`). [Agent teams](https://code.claude.com/docs/en/agent-teams)
   fica desligado: o subagent com nome vira teammate, que a trava de leitura não reconhece.
