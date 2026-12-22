@@ -15,19 +15,14 @@ código.
 ## Ambiente
 
 - Linux, ou Windows com Git Bash.
-- `jq`, Python 3.9+ e Claude Code 2.1.326+ (para `claude plugin validate`).
+- `jq`, Python 3.9+ e Claude Code 2.1.354+ (para `claude plugin validate`).
 
 ## Regras do código
 
-- Hooks em sh POSIX com awk e sed: no CI do Ubuntu o `sh` é dash e o awk pode ser mawk. Sem
-  `[[ ]]`, sem array, sem `[[:classe:]]` nem `{n}` no awk.
-- Hook roda em toda chamada, e no Windows abrir um processo custa de 100 a 800 ms: onde um
-  `case` ou um glob resolve, não abra `cat`, `sed` nem `ls`.
-- A trava de leitura e o hook de modelo falham fechados (sem `jq`, negam). A conferência do
-  padrão se cala, e os lembretes da documentação, da revisão e das pendências falham abertos.
-  Mantenha cada um como está.
-- Python só com a biblioteca padrão, rodado por `scripts/py.sh`.
-- Arquivos em LF.
+As regras estão nas rules, que são a fonte:
+[scripts-sh.md](../.claude/rules/scripts-sh.md) (sh e awk POSIX, custo de abrir processo, quem
+falha aberto e quem falha fechado), [python.md](../.claude/rules/python.md) e
+[modelos-carimbo.md](../.claude/rules/modelos-carimbo.md). Arquivos em LF.
 
 ## Verificação
 
@@ -48,12 +43,9 @@ das skills. Se rodou, diga no PR o que rodou e o resultado.
 
 ## No mesmo commit
 
-A lista do que entra junto (docs, `version`, `CHANGELOG.md`, carimbo dos modelos) está no
-[modelo de PR](pull_request_template.md) (a `version` sobe porque o aviso de versão nova compara
-com ela; o teste cobra a entrada do CHANGELOG). O `CHANGELOG.md` é para quem usa: o que muda, se fecha
-furo (**Segurança**) e se pede o `/padrao:aplicar`. Carimbo: suba o `modelo X` da primeira
-linha, registre a soma em `scripts/testes/80-abertura.sh` e copie o arquivo para `docs/agente/` (o teste
-cobra as três coisas).
+A lista do que entra junto está no [modelo de PR](pull_request_template.md); o como e o porquê
+de cada item (`version`, `CHANGELOG.md`, carimbo), na seção
+[Publicar](../docs/como-funciona.md#publicar).
 
 ## Segurança
 

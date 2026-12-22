@@ -1,6 +1,6 @@
 # shellcheck shell=sh
 # Biblioteca dos hooks (sourced; não é hook): `desligada` e a normalização de
-# PADRAO_DESLIGAR, uma só para os cinco scripts que a usam.
+# PADRAO_DESLIGAR, uma só para todos os hooks que a usam.
 #
 # Quem dá source lê a variável do ambiente antes de qualquer jq/git/awk; aqui não
 # se abre processo. Separadores das peças: vírgula, espaço, tab e quebra de linha.

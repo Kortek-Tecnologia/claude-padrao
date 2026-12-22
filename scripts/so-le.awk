@@ -18,10 +18,11 @@
 #   leitor da lista. Ficam de fora os que gravam por opção ou executam o que
 #   recebem (sort, uniq, find, sed, awk, rg, file) e os que o shell avalia mesmo
 #   entre aspas simples (printf, test, [): para isso há Read, Grep e Glob;
-# - git só com subcomando de leitura, sem opção global além de `-C pasta` e
-#   `--no-pager`, sem `--output`/`--ext-diff`, no `git grep` sem `-O`, e sem curinga
-#   fora de aspas: o shell o troca por nomes de arquivo, e um arquivo chamado
-#   `--output=x` ou `-Obash` viraria opção (nos outros leitores isso não grava).
+# - git só com subcomando de leitura, sem opção global além de `-C pasta`,
+#   `--no-pager`, `-P` e `--no-optional-locks`, sem `--output`/`--ext-diff`, no
+#   `git grep` sem `-O`, e sem curinga fora de aspas: o shell o troca por nomes de
+#   arquivo, e um arquivo chamado `--output=x` ou `-Obash` viraria opção (nos outros
+#   leitores isso não grava).
 #
 # Sem expansão, as palavras são exatamente as escritas: a regra de opção olha a
 # palavra inteira, sem aspas. Opção longa vale abreviada, por isso casa o prefixo.

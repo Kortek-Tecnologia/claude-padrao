@@ -39,8 +39,8 @@ Leitura:
   skill de revisão) ou um lote pelo `padrao:executor` — um commit pode contar em mais de uma — e
   quantos saíram sem nenhuma. Só mede: não cobra (a verificação do fim do turno é do hook `verificar.sh`). O comando é reconhecido pelos nomes
   comuns (`pytest`, `npm test`, `cargo test`, `tsc`, `testar.sh`…) e pelos que o projeto declara
-  em `env.PADRAO_VERIFICACAO` do `.claude/settings.json` (separados por `;`; a linha de baixo os
-  lista). Teste do projeto com outro nome e não declarado não entra — se a conta de "sem
+  em `env.PADRAO_VERIFICACAO` do `.claude/settings.json` ou do `settings.local.json`, que vence
+  (separados por `;`; a linha de baixo os lista). Teste do projeto com outro nome e não declarado não entra — se a conta de "sem
   nenhuma" for alta e o projeto tiver um, diga ao usuário qual chave declara —, e commit só de
   documentação também aparece como "sem nenhuma". Muitos sem
   nenhuma em diff de código = caso para pedir a verificação na ficha ou um gate.

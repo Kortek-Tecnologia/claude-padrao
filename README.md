@@ -194,8 +194,8 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
 ## Onde mora cada configuração
 
 - **`~/.claude` (global):** `statusLine` e `autoMemoryEnabled: false`; `defaultMode`,
-  `skipDangerous…` e `autoMode` só se você já usava; a variável do Code Mode, se a usa (o Claude
-  Code só a lê dali).
+  `skipDangerous…`, `autoMode`, `permissions.deny` e `sandbox` só se você já usava; a variável do
+  Code Mode, se a usa (o Claude Code só a lê dali).
 - **`.claude/settings.json` (time, no git):** modelos, `env`, permissões, plugin.
   **`.claude/settings.local.json` (pessoal, fora do git):** idioma, segredos, `outputStyle` próprio.
   **`.mcp.json`:** MCP do projeto. **`CLAUDE.md` + `docs/agente/`:** contexto, sob demanda.
@@ -263,16 +263,6 @@ antes de o padrão gravá-lo) não recebe sozinho: rode esse comando uma vez e d
 a abertura avisa (compara o carimbo `modelo X` da primeira linha) e o `/padrao:aplicar` os
 regrava. O que mudou em cada versão, quais fecham furo de segurança e quais pedem o
 `/padrao:aplicar`: [CHANGELOG.md](CHANGELOG.md).
-
-**Da 2.x para a 3.0.0** (simplificação): rode o `/padrao:aplicar` e confira que o `jq` está
-instalado. Saíram as skills `/padrao:code-mode` e `/padrao:advisor`, o mod em TypeScript (a linha
-de custo por subagent e a trava de modelo no `agent()` de workflow e no teammate) e o harness de
-avaliação. `PADRAO_MODELO_*` e a peça `linha` do `PADRAO_DESLIGAR` ficam sem efeito (os papéis são
-fixos). Os agentes que só leem aceitam menos comandos no Bash (sem `sort`, `find`, `sed`, `awk`,
-`printf`, `$(…)` e afins; Read, Grep e Glob cobrem o resto).
-
-**Da 3.x para a 4.0.0:** o `/padrao:reorganizar` saiu; rode o `/padrao:arrumar`, que move o
-código no mesmo OK. Rode também o `/padrao:aplicar` (o `deny` ganhou o `git restore`).
 
 **Projeto de um marketplace antigo** (`padrao@kortek-tools` ou `padrao@padrao`): de dentro dele,
 `claude plugin uninstall` do antigo (`--scope project`), os dois comandos de [Instalar](#instalar)
@@ -357,10 +347,9 @@ claude plugin validate --strict .
 ```
 
 O CI roda o `testar.sh` no Ubuntu e no Windows e valida o plugin e os diagramas
-Mermaid. Publicar: suba a `version` em `.claude-plugin/plugin.json`, dê a entrada no
-`CHANGELOG.md` e, se mudou um modelo de `skills/aplicar/modelos/`, suba o carimbo dele. As peças,
-a decisão de cada hook e o roteiro das skills: [docs/como-funciona.md](docs/como-funciona.md).
-Para propor mudança: [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+Mermaid. As peças, a decisão de cada hook, o roteiro das skills e como publicar estão em
+[docs/como-funciona.md](docs/como-funciona.md). Para propor mudança:
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Licença
 

@@ -31,31 +31,24 @@ flowchart LR
 O que tem hora certa vai em hook: instrução no `CLAUDE.md` depende de o modelo lembrar (a
 `atualizar-docs` rodava antes de ~4% dos commits).
 
+O Claude Code descarta `model` e `effortLevel` vindos de settings de plugin, por isso a skill
+`aplicar` grava no `.claude/settings.json` do projeto. O plugin não traz `settings.json` na raiz
+porque dele só valeriam `agent` e o `subagentStatusLine`, que está obsoleto.
+
 ## Configuração por projeto (`PADRAO_*`)
 
-`PADRAO_DESLIGAR` desliga peças num projeto, no `env` do `.claude/settings.json` (time) ou do
-`.claude/settings.local.json` (pessoal; vence): `{ "env": { "PADRAO_DESLIGAR": "docs, pendencias" } }`.
-Um hook de plugin recebe no ambiente o `env` dos dois settings (medido na 2.1.332), por isso
-nenhum lê arquivo de settings: olha o próprio ambiente. Separadores: vírgula, espaço, tab ou
-quebra de linha; vazia ou ausente, nada muda.
+As peças que se desligam, onde declarar e os separadores estão em
+[Configurar](../README.md#configurar). Aqui fica o que é de dentro:
 
-| Peça | Efeito |
-|---|---|
-| `abertura` | `conferir-padrao.sh` sai calado |
-| `global` | pula o que mora em `~/.claude` e `~/.claude.json`; o projeto e a versão nova seguem |
-| `modelo` | `travar-modelo-subagent.sh` sai sem decidir |
-| `docs`, `revisao` | `cobrar-docs.sh` não cobra nem anota aquela peça; com as duas, sai calado |
-| `pendencias` | `cobrar-pergunta.sh` sai calado |
-| `compactacao` | `instruir-compactacao.sh` sai sem imprimir |
-| `verificacao` | `verificar.sh` sai sem rodar nada |
-
-- **A trava de leitura não tem chave:** sem ela o agente que só lê deixa de ser o que o nome diz;
-  quem quer um agente que grava usa o `executor`.
-- **Aviso na abertura:** `desligado neste projeto (PADRAO_DESLIGAR): docs, pendencias`, em nota
-  informativa, não achado: o Claude não pede o `/padrao:aplicar` por quem desligou de propósito.
+- **A chave vem do ambiente:** um hook de plugin recebe nele o `env` dos dois settings (medido na
+  2.1.332), por isso, para saber o que está desligado, nenhum hook lê arquivo de settings: olha o
+  próprio ambiente.
+- **`docs` e `revisao`** moram no mesmo script, o `cobrar-docs.sh`, que com as duas desligadas sai
+  calado.
+- **Aviso na abertura:** a peça desligada sai em nota informativa, não achado: o Claude não pede o
+  `/padrao:aplicar` por quem desligou de propósito.
 - **Zero processo, uma só cópia:** `scripts/desligada.sh` (biblioteca, não hook) carrega com `.`
-  antes de qualquer `jq`, `git` ou `awk`; as cinco cópias antigas só trocavam espaço por vírgula
-  (tab ou quebra de linha não desligava nada). Sem o arquivo ao lado, nada fica desligado.
+  antes de qualquer `jq`, `git` ou `awk`. Sem o arquivo ao lado, nada fica desligado.
 
 ## Hook de abertura — `conferir-padrao.sh`
 
@@ -117,9 +110,8 @@ chamada é **negada** com a mensagem de instalar o `jq`.
   e a variável sozinha não o alcança: daí corrigir sempre.
 - **Fable e Mythos ficam só na sessão** (`/model`, tecla `s`; amarelo na status line), nunca em
   subagent. O Mythos 5.2 não tem alias fixado (não há `ANTHROPIC_DEFAULT_MYTHOS_MODEL`).
-- **Fecha, sem caminho por regex:** o antigo só recusava o papel fixo fora do modelo, sem poder
-  corrigir. Um `jq` por chamada lê os campos, decide e monta a saída (190 a 220 ms, contra 380 a
-  530 ms com um por campo).
+- **Fecha, sem caminho por regex:** sem `jq`, nega. Um `jq` por chamada lê os campos, decide e
+  monta a saída (190 a 220 ms).
 - **O `effort` da chamada fica de fora** (ver [O que ficou de fora](#o-que-ficou-de-fora)).
 - **Limite: só vê a ferramenta `Agent`.** No `agent()` de um workflow vale o `model` que o script
   der. Agent teams segue desligado e acusado na abertura: o subagent com `name` vira teammate, e a
@@ -156,15 +148,15 @@ mesmo entre aspas simples). Para isso o agente tem Read, Grep e Glob. Comando no
 lista se nenhum argumento dele grava nem executa, depois de rodar de verdade no bash e no zsh
 (`scripts/testes/30-trava-shell.sh` roda cada caso nos shells que houver e reprova o que passa e
 grava). Sem jq, com o jq falhando ou sem o `so-le.awk`, o agente que só lê é negado. A trava não
-tem chave em `PADRAO_DESLIGAR`. Risco que fica: `cd` ou `git -C` para um repositório bare
-versionado com config hostil (`core.fsmonitor`); `safe.bareRepository=explicit` fecha. Não
-medido: zsh com `setopt` ou alias do usuário.
+tem chave em `PADRAO_DESLIGAR`: sem ela o agente que só lê deixa de ser o que o nome diz. Risco
+que fica: `cd` ou `git -C` para um repositório bare versionado com config hostil
+(`core.fsmonitor`); `safe.bareRepository=explicit` fecha. Não medido: zsh com `setopt` ou alias do
+usuário.
 
 - **O matcher não é `*`:** o hook roda em toda chamada das ferramentas listadas, e no Windows
   cada processo custa 100 a 800 ms. A lista (as que executam, gravam ou falam com fora) deixa
   Read, Grep e Glob de fora; ferramenta nova com esse poder entra nela (`35-trava-hooks.sh`
-  confere). O agente que só lê paga um `jq` e um `awk`, num pipe só. `segmentos.awk` e
-  `segmentos.sh` não são mais da trava: só o `cobrar-docs.sh` os usa.
+  confere). O agente que só lê paga um `jq` e um `awk`, num pipe só.
 
 ## Lembrete da documentação — `cobrar-docs.sh`
 
@@ -306,12 +298,10 @@ As do menu têm `disable-model-invocation` (gravam no global, commitam ou movem 
   - **Stack em dia (`D`), só relatada:** suporte encerrado pelo endoflife.date, versões maiores
     de atraso pelo `outdated` do gerenciador (sem instalar nada) e a marca de depreciação do
     lockfile. É fato verificável, não gosto: trocar de stack nunca é achado.
-- **Mover código, dentro do `arrumar`** (`skills/arrumar/mover.md`): até a 3.x era o
-  `/padrao:reorganizar`, à parte, e não rodou nenhuma vez nos transcripts de 14 dias do mantenedor — o `arrumar` não deixava a lista, e as
-  condições dele o barravam. Agora o par "de → para" vira lote no mesmo OK, só com verificação
-  que roda e verde antes; só `git mv` e troca de referência. Lote que falha duas vezes é
-  desfeito com commit e `git revert`: o `git restore` é negado e o `git stash` com caminho não
-  desfaz o `git mv` (medido no git 2.56).
+- **Mover código, dentro do `arrumar`** (`skills/arrumar/mover.md`): o par "de → para" vira lote
+  no mesmo OK, só com verificação que roda e verde antes; só `git mv` e troca de referência. Lote
+  que falha duas vezes é desfeito com commit e `git revert`: o `git restore` é negado e o
+  `git stash` com caminho não desfaz o `git mv` (medido no git 2.56).
 - **`atualizar-docs`:** roda num subagent (`context: fork`, `model: sonnet`), fora do contexto da
   sessão. Sem injeção `` !`git diff` ``: comando que falha aborta a skill.
 - **`medir`:** lê os `*.jsonl` de `~/.claude/projects/<chave>/` e os `subagents/`; modelo efetivo
@@ -343,22 +333,13 @@ Medido ou avaliado e recusado; quem propuser de novo, comece por aqui.
   da sessão em todo projeto. **`userConfig`:** vai para o global. **`PreModelSwitch`:** o Claude
   Code já confirma a troca. **`isolation: worktree` no executor:** não veria o que a sessão não
   publicou. **`claude plugin eval`:** recusa Bash no Windows nativo e não carrega o projeto.
-
-Tirado na 3.0.0, simplificação (o histórico está no `CHANGELOG.md` e no git):
-
-- **A pasta `avaliacao/`** (harness do revisor e do benchmark do ganho); os números ficam no
-  README como histórico.
-- **`/padrao:code-mode`, `/padrao:advisor` e `scripts/opcional.py`:** ligavam recursos experimentais
-  da máquina; não mantêm padrão de trabalho nem de organização. Medido antes de sair: o Code Mode custou 11% a 13% menos com cache
+- **Code Mode e advisor** (as skills que os ligavam): recursos experimentais da máquina, não mantêm
+  padrão de trabalho nem de organização. Medido: o Code Mode custou 11% a 13% menos com cache
   quente e 21% mais na 1ª sessão; cada consulta ao advisor, uns US$ 0,50. A variável do Code Mode
   segue tolerada no `env` do global.
-- **O mod em TypeScript** (`hooks/register.ts`: custo por subagent e trava de modelo no
-  `agent.spawn`): repetia a política que o hook de modelo já aplica, numa API de acesso
-  antecipado, que muda entre versões e depende de liberação por conta. Sem ele, o hook de modelo só vê a ferramenta `Agent`.
-- **`PADRAO_MODELO_*`, a peça `linha` e o caminho por regex do hook de modelo:** os papéis são
-  fixos, e sem `jq` o hook nega.
-- **As checagens de CI do `arrumar` (`C1`–`C7`)** e, na abertura, as conferências de
-  `~/.claude/subagent-statusline.py` e de `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`.
+- **Mod em TypeScript** (custo por subagent e trava de modelo no `agent.spawn`): repetia a política
+  do hook de modelo numa API de acesso antecipado, que muda entre versões e depende de liberação
+  por conta.
 
 ## Testes
 
@@ -398,7 +379,9 @@ No Windows, o HOME falso passa de 260 caracteres e Python e o `jq` nativo não a
 Suba a `version` em `.claude-plugin/plugin.json` (semver) a cada mudança publicada: o marketplace
 pina por ela e o aviso de versão nova compara com ela. Mudou `claude-md.md` ou `agente/padrao-*.md`:
 suba o `modelo X` da 1ª linha e registre a soma em `scripts/testes/80-abertura.sh`, o carimbo que
-faz o hook de abertura avisar o projeto com o texto antigo. Toda versão tem a entrada no
+faz o hook de abertura avisar o projeto com o texto antigo. Depois, copie o modelo para o lugar
+dele neste repositório (`docs/agente/`, ou o bloco no fim do `.claude/CLAUDE.md`); o teste cobra
+as três coisas. Toda versão tem a entrada no
 `CHANGELOG.md`, para quem usa: o que muda, se fecha furo (**Segurança**) e se pede o
 `/padrao:aplicar`. A release no GitHub sai desse texto, depois do push e do CI verde, e é passo
 manual (publica para fora: quem publica decide):

@@ -62,7 +62,7 @@ PADRAO_DESLIGAR=docs rodar travar-modelo-subagent.sh raw <<'CASOS'
 allow	{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}}
 deny	{"tool_input":{"prompt":"x","subagent_type":"general-purpose","model":"fable"}}
 CASOS
-# separador tab ou quebra de linha entre as pecas (scripts/desligada.sh, o mesmo nos cinco hooks)
+# separador tab ou quebra de linha entre as pecas (scripts/desligada.sh, o mesmo em todos os hooks que a usam)
 PADRAO_DESLIGAR=$'docs\tmodelo' rodar travar-modelo-subagent.sh raw <<'CASOS'
 PASSA	{"tool_input":{"prompt":"x","subagent_type":"Explore","model":"opus"}}
 CASOS

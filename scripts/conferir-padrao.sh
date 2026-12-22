@@ -1,9 +1,9 @@
 #!/bin/sh
 # SessionStart: confere se o padrão segue de pé e AVISA (não corrige sozinho).
-# Roda em toda sessão e a 1ª resposta espera por ele: um jq para as settings e
-# versões, outro para o ~/.claude.json (pode ser grande; não vai como argumento). O conteúdo
-# dos settings também não: no Windows a linha de comando tem teto de ~32 KB e um settings
-# grande faria o jq nem abrir e a conferência se calaria; eles vão pela entrada padrão.
+# Roda ao abrir e ao retomar a sessão, e a 1ª resposta espera por ele: um jq para as
+# settings e versões, outro para o ~/.claude.json (pode ser grande; não vai como argumento).
+# O conteúdo dos settings também não: no Windows a linha de comando tem teto de ~32 KB e um
+# settings grande faria o jq nem abrir e a conferência se calaria; eles vão pela entrada padrão.
 #
 # 1. Modelos e env: `model`, `effortLevel`, todo campo que o modelo de
 #    settings define em cada chave de `modelSettings` (effort; no Opus, no Fable
