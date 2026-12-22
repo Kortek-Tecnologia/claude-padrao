@@ -40,8 +40,9 @@ porque dele só valeriam `agent` e o `subagentStatusLine`, que está obsoleto.
 As peças que se desligam, onde declarar e os separadores estão em
 [Configurar](../README.md#configurar). Aqui fica o que é de dentro:
 
-- **Sem ler settings:** um hook de plugin recebe no ambiente o `env` dos dois settings (medido na
-  2.1.332), por isso nenhum lê arquivo de settings: olha o próprio ambiente.
+- **A chave vem do ambiente:** um hook de plugin recebe nele o `env` dos dois settings (medido na
+  2.1.332), por isso, para saber o que está desligado, nenhum hook lê arquivo de settings: olha o
+  próprio ambiente.
 - **`docs` e `revisao`** moram no mesmo script, o `cobrar-docs.sh`, que com as duas desligadas sai
   calado.
 - **Aviso na abertura:** a peça desligada sai em nota informativa, não achado: o Claude não pede o
