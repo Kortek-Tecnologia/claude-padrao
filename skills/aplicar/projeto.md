@@ -4,12 +4,12 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
 
 - `.claude/settings.json` (time, git): mescle `modelos/settings.json`. As chaves do modelo
   vencem — `model` é sempre `claude-opus-5-6[1m]`, `effortLevel` `medium`, `modelSettings` com
-  effort `medium` para Opus 5.6, Sonnet 5.6 e Haiku 5.5, `maxEffortLevel` `max` no Opus (sem teto:
-  a sessão sobe até `max` pelo `/effort` e a próxima volta a medium; grave o `max`, não apague a
-  chave: vale o menor teto entre os escopos, e o hook acusa o `high` das versões até a 4.5.0) e
-  `high` no Sonnet e no Haiku (acima disso rodam em high) e o teto de compactação automática em 400K no
-  Opus, no Fable 5.2 e no Mythos 5.2 (`modelSettings["<modelo>"].autoCompactWindow: 400000`; nos
-  dois últimos só o teto, sem effort: não são do padrão, mas a sessão pode escolhê-los), os aliases
+  effort `medium` para Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2 e Mythos 5.2 (os dois últimos não
+  são do padrão, mas a sessão pode escolhê-los), `maxEffortLevel` `max` no Opus, no Sonnet e no Haiku
+  (sem teto: a sessão sobe até `max` pelo `/effort` e a próxima volta a medium; grave o `max`, não
+  apague a chave: vale o menor teto entre os escopos, e o hook acusa o `high` das versões até a
+  4.6.0) e o teto de compactação automática em 400K no Opus, no Fable 5.2 e no Mythos 5.2
+  (`modelSettings["<modelo>"].autoCompactWindow: 400000`), os aliases
   (`env.ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` nesses três e
   `env.ANTHROPIC_DEFAULT_FABLE_MODEL` no Fable 5.2), sem "atualizar", e a memória
   desligada (`env.CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"`, que vence `autoMemoryEnabled` nos dois
@@ -60,7 +60,7 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
 - **Sobras de modelo antigo** (uma linha no plano, com a lista; tire do `settings.json` e do
   `settings.local.json`): entradas de `modelSettings` de Opus, Sonnet ou Haiku de versão menor que a
   do modelo (`claude-opus-5-5`…); `maxEffortLevel` fora de `modelSettings` (o menor teto vence e
-  prenderia o Opus); `alwaysThinkingEnabled`, `env.MAX_THINKING_TOKENS` e
+  prenderia todos os modelos); `alwaysThinkingEnabled`, `env.MAX_THINKING_TOKENS` e
   `env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING` (o Opus 5.6 as ignora);
   `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS` (o raciocínio conta nesse limite, e valor baixo corta o turno
   longo; valor alto posto de propósito: pergunte antes de tirar). O hook de abertura acusa cada uma.

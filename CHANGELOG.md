@@ -8,6 +8,17 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.7.0 — 2026-12-22
+
+**Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.
+
+- **Todo modelo começa em medium e sobe até `max` à mão.** O Sonnet 5.6 e o Haiku 5.5 perdem o teto
+  high que a 4.6.0 só tinha tirado do Opus, e o Fable 5.2 e o Mythos 5.2 também passam a abrir em
+  medium. Vale só na sessão: a próxima volta a medium.
+- **`/effort ultracode`** está documentado: liga os workflows automáticos na sessão, no effort em
+  que ela estiver.
+- A divisão de tarefas entre subagents não muda, e eles continuam em medium.
+
 ## 4.6.0 — 2026-12-22
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.
