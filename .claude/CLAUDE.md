@@ -7,18 +7,8 @@ decisão de cada hook e o teste de ponta a ponta das skills: `docs/como-funciona
 de mexer em hook, skill ou teste. Mudou comportamento: atualize o README e esse doc no mesmo
 commit (o CI valida o plugin e os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`).
 
-## Mapa
-
-Só o que a árvore de pastas e os cabeçalhos dos arquivos não mostram:
-
-- `scripts/desligada.sh`: não é hook; é carregada com `.` pelos scripts que leem o `PADRAO_DESLIGAR`.
-- `skills/`: o `SKILL.md` do `arrumar` e o do `aplicar` ficam abaixo de 15 KB (voltam inteiros depois da compactação); `atualizar-docs` fica fora do menu (o `cobrar-docs.sh` a cobra).
-- `scripts/segmentos.*`: o corte de comando do `cobrar-docs.sh`; a trava de leitura não o usa.
-- `.claude/rules/`: regras presas a caminhos (`paths:`).
-
 ## Regras
 
-- Regra que só vale para certos caminhos mora em `.claude/rules/` (com `paths:`) e carrega quando o Claude lê arquivo de lá: scripts e hooks (sh, awk, jq, custo de processo, `PADRAO_DESLIGAR`), Python e os modelos do `aplicar` (carimbo).
 - Configuração por projeto vem só por `env.PADRAO_*` (`PADRAO_DESLIGAR`, `PADRAO_VERIFICACAO`). Peça nova entra só se mantém um padrão de trabalho ou de organização; o que é opcional, experimento ou medição pontual fica fora do plugin (a 3.0.0 tirou o que tinha entrado assim).
 - `version` no `.claude-plugin/plugin.json`: o aviso de versão nova compara com ela.
   Toda mudança publicada sobe a `version` (semver) e ganha a entrada dela no `CHANGELOG.md`
@@ -26,10 +16,6 @@ Só o que a árvore de pastas e os cabeçalhos dos arquivos não mostram:
   publica este mesmo diretório (`source: "./"`).
 - Repositório público, licença MIT (`LICENSE`). `statusline/statusline.py` é código de
   terceiro (Jhonatan de Souza), usado com permissão e fora da MIT: mantenha o crédito.
-- Settings de plugin descartam `model` e `effortLevel`; por isso a skill `aplicar`
-  grava no `.claude/settings.json` do projeto. O plugin não traz `settings.json` na raiz
-  (dele só valeriam `agent` e o `subagentStatusLine`, obsoleto); `subagentStatusLine` no global
-  é chave fora do padrão.
 - Este arquivo mora em `.claude/` porque a raiz do repositório é a raiz do plugin: `CLAUDE.md`
   ali o `claude plugin validate` acusa (não é contexto do plugin). O validador tem de passar
   sem aviso nenhum (`claude plugin validate --strict .`).

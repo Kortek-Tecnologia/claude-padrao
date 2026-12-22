@@ -31,6 +31,10 @@ flowchart LR
 O que tem hora certa vai em hook: instrução no `CLAUDE.md` depende de o modelo lembrar (a
 `atualizar-docs` rodava antes de ~4% dos commits).
 
+O Claude Code descarta `model` e `effortLevel` vindos de settings de plugin, por isso a skill
+`aplicar` grava no `.claude/settings.json` do projeto. O plugin não traz `settings.json` na raiz
+porque dele só valeriam `agent` e o `subagentStatusLine`, que está obsoleto.
+
 ## Configuração por projeto (`PADRAO_*`)
 
 `PADRAO_DESLIGAR` desliga peças num projeto, no `env` do `.claude/settings.json` (time) ou do
