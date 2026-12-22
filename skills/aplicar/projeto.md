@@ -3,13 +3,13 @@
 Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
 
 - `.claude/settings.json` (time, git): mescle `modelos/settings.json`. As chaves do modelo
-  vencem — `model` é sempre `claude-opus-5-5[1m]`, `effortLevel` `medium`, `modelSettings` com
+  vencem — `model` é sempre `claude-opus-5-6[1m]`, `effortLevel` `medium`, `modelSettings` com
   effort `medium` e teto de effort `high` (`maxEffortLevel`: acima disso, `/effort`, seletor e
-  frontmatter rodam em high — passou de high, o degrau é trocar de modelo na sessão) para Opus,
-  Sonnet e Haiku 5.5 e o teto de compactação automática em 400K no
+  frontmatter rodam em high — passou de high, o degrau é trocar de modelo na sessão) para Opus 5.6,
+  Sonnet 5.6 e Haiku 5.5 e o teto de compactação automática em 400K no
   Opus, no Fable 5.2 e no Mythos 5.2 (`modelSettings["<modelo>"].autoCompactWindow: 400000`; nos
   dois últimos só o teto, sem effort: não são do padrão, mas a sessão pode escolhê-los), os aliases
-  (`env.ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` na família 5.5 e
+  (`env.ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` nesses três e
   `env.ANTHROPIC_DEFAULT_FABLE_MODEL` no Fable 5.2), sem "atualizar", e a memória
   desligada (`env.CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"`, que vence `autoMemoryEnabled` nos dois
   sentidos — tire `autoMemoryEnabled` e `autoDreamEnabled` do projeto, se houver), subagent sem

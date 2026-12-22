@@ -4,7 +4,7 @@ Lido pelo `SKILL.md` desta skill antes de montar o plano. Destinos:
 
 | Item global | Vai para |
 |---|---|
-| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` (destino `padrao`) | descartados: o `modelos/settings.json` fixa Opus 5.5 1M, effort medium, subagents Sonnet/Haiku 5.5 effort medium, transcripts por 14 dias, workflow orientado a menos de 10 agentes (`medium`), conectores do claude.ai desligados, e sem `fallbackModel` (sem a chave, indisponibilidade não troca de modelo) |
+| `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` (destino `padrao`) | descartados: o `modelos/settings.json` fixa Opus 5.6 1M, effort medium, subagents Sonnet 5.6 e Haiku 5.5 effort medium, transcripts por 14 dias, workflow orientado a menos de 10 agentes (`medium`), conectores do claude.ai desligados, e sem `fallbackModel` (sem a chave, indisponibilidade não troca de modelo) |
 | `autoMemoryDirectory`, `autoDreamEnabled` (destino `descartar`) | descartados: auto memory desligado |
 | `env.*` que o modelo já define (destino `padrao`) | descartados: o `modelos/settings.json` fixa |
 | chaves `time` (`env.*` comuns, `hooks`, `permissions.ask`, `enabledPlugins`, `extraKnownMarketplaces`) | `.claude/settings.json` dos projetos que usam; hook que vier com `(oculto)` no comando tem cara de segredo: não o copie do inventário, peça ao usuário para movê-lo à mão |

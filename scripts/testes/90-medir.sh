@@ -23,22 +23,22 @@ agora=$(date -u +%Y-%m-%dT%H:%M:%S)
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"d2","content":[{"type":"tool_use","id":"k3","name":"Bash","input":{"command":"git commit -m b"}}]}}\n' "$agora"
   printf '{"type":"user","timestamp":"%s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"k3","is_error":true,"content":"PreToolUse:Bash hook error: padrao: lembrete de rotina: antes deste commit, rode a skill padrao:atualizar-docs"}]}}\n' "$agora"
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"d3","model":"<synthetic>","usage":{"input_tokens":0,"output_tokens":0},"content":[{"type":"tool_use","id":"k4","name":"Bash","input":{"command":"git commit -m b"}},{"type":"tool_use","id":"k5","name":"Bash","input":{"command":"git commit -m \\"arrumar: lote 1 — x\\""}},{"type":"tool_use","id":"k6","name":"Bash","input":{"command":"git log --grep \\"git commit\\""}},{"type":"tool_use","id":"k7","name":"Bash","input":{"command":"(cd y && git commit)"}}]}}\n' "$agora"
-  # custo (US$/milhão): o sufixo [1m] casa por prefixo com claude-opus-5-5; m4 repete o id e
+  # custo (US$/milhão): o sufixo [1m] casa por prefixo com claude-opus-5-6; m4 repete o id e
   # vale a última linha (10k·4 + 30k·5 + 20k de 1 h·8 + 140k lidos·0,2 + 1k·20 = 0,398, contexto
   # 200.000 exatos = faixa 100–200K); m5 = 300k·4 = 1,2; m6 = 500k·0,2 + 5k·20 = 0,2;
   # m7 = 1k·4 + 700k·0,2 = 0,144. Principal = 0,013 + 0,006 + 1,942 = 1,961.
-  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m4","model":"claude-opus-5-5[1m]","usage":{"input_tokens":10000,"cache_read_input_tokens":140000,"cache_creation_input_tokens":50000,"cache_creation":{"ephemeral_1h_input_tokens":20000},"output_tokens":1},"content":[{"type":"thinking","thinking":""}]}}\n' "$agora"
-  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m4","model":"claude-opus-5-5[1m]","usage":{"input_tokens":10000,"cache_read_input_tokens":140000,"cache_creation_input_tokens":50000,"cache_creation":{"ephemeral_1h_input_tokens":20000},"output_tokens":1000},"content":[{"type":"text","text":"ok"}]}}\n' "$agora"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m4","model":"claude-opus-5-6[1m]","usage":{"input_tokens":10000,"cache_read_input_tokens":140000,"cache_creation_input_tokens":50000,"cache_creation":{"ephemeral_1h_input_tokens":20000},"output_tokens":1},"content":[{"type":"thinking","thinking":""}]}}\n' "$agora"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m4","model":"claude-opus-5-6[1m]","usage":{"input_tokens":10000,"cache_read_input_tokens":140000,"cache_creation_input_tokens":50000,"cache_creation":{"ephemeral_1h_input_tokens":20000},"output_tokens":1000},"content":[{"type":"text","text":"ok"}]}}\n' "$agora"
   # m5 consultou o advisor: os tokens do Fable vêm em usage.iterations, fora do uso de topo
   # (50k·8 + 3k·40 = 0,52; não entra nas faixas de contexto nem nos turnos)
-  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m5","model":"claude-opus-5-5[1m]","usage":{"input_tokens":300000,"iterations":[{"type":"message","input_tokens":300000},{"type":"advisor_message","model":"claude-fable-5-2","input_tokens":50000,"output_tokens":3000}]},"content":[]}}\n' "$agora"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m5","model":"claude-opus-5-6[1m]","usage":{"input_tokens":300000,"iterations":[{"type":"message","input_tokens":300000},{"type":"advisor_message","model":"claude-fable-5-2","input_tokens":50000,"output_tokens":3000}]},"content":[]}}\n' "$agora"
   # aviso sintético do Claude Code: não é requisição a modelo, não entra em "sem preço"
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"m9","model":"<synthetic>","usage":{"input_tokens":0,"output_tokens":0},"content":[]}}\n' "$agora"
   # fable: 100k lidos·0,2 + 500·40 = 0,04 (o cache lido do Fable custa o mesmo que o do Opus);
   # contexto de 100.000 = faixa até 100K. Com ele a principal soma 2,001 e o total 2,1215005.
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"m10","model":"claude-fable-5-2","usage":{"cache_read_input_tokens":100000,"output_tokens":500},"content":[]}}\n' "$agora"
-  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m6","model":"claude-opus-5-5[1m]","usage":{"cache_read_input_tokens":500000,"output_tokens":5000},"content":[]}}\n' "$agora"
-  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m7","model":"claude-opus-5-5[1m]","usage":{"input_tokens":1000,"cache_read_input_tokens":700000},"content":[]}}\n' "$agora"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m6","model":"claude-opus-5-6[1m]","usage":{"cache_read_input_tokens":500000,"output_tokens":5000},"content":[]}}\n' "$agora"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"m7","model":"claude-opus-5-6[1m]","usage":{"input_tokens":1000,"cache_read_input_tokens":700000},"content":[]}}\n' "$agora"
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"m8","model":"claude-opus-4-8","usage":{"input_tokens":1000},"content":[]}}\n' "$agora"
   # pendências ao encerrar: a cobrança do hook Stop vem como mensagem do usuário ("Stop hook
   # feedback"). A 1ª teve AskUserQuestion em seguida; a 2ª fechou sem pergunta (veio prompt novo,
@@ -59,16 +59,16 @@ agora=$(date -u +%Y-%m-%dT%H:%M:%S)
 # com a principal (2,001) e o advisor (0,52), total = 2,6415005 (subagents 5%, advisor 20%).
 mkdir -p "$CASA/.claude/projects/$chave/s/subagents"
 {
-  printf '{"type":"assistant","timestamp":"%s","message":{"id":"a1","model":"claude-sonnet-5-5","usage":{"input_tokens":10000,"cache_creation_input_tokens":10000,"cache_read_input_tokens":100000,"output_tokens":2500},"content":[]}}\n' "$agora"
+  printf '{"type":"assistant","timestamp":"%s","message":{"id":"a1","model":"claude-sonnet-5-6","usage":{"input_tokens":10000,"cache_creation_input_tokens":10000,"cache_read_input_tokens":100000,"output_tokens":2500},"content":[]}}\n' "$agora"
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"a2","model":"claude-haiku-5-5","usage":{"input_tokens":100000,"output_tokens":1000},"content":[]}}\n' "$agora"
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"a3","model":"claude-haiku-5-5","usage":{"input_tokens":1,"cache_read_input_tokens":100000,"output_tokens":10000},"content":[]}}\n' "$agora"
   printf '{"type":"assistant","timestamp":"%s","message":{"id":"a4","model":"claude-opus-4-8","usage":{"input_tokens":1000},"content":[]}}\n' "$agora"
 } >"$CASA/.claude/projects/$chave/s/subagents/a.jsonl"
 med=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/medir/medir-modelos.py --projeto "$PROJ" | tr -d '\r')
 for re in '1 correção\(ões\) de papel fixo \(Explore=1\) · 1 recusa\(s\)' '^documentação antes do commit: 3 commit\(s\) · 1 com a atualizar-docs antes · 1 lembrete\(s\) do hook$' '^  general-purpose +fable \(recusada\)=1$' '^  Explore +haiku=1$' '^  padrao:coletor +haiku=1$' '^  principal +claude-opus-5-5 +3k · 5k · 300$' \
-  '^  principal  claude-opus-5-5\[1m\]    US\$ 1\.94$' '^  principal  claude-opus-5-5        US\$ 0\.02$' \
+  '^  principal  claude-opus-5-6\[1m\]    US\$ 1\.94$' '^  principal  claude-opus-5-5        US\$ 0\.02$' \
   '^  principal  claude-fable-5-2 +US\$ 0\.04$' \
-  '^  subagents  claude-sonnet-5-5      US\$ 0\.08$' '^  subagents  claude-haiku-5-5       US\$ 0\.04$' \
+  '^  subagents  claude-sonnet-5-6      US\$ 0\.08$' '^  subagents  claude-haiku-5-5       US\$ 0\.04$' \
   '^advisor: 1 consulta\(s\) · claude-fable-5-2=1$' '^  advisor +claude-fable-5-2 +50k · 0 · 3k$' \
   '^  advisor    claude-fable-5-2 +US\$ 0\.52$' '^  total      US\$ 2\.64 · subagents 5% · advisor 20%$' \
   '^  até 100K         3 · 3%$' '^  100–200K         1 · 20%$' '^  200–400K         1 · 60%$' '^  400–600K         1 · 10%$' '^  acima de 600K    1 · 7%$' \

@@ -206,14 +206,14 @@ FIXO = {
 
 # Preço de lista em US$ por milhão de tokens: (entrada, escrita de cache 5 min,
 # escrita de cache 1 h, cache lido, saída). O modelo casa por prefixo do nome.
-# Fonte: tabela de modelos da skill claude-api do Claude Code. PRECO_EM, abaixo, é a
-# data dessa tabela-fonte; 2026-11-17 é o dia em que os valores daqui foram conferidos
-# contra ela (entrada, saída, cache lido e a faixa do Haiku acima de 100K; a escrita de
-# cache é 1,25× e 2× a entrada, não conferida ali).
+# Fonte: https://platform.claude.com/docs/en/about-claude/pricing, conferida inteira em
+# PRECO_EM. O 5.5 fica: os transcripts de antes da troca ainda o citam.
 # Mudou o preço: mude a tabela e a data — ela sai no cabeçalho do custo.
-PRECO_EM = "2026-11-03"
+PRECO_EM = "2026-12-22"
 PRECO = {
+    "claude-opus-5-6": (4, 5, 8, 0.20, 20),
     "claude-opus-5-5": (4, 5, 8, 0.20, 20),
+    "claude-sonnet-5-6": (2, 2.5, 4, 0.10, 10),
     "claude-sonnet-5-5": (2, 2.5, 4, 0.10, 10),
     "claude-fable-5-2": (8, 10, 16, 0.20, 40),
     "claude-mythos-5-2": (8, 10, 16, 0.20, 40),

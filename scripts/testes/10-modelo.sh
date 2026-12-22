@@ -25,7 +25,7 @@ allow	{"tool_input":{"prompt":"x","subagent_type":"Plan","model":"haiku"}}
 deny	{"tool_input":{"prompt":"x","model":"fable"}}
 deny	{"tool_input":{"prompt":"x","model":"mythos"}}
 deny	{"tool_input":{"prompt":"x","model":"inherit"}}
-deny	{"tool_input":{"prompt":"x","subagent_type":"general-purpose","model":"claude-opus-5-5"}}
+deny	{"tool_input":{"prompt":"x","subagent_type":"general-purpose","model":"claude-opus-5-6"}}
 CASOS
 
 # jq que falha (entrada cortada, sem a chave de fechamento) vale como jq ausente: nega qualquer chamada.

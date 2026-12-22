@@ -16,15 +16,15 @@ cp skills/aplicar/modelos/agente/padrao-*.md "$PROJ/docs/agente/"
 mkdir -p "$CASA/.claude/skills/synced/x" "$CASA/.claude/skills/.trash/1-x/morning"
 # o effort que o /effort salva no global não conta: o projeto vence ao abrir; a variável do
 # Code Mode também não (o Claude Code a descarta dos settings de projeto: só liga do global)
-jq '. + {effortLevel: "high", modelSettings: {"claude-opus-5-5": {effortLevel: "xhigh"}}, env: {CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1"}}' "$CASA/.claude/settings.json" >"$CASA/s" && mv "$CASA/s" "$CASA/.claude/settings.json"
+jq '. + {effortLevel: "high", modelSettings: {"claude-opus-5-6": {effortLevel: "xhigh"}}, env: {CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1"}}' "$CASA/.claude/settings.json" >"$CASA/s" && mv "$CASA/s" "$CASA/.claude/settings.json"
 # o hook acusa estas três no ambiente do processo: quem as tem exportadas no shell veria
 # "acusou um ambiente limpo" em todo teste daqui para baixo (os casos que as querem passam inline)
 unset CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
 conferir() { printf '{}' | HOME="$CASA" CLAUDE_PROJECT_DIR="$PROJ" sh "$D/conferir-padrao.sh"; }
 # modelo ou campo de modelSettings que só o projeto tem não conta
-jq '.modelSettings["claude-opus-5-5"].extra = 1 | .modelSettings["outro-modelo"] = {effortLevel: "high"}' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"
+jq '.modelSettings["claude-opus-5-6"].extra = 1 | .modelSettings["outro-modelo"] = {effortLevel: "high"}' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"
 # chave do padrão repetida no settings.local.json com o MESMO valor não conta
-jq '.model = "claude-opus-5-5[1m]" | .env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"' "$PROJ/.claude/settings.local.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.local.json"
+jq '.model = "claude-opus-5-6[1m]" | .env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"' "$PROJ/.claude/settings.local.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.local.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou um ambiente limpo: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 # PADRAO_DESLIGAR: `abertura` cala tudo; `global` pula so o que mora no ~/.claude e deixa o
 # projeto; peca desligada vira uma linha de aviso; sem a variavel nenhuma linha. Global sujo e projeto
@@ -129,9 +129,9 @@ jq '. + {model: "x", autoMode: {}}' "$CASA/bak-global.json" >"$CASA/.claude/sett
 case "$(conferir | jq -r .systemMessage)" in *"chaves fora do padrao: model"*) ;; *) echo "divergiu: conferir-padrao nao listou so o model com autoMode no global"; FALHAS=$((FALHAS + 1)) ;; esac
 case "$(conferir | jq -r .systemMessage)" in *"fora do padrao: "*autoMode*) echo "divergiu: conferir-padrao listou autoMode como fora do padrao"; FALHAS=$((FALHAS + 1)) ;; esac
 cp "$CASA/bak-global.json" "$CASA/.claude/settings.json"; rm "$CASA/bak-global.json"
-jq '.fallbackModel = [] | .modelSettings["claude-sonnet-5-5"].effortLevel = "high" | .modelSettings["claude-opus-5-5"].autoCompactWindow = 200000 | del(.env.ANTHROPIC_DEFAULT_HAIKU_MODEL) | del(.extraKnownMarketplaces["claude-padrao"].autoUpdate) | del(.disableClaudeAiConnectors) | del(.env.CLAUDE_CODE_SUBAGENT_MODEL)' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"
+jq '.fallbackModel = [] | .modelSettings["claude-sonnet-5-6"].effortLevel = "high" | .modelSettings["claude-opus-5-6"].autoCompactWindow = 200000 | del(.env.ANTHROPIC_DEFAULT_HAIKU_MODEL) | del(.extraKnownMarketplaces["claude-padrao"].autoUpdate) | del(.disableClaudeAiConnectors) | del(.env.CLAUDE_CODE_SUBAGENT_MODEL)' "$PROJ/.claude/settings.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.json"
 # modelSettings com mais que effort já é configuração no global; outra variável de env também
-jq '. + {model: "opus", fallbackModel: [], subagentStatusLine: {type: "command", command: "x"}, advisorModel: "fable"} | .modelSettings["claude-opus-5-5"].autoCompactWindow = 100000 | .env.OUTRA = "x"' "$CASA/.claude/settings.json" >"$CASA/s" && mv "$CASA/s" "$CASA/.claude/settings.json"
+jq '. + {model: "opus", fallbackModel: [], subagentStatusLine: {type: "command", command: "x"}, advisorModel: "fable"} | .modelSettings["claude-opus-5-6"].autoCompactWindow = 100000 | .env.OUTRA = "x"' "$CASA/.claude/settings.json" >"$CASA/s" && mv "$CASA/s" "$CASA/.claude/settings.json"
 mkdir -p "$CASA/.claude/projects/$(printf '%s' "$PROJ" | sed 's/[^A-Za-z0-9]/-/g')/memory" && touch "$CASA/.claude/projects/$(printf '%s' "$PROJ" | sed 's/[^A-Za-z0-9]/-/g')/memory/MEMORY.md"
 printf '# velha\n' >"$CASA/.claude/statusline.py"
 mkdir -p "$CASA/.claude/skills/minha"
@@ -139,14 +139,14 @@ mkdir -p "$CASA/.claude/skills/minha"
 mkdir -p "$CASA/.claude/plugins/marketplaces/claude-padrao/.claude-plugin"
 printf '{"version":"0.9.0"}' >"$CASA/.claude/plugins/marketplaces/claude-padrao/.claude-plugin/plugin.json"
 # o settings.local.json vence o do projeto: modelo, effort e env do padrão com outro valor lá
-jq '.fallbackModel = "x" | del(.syncClaudeAiPlugins) | .model = "sonnet" | .env.CLAUDE_CODE_SUBAGENT_MODEL = "opus" | .modelSettings = {"claude-opus-5-5": {effortLevel: "max"}}' "$PROJ/.claude/settings.local.json" >"$PROJ/s" &&
+jq '.fallbackModel = "x" | del(.syncClaudeAiPlugins) | .model = "sonnet" | .env.CLAUDE_CODE_SUBAGENT_MODEL = "opus" | .modelSettings = {"claude-opus-5-6": {effortLevel: "max"}}' "$PROJ/.claude/settings.local.json" >"$PROJ/s" &&
   mv "$PROJ/s" "$PROJ/.claude/settings.local.json"
 # modelos antigos: bloco de outro carimbo, doc gerado antes do carimbo, doc ausente
 sed 's/modelo [0-9][0-9.]*/modelo 0.9.0/' skills/aplicar/modelos/claude-md.md >"$PROJ/CLAUDE.md"
 printf '<!-- gerado pelo plugin padrao (/padrao:aplicar); edite no plugin, não aqui -->\n' >"$PROJ/docs/agente/padrao-modelos.md"
 rm "$PROJ/docs/agente/padrao-configuracao.md"
 saida=$(conferir | jq -r .systemMessage)
-for esperado in "bloco do padrao no CLAUDE.md ausente ou de outro modelo do padrao (tem '0.9.0'" "docs/agente/padrao-modelos.md ausente ou de outro modelo do padrao (tem 'nenhum'" "docs/agente/padrao-configuracao.md ausente ou de outro modelo" "chaves fora do padrao: advisorModel, fallbackModel, model, modelSettings, subagentStatusLine, env.OUTRA" "statusline.py ausente ou diferente" "fallbackModel em .claude/settings.local.json" "model em .claude/settings.local.json e 'sonnet' e vence o do projeto (o padrao e 'claude-opus-5-5[1m]')" "env.CLAUDE_CODE_SUBAGENT_MODEL em .claude/settings.local.json e 'opus'" "modelSettings[\"claude-opus-5-5\"].effortLevel em .claude/settings.local.json e 'max'" "fallbackModel em .claude/settings.json" "modelSettings[\"claude-sonnet-5-5\"].effortLevel do projeto e 'high', o padrao e 'medium'" "modelSettings[\"claude-opus-5-5\"].autoCompactWindow do projeto e '200000', o padrao e '400000'" "memoria deste projeto" "env.ANTHROPIC_DEFAULT_HAIKU_MODEL do projeto e ''" "env.CLAUDE_CODE_SUBAGENT_MODEL do projeto e ''" "atualizacao automatica do padrao desligada" "0.9.0 disponivel" "conectores MCP do claude.ai ligados" "plugins do app (claude.ai) sincronizados" "skills tem skills pessoais"; do
+for esperado in "bloco do padrao no CLAUDE.md ausente ou de outro modelo do padrao (tem '0.9.0'" "docs/agente/padrao-modelos.md ausente ou de outro modelo do padrao (tem 'nenhum'" "docs/agente/padrao-configuracao.md ausente ou de outro modelo" "chaves fora do padrao: advisorModel, fallbackModel, model, modelSettings, subagentStatusLine, env.OUTRA" "statusline.py ausente ou diferente" "fallbackModel em .claude/settings.local.json" "model em .claude/settings.local.json e 'sonnet' e vence o do projeto (o padrao e 'claude-opus-5-6[1m]')" "env.CLAUDE_CODE_SUBAGENT_MODEL em .claude/settings.local.json e 'opus'" "modelSettings[\"claude-opus-5-6\"].effortLevel em .claude/settings.local.json e 'max'" "fallbackModel em .claude/settings.json" "modelSettings[\"claude-sonnet-5-6\"].effortLevel do projeto e 'high', o padrao e 'medium'" "modelSettings[\"claude-opus-5-6\"].autoCompactWindow do projeto e '200000', o padrao e '400000'" "memoria deste projeto" "env.ANTHROPIC_DEFAULT_HAIKU_MODEL do projeto e ''" "env.CLAUDE_CODE_SUBAGENT_MODEL do projeto e ''" "atualizacao automatica do padrao desligada" "0.9.0 disponivel" "conectores MCP do claude.ai ligados" "plugins do app (claude.ai) sincronizados" "skills tem skills pessoais"; do
   case "$saida" in *"$esperado"*) ;; *) echo "divergiu: conferir-padrao nao acusou '$esperado'"; FALHAS=$((FALHAS + 1)) ;; esac
 done
 case "$saida" in *CLAUDE_CODE_EXPERIMENTAL_CODE_MODE*) echo "divergiu: conferir-padrao acusou a variavel do Code Mode no global"; FALHAS=$((FALHAS + 1)) ;; esac
@@ -159,8 +159,8 @@ case "$saida" in *"CLAUDE.md ausente ou de outro modelo"*) echo "divergiu: carim
 rm "$PROJ/CLAUDE.md"
 case "$(conferir | jq -r .systemMessage)" in *"bloco do padrao no CLAUDE.md ausente ou de outro modelo do padrao (tem 'nenhum'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o CLAUDE.md ausente"; FALHAS=$((FALHAS + 1)) ;; esac
 # teto ausente no projeto: acusado com o valor vazio
-jq 'del(.modelSettings["claude-opus-5-5"].autoCompactWindow)' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-opus-5-5\"].autoCompactWindow do projeto e '', o padrao e '400000'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto ausente"; FALHAS=$((FALHAS + 1)) ;; esac
+jq 'del(.modelSettings["claude-opus-5-6"].autoCompactWindow)' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-opus-5-6\"].autoCompactWindow do projeto e '', o padrao e '400000'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto ausente"; FALHAS=$((FALHAS + 1)) ;; esac
 # o teto vale também nos modelos fora do padrão que a sessão pode escolher (Fable, Mythos):
 # projeto de antes dele, sem as duas chaves, é acusado
 jq 'del(.modelSettings["claude-fable-5-2"]) | del(.modelSettings["claude-mythos-5-2"])' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
@@ -170,11 +170,11 @@ for m in claude-fable-5-2 claude-mythos-5-2; do
 done
 # modelSettings do projeto que não é objeto: acusa campo a campo e NÃO cala os avisos seguintes
 jq '.modelSettings = "x"' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-sonnet-5-5\"].effortLevel do projeto e ''"*"chaves fora do padrao"*) ;; *) echo "divergiu: modelSettings que nao e objeto calou o hook"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-sonnet-5-6\"].effortLevel do projeto e ''"*"chaves fora do padrao"*) ;; *) echo "divergiu: modelSettings que nao e objeto calou o hook"; FALHAS=$((FALHAS + 1)) ;; esac
 # teto de effort: projeto de antes dele é acusado, modelo a modelo
 jq 'del(.modelSettings[].maxEffortLevel)' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
 saida=$(conferir | jq -r .systemMessage)
-for m in claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5; do
+for m in claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5; do
   case "$saida" in *"modelSettings[\"$m\"].maxEffortLevel do projeto e '', o padrao e 'high'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto de effort ausente em $m"; FALHAS=$((FALHAS + 1)) ;; esac
 done
 # permissions.deny: as regras do modelo têm de estar no projeto; as que ele tem a mais (e o
@@ -205,7 +205,7 @@ while read -r arq carimbo soma; do
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em scripts/testes/80-abertura.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
 claude-md.md 4.3.0 735333733
-agente/padrao-modelos.md 3.0.0 648152867
+agente/padrao-modelos.md 4.4.0 3025527784
 agente/padrao-configuracao.md 4.2.0 1890756850
 CARIMBOS
 
