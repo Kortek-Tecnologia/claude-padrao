@@ -15,6 +15,11 @@ ok=$(printf '%s' "$inv" | jq -r '[.settings_global[] | {(.chave): .destino}] | a
      ."permissions.deny" == "global", .sandbox == "global",
      ."env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE" == "global", .advisorModel == "local"] | all')
 [ "$ok" = true ] || { echo "divergiu: inventariar: $(printf '%s' "$inv" | jq -c .settings_global)"; FALHAS=$((FALHAS + 1)); }
+# sobras de modelo antigo no global: descartadas, em vez de migrar para o projeto
+printf '%s' '{"maxEffortLevel":"high","alwaysThinkingEnabled":true,"env":{"MAX_THINKING_TOKENS":"1","CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING":"1","CLAUDE_CODE_MAX_OUTPUT_TOKENS":"8000"}}' >"$CASA/.claude/settings.json"
+inv=$(HOME="$CASA" USERPROFILE="$(nativo "$CASA")" sh "$D/py.sh" skills/aplicar/inventariar.py --projeto "$(nativo "$CASA")")
+ok=$(printf '%s' "$inv" | jq -r '[.settings_global[].destino] | length == 5 and all(. == "descartar")')
+[ "$ok" = true ] || { echo "divergiu: inventariar (sobras de modelo antigo): $(printf '%s' "$inv" | jq -c .settings_global)"; FALHAS=$((FALHAS + 1)); }
 # settings.json com BOM (editor do Windows) não pode contar como global vazio; a URL de MCP sai
 # sem usuário, senha nem query
 printf '\357\273\277{"model":"x"}' >"$CASA/.claude/settings.json"

@@ -8,6 +8,18 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.6.0 — 2026-12-22
+
+**Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.
+
+- **Effort até `max` no Opus 5.6.** A sessão continua abrindo em medium, e o `/effort` agora sobe a
+  `xhigh` e a `max`; antes, o que passava de high rodava em high. A próxima sessão volta a medium. No
+  Sonnet e no Haiku o teto segue em high.
+- **O `/padrao:aplicar` tira as sobras de modelo antigo**: chaves do 5.5 em `modelSettings`, teto de
+  effort solto, variáveis de raciocínio que o Opus 5.6 ignora e limite de saída que corta o turno
+  longo. O hook de abertura acusa cada uma. No texto (`CLAUDE.md`, rules, skills, agents), propõe
+  tirar o que piora o modelo atual, como sacrificar gramática ou escrever o raciocínio na resposta.
+
 ## 4.5.0 — 2026-12-22
 
 **Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` e o `docs/agente/padrao-modelos.md` mudaram.

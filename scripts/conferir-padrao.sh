@@ -32,7 +32,10 @@
 #    `modelSettings` do projeto vence o do usuário, e toda sessão abre em medium.
 #    De `env`, passa só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`: o Claude Code só a
 #    lê do global, que descarta a variável dos settings de projeto.
-# 3. Sem fallback: nenhum `fallbackModel` no settings.json nem no local.
+# 3. Sem fallback: nenhum `fallbackModel` no settings.json nem no local. Nem sobra de modelo
+#    antigo nos dois: `modelSettings` de Opus, Sonnet ou Haiku de versão menor, `maxEffortLevel`
+#    solto abaixo de `max` (vale o menor teto), `alwaysThinkingEnabled` e as variáveis de
+#    raciocínio e de limite de saída (o raciocínio conta no limite).
 # 4. Nada do app: `disableClaudeAiConnectors: true` no .claude/settings.json
 #    (conectores MCP do claude.ai) e `syncClaudeAiPlugins: false` no
 #    .claude/settings.local.json (plugins @synced da conta; o settings.json do
@@ -127,6 +130,8 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   # modelSettings que só guarda effort por modelo (o que o /effort grava)
   def so_effort: type == "object"
     and ([.[] | if type == "object" then keys[] else "?" end] - ["effortLevel"] | length) == 0;
+  # números do ID do modelo: claude-opus-5-6 -> [5,6]
+  def versao: [scan("[0-9]+") | tonumber];
   # `env` do global: fora a variável do Code Mode, cada nome é chave fora do padrão
   def env_fora: if type == "object"
     then keys - ["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"] | map("env." + .) else ["env"] end;
@@ -147,6 +152,19 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   | ([[$P, ".claude/settings.json"], [$L, ".claude/settings.local.json"]][]
     | select(.[0] != null and (.[0] | has("fallbackModel")))
     | "fallbackModel em \(.[1]) (o padrao e sem fallback: tire a chave)"),
+  # sobras de modelo antigo: o que prende ou corta o modelo atual, ou que ele ignora
+  ([[$P, ".claude/settings.json"], [$L, ".claude/settings.local.json"]][]
+    | .[1] as $onde | .[0] | select(. != null and $M != null)
+    # só versão menor que a do modelo: a maior é de um colega com o plugin mais novo
+    | ((.modelSettings | if type == "object" then keys else [] end)
+        | map(select(test("^claude-(opus|sonnet|haiku)-[0-9]")) | . as $k | ($k | split("-")[1]) as $fam
+          | select(($k | versao) < ([$M.modelSettings // {} | keys[] | select(startswith("claude-\($fam)-")) | versao] | max))
+          | "modelSettings[\"\($k)\"]"))
+      + (if has("maxEffortLevel") and .maxEffortLevel != "max" then ["maxEffortLevel"] else [] end)
+      + (if has("alwaysThinkingEnabled") then ["alwaysThinkingEnabled"] else [] end)
+      + (.env | if type == "object" then keys else [] end
+        | . - (. - ["MAX_THINKING_TOKENS", "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"]) | map("env." + .))
+    | select(length > 0) | "sobras de modelo antigo em \($onde): \(join(", ")) (tire: nao valem no Opus 5.6 ou mudam um limite que o padrao deixa com o Claude Code)"),
   (if ($P.disableClaudeAiConnectors // false) != true then
     "conectores MCP do claude.ai ligados (disableClaudeAiConnectors: true no .claude/settings.json)" else empty end),
   (if ($L.syncClaudeAiPlugins | tostring) != "false" then

@@ -27,7 +27,7 @@ G = Path.home() / ".claude"
 
 # Destino de cada chave de ~/.claude/settings.json:
 #   padrao  = o modelo do plugin define (o valor global é descartado)
-#   descartar = auto memory desligado: a chave não tem mais lugar
+#   descartar = auto memory desligado ou sobra de modelo antigo: a chave não tem mais lugar
 #   time    = .claude/settings.json (vai para o git)
 #   local   = .claude/settings.local.json (pessoal, fora do git)
 #   global  = só vale no escopo user (o Claude Code recusa de projeto)
@@ -39,6 +39,8 @@ DESTINO = {
     "autoMemoryEnabled": "global",  # false no global: pasta sem o padrão não cria memória
     "autoMemoryDirectory": "descartar",  # auto memory desligado
     "autoDreamEnabled": "descartar",  # idem
+    "alwaysThinkingEnabled": "descartar",  # o Opus 5.6 ignora
+    "maxEffortLevel": "descartar",  # vale o menor teto: no global, prende o Opus em todo projeto
     "cleanupPeriodDays": "padrao",
     "workflowSizeGuideline": "padrao",  # o `/config` grava no global; o projeto fixa `medium`
     "env": "time",
@@ -62,6 +64,10 @@ DESTINO = {
 # Variável de `env` que só vale no escopo user: o Claude Code a descarta dos
 # settings de projeto, então fica no global.
 ENV_GLOBAL = {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"}
+
+# Variável de modelo antigo: o Opus 5.6 ignora as duas primeiras, e a terceira corta o turno longo
+# (o raciocínio conta no limite). A mesma lista mora no scripts/conferir-padrao.sh.
+ENV_DESCARTAR = {"MAX_THINKING_TOKENS", "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"}
 
 # permissions.<chave>: `allow` pode ser regra do time ou liberação pessoal
 # (pergunte); diretórios extras são caminhos desta máquina; `deny` vale para toda
@@ -173,6 +179,7 @@ def destino_settings(cfg: dict) -> list[dict]:
                 d = (
                     "padrao" if nome in env_padrao
                     else "global" if nome in ENV_GLOBAL
+                    else "descartar" if nome in ENV_DESCARTAR
                     else "local" if SEGREDO.search(nome)
                     else "time"
                 )
