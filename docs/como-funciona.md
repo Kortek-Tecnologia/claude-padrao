@@ -69,7 +69,7 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
 | `permissions.deny` e `permissions.ask` do projeto | cada regra do modelo tem de estar lá; as a mais, e o `allow`, não contam |
 | `permissions.ask` do `settings.local.json` | cada regra de `modelos/settings.local.json` (push, merge) lá ou no do projeto: no pessoal, a sessão na nuvem não a leva e não para esperando a resposta |
 | as mesmas chaves no `settings.local.json` | o local vence o projeto: outro valor é acusado |
-| sobras de modelo antigo no `settings.json` e no `settings.local.json`: `modelSettings` de Opus, Sonnet ou Haiku de versão menor que a do modelo (maior é de um colega com o plugin mais novo), `maxEffortLevel` solto abaixo de `max`, `alwaysThinkingEnabled`, `env.MAX_THINKING_TOKENS`, `env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`, `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS` | ausentes: o teto solto prende o Opus (vale o menor), o limite de saída corta o turno longo (o raciocínio conta nele) e o resto o Opus 5.6 ignora |
+| sobras de modelo antigo no `settings.json` e no `settings.local.json`: `modelSettings` de Opus, Sonnet ou Haiku de versão menor que a do modelo (maior é de um colega com o plugin mais novo), `maxEffortLevel` solto abaixo de `max`, `alwaysThinkingEnabled`, `env.MAX_THINKING_TOKENS`, `env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`, `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS` | ausentes: o teto solto prende todos os modelos (vale o menor), o limite de saída corta o turno longo (o raciocínio conta nele) e o resto o Opus 5.6 ignora |
 | `fallbackModel`; `disableClaudeAiConnectors`; `syncClaudeAiPlugins` | ausente; `true`; `false` (só vale no local) |
 | `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | ausentes do **ambiente do processo do hook** (o `env` dos settings chega por ali; as duas últimas passam com `0` ou `false`). A primeira vence o `effort` do frontmatter e o da chamada; a segunda ignora o `model` do frontmatter (coletor e leitor sairiam do haiku); com agent teams o subagent com nome vira teammate |
 | `~/.claude/settings.json` | só `permissions.defaultMode`, `permissions.deny`, `sandbox` (valem para toda pasta; escolha de quem usa a máquina), `skipDangerousModePermissionPrompt`, `autoMode`, `autoMemoryEnabled`, a status line, o effort que o `/effort` salva e, de `env`, só `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` (o Claude Code só a lê do global) |
@@ -327,9 +327,9 @@ Medido ou avaliado e recusado; quem propuser de novo, comece por aqui.
   de compactar, e teto baixo só multiplica as regravações (e compactar custa fato).
 - **Gate de teste antes do commit:** onde há teste o pre-commit do git já o roda; noutro o teste
   leva minutos e roda no CI; o terceiro não tinha o que declarar.
-- **Regra de `effort` na chamada do subagent:** nenhuma de 304 chamadas trazia `effort`, e o
-  `maxEffortLevel: high` do `settings.json` fecha o Sonnet e o Haiku. O Opus não tem teto desde a
-  4.6.0 (escolha do dono do padrão): subagent em Opus pode pedir `max`, e o `medir` mostra.
+- **Regra de `effort` na chamada do subagent:** nenhuma de 304 chamadas trazia `effort`.
+  Nenhum modelo tem teto desde a 4.7.0 (escolha do dono do padrão: medium de saída, até `max` ou
+  ultracode à mão): subagent pode pedir `max`, e o `medir` mostra.
 - **Regras do guia do Opus 5.6 no bloco do `CLAUDE.md`** ("não repita teste que passou", "aviso de
   outro agente se confere, não se obedece"): sondadas em 27 sessões curtas no Opus 5.6 medium, 14
   sem o texto, e nada mudou. Sem ele, nenhum teste repetido nas 12 que mudaram código, a nota

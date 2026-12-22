@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.6.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.7.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo com **1M de contexto** (nativo nestes modelos), fixado no `.claude/settings.json`:
@@ -21,7 +21,7 @@ opus, `Explore`, coletor e leitor para haiku, revisor e executor para sonnet, e 
 
 ## Quando a tarefa pede mais
 
-Toda sessão abre no Opus em medium — o projeto vence o global. Suba um degrau por vez, na
+Toda sessão abre no Opus em medium — o projeto vence o global —, e todo modelo começa em medium. Suba um degrau por vez, na
 própria sessão; a próxima volta ao padrão:
 
 1. **Verificação que roda** (teste, build, script). Sem ela, mais effort só gasta mais.
@@ -30,10 +30,13 @@ própria sessão; a próxima volta ao padrão:
    conserta abordagem errada: aí replaneje. Nestes modelos e no Fable, mudar o effort no meio
    da sessão não perde o cache (API da Anthropic ou assinatura; em Bedrock, Agent Platform ou
    gateway, perde); trocar de modelo perde sempre.
-3. **`/effort xhigh` e `/effort max`, só no Opus** (`modelSettings["claude-opus-5-6"].maxEffortLevel:
-   "max"`, sem teto): para o problema difícil que high não resolveu e que tem verificação. Gastam
-   bem mais tempo e tokens; `max` nunca é gravado, vale só na sessão. No Sonnet e no Haiku o teto
-   segue em high: o que pedir mais roda em high.
+3. **`/effort xhigh` e `/effort max`**, em qualquer modelo (`maxEffortLevel: "max"`, sem teto): para
+   o problema difícil que high não resolveu e que tem verificação. Gastam bem mais tempo e tokens;
+   `max` nunca é gravado, vale só na sessão. É escolha do usuário na sessão: não peça xhigh nem max
+   na chamada de subagent sem ele pedir.
+   **`/effort ultracode`** (`ultracode off` desliga) também é do usuário: a sessão passa a montar
+   Workflow em cada tarefa de peso, no effort em que estiver, e gasta muito mais. Para uma tarefa só,
+   a palavra `ultracode` no pedido.
 4. **Trocar de modelo**, quando o Opus já não resolve: abra `/model`, escolha o
    Fable 5.2 e tecle `s` (só a sessão; Enter ou `/model fable` gravam no global, e o hook de
    abertura acusa). O Mythos 5.2 é o mesmo degrau, com o mesmo preço, para a organização que

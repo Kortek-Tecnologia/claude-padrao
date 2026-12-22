@@ -40,7 +40,7 @@ DESTINO = {
     "autoMemoryDirectory": "descartar",  # auto memory desligado
     "autoDreamEnabled": "descartar",  # idem
     "alwaysThinkingEnabled": "descartar",  # o Opus 5.6 ignora
-    "maxEffortLevel": "descartar",  # vale o menor teto: no global, prende o Opus em todo projeto
+    "maxEffortLevel": "descartar",  # vale o menor teto: no global, prende o effort em todo projeto
     "cleanupPeriodDays": "padrao",
     "workflowSizeGuideline": "padrao",  # o `/config` grava no global; o projeto fixa `medium`
     "env": "time",

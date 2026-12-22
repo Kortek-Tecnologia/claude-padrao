@@ -174,12 +174,15 @@ case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-sonnet-5-6
 # teto de effort: projeto de antes dele é acusado, modelo a modelo
 jq 'del(.modelSettings[].maxEffortLevel)' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
 saida=$(conferir | jq -r .systemMessage)
-for par in claude-opus-5-6:max claude-sonnet-5-6:high claude-haiku-5-5:high; do
+for par in claude-opus-5-6:max claude-sonnet-5-6:max claude-haiku-5-5:max; do
   case "$saida" in *"modelSettings[\"${par%:*}\"].maxEffortLevel do projeto e '', o padrao e '${par#*:}'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto de effort ausente em ${par%:*}"; FALHAS=$((FALHAS + 1)) ;; esac
 done
-# o teto high que as versões até a 4.5.0 gravavam no Opus é acusado
-jq '.modelSettings["claude-opus-5-6"].maxEffortLevel = "high"' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
-case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-opus-5-6\"].maxEffortLevel do projeto e 'high', o padrao e 'max'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto high antigo do Opus"; FALHAS=$((FALHAS + 1)) ;; esac
+# o teto high que as versões até a 4.6.0 gravavam é acusado, modelo a modelo
+jq '.modelSettings[] |= (if has("maxEffortLevel") then .maxEffortLevel = "high" else . end)' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
+saida=$(conferir | jq -r .systemMessage)
+for m in claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5; do
+  case "$saida" in *"modelSettings[\"$m\"].maxEffortLevel do projeto e 'high', o padrao e 'max'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto high antigo em $m"; FALHAS=$((FALHAS + 1)) ;; esac
+done
 # sobras de modelo antigo: cada uma no aviso, no projeto e no local; modelo de fora da família, versão
 # maior que a do modelo, teto solto em max e variável alheia não contam
 jq '.modelSettings["claude-opus-5-5"] = {effortLevel: "medium"} | .modelSettings["claude-fable-5-1"] = {} | .maxEffortLevel = "high" | .alwaysThinkingEnabled = true | .env.MAX_THINKING_TOKENS = "1" | .env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1" | .env.OUTRA = "1"' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
@@ -219,7 +222,7 @@ while read -r arq carimbo soma; do
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em scripts/testes/80-abertura.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
 claude-md.md 4.5.0 2249860219
-agente/padrao-modelos.md 4.6.0 45368526
+agente/padrao-modelos.md 4.7.0 1212241550
 agente/padrao-configuracao.md 4.2.0 1890756850
 CARIMBOS
 
