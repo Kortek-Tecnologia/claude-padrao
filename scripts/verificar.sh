@@ -26,8 +26,9 @@
 # `onFailure: "continue"` e o timeout de 600 s; verificação mais longa que isso vai para o CI.
 # O estado mora no diretório do git (`padrao-verificacao/`), fora da árvore e do commit: a base e
 # as tentativas por sessão (duas sessões no mesmo checkout não se atropelam), o verde por árvore.
-# Toda escrita de estado é `printf` com `|| exit 0`: redirecionamento que falha em builtin
-# especial (`:`) ou em função encerra o sh com 2, e no Stop 2 bloquearia o turno.
+# Toda escrita de estado é `printf`, com `|| exit 0` onde o script não sairia 0 em seguida:
+# redirecionamento que falha em builtin especial (`:`) ou em função encerra o sh com 2, e no
+# Stop 2 bloquearia o turno.
 case "$0" in */*) aqui=${0%/*} ;; *) aqui=. ;; esac
 if [ -r "$aqui/desligada.sh" ]; then . "$aqui/desligada.sh"; else desligada() { return 1; }; fi
 nl='
