@@ -264,16 +264,6 @@ a abertura avisa (compara o carimbo `modelo X` da primeira linha) e o `/padrao:a
 regrava. O que mudou em cada versão, quais fecham furo de segurança e quais pedem o
 `/padrao:aplicar`: [CHANGELOG.md](CHANGELOG.md).
 
-**Da 2.x para a 3.0.0** (simplificação): rode o `/padrao:aplicar` e confira que o `jq` está
-instalado. Saíram as skills `/padrao:code-mode` e `/padrao:advisor`, o mod em TypeScript (a linha
-de custo por subagent e a trava de modelo no `agent()` de workflow e no teammate) e o harness de
-avaliação. `PADRAO_MODELO_*` e a peça `linha` do `PADRAO_DESLIGAR` ficam sem efeito (os papéis são
-fixos). Os agentes que só leem aceitam menos comandos no Bash (sem `sort`, `find`, `sed`, `awk`,
-`printf`, `$(…)` e afins; Read, Grep e Glob cobrem o resto).
-
-**Da 3.x para a 4.0.0:** o `/padrao:reorganizar` saiu; rode o `/padrao:arrumar`, que move o
-código no mesmo OK. Rode também o `/padrao:aplicar` (o `deny` ganhou o `git restore`).
-
 **Projeto de um marketplace antigo** (`padrao@kortek-tools` ou `padrao@padrao`): de dentro dele,
 `claude plugin uninstall` do antigo (`--scope project`), os dois comandos de [Instalar](#instalar)
 e o `/padrao:aplicar`, que troca o `extraKnownMarketplaces` e o `enabledPlugins`.

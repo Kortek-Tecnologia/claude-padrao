@@ -2,10 +2,11 @@
 
 Plugin **sem MCP**: hooks, agents, skills e status line que aplicam a política de
 modelos (Opus decide, Sonnet executa lote com ficha, Haiku coleta) e a regra "tudo no projeto,
-global limpo". Uso, instalação e migrações: `README.md`. Como as peças se ligam, a árvore de
-decisão de cada hook e o teste de ponta a ponta das skills: `docs/como-funciona.md` — leia antes
-de mexer em hook, skill ou teste. Mudou comportamento: atualize o README e esse doc no mesmo
-commit (o CI valida o plugin e os diagramas Mermaid; `.github/scripts/validar-mermaid.mjs`).
+global limpo". Uso e instalação: `README.md`; o que muda entre versões: `CHANGELOG.md`. Como as
+peças se ligam, a árvore de decisão de cada hook e o teste de ponta a ponta das skills:
+`docs/como-funciona.md` — leia antes de mexer em hook, skill ou teste. Mudou comportamento:
+atualize o README e esse doc no mesmo commit (o CI valida o plugin e os diagramas Mermaid;
+`.github/scripts/validar-mermaid.mjs`).
 
 ## Regras
 
