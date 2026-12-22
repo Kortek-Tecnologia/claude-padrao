@@ -15,7 +15,7 @@ código.
 ## Ambiente
 
 - Linux, ou Windows com Git Bash.
-- `jq`, Python 3.9+ e Claude Code 2.1.326+ (para `claude plugin validate`).
+- `jq`, Python 3.9+ e Claude Code 2.1.354+ (para `claude plugin validate`).
 
 ## Regras do código
 

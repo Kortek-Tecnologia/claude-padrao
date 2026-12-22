@@ -194,8 +194,8 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
 ## Onde mora cada configuração
 
 - **`~/.claude` (global):** `statusLine` e `autoMemoryEnabled: false`; `defaultMode`,
-  `skipDangerous…` e `autoMode` só se você já usava; a variável do Code Mode, se a usa (o Claude
-  Code só a lê dali).
+  `skipDangerous…`, `autoMode`, `permissions.deny` e `sandbox` só se você já usava; a variável do
+  Code Mode, se a usa (o Claude Code só a lê dali).
 - **`.claude/settings.json` (time, no git):** modelos, `env`, permissões, plugin.
   **`.claude/settings.local.json` (pessoal, fora do git):** idioma, segredos, `outputStyle` próprio.
   **`.mcp.json`:** MCP do projeto. **`CLAUDE.md` + `docs/agente/`:** contexto, sob demanda.

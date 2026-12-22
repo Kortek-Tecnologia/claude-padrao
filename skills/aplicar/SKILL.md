@@ -29,8 +29,9 @@ e grave o backup em `~/Documents/backup-claude-global-<AAAA-MM-DD>/`.
 ## 0. Pré-requisitos (Windows e Linux)
 
 - **Git Bash** no Windows: os hooks do plugin rodam em `bash`.
-- **jq**: sem ele os hooks negam o coletor e não conferem o global. Ausente → ofereça
-  instalar (`winget install jqlang.jq` | `sudo apt install jq`).
+- **jq**: sem ele o hook de modelo nega toda chamada de subagent, a trava fecha o Bash dos
+  agentes que só leem e a abertura não confere nada. Ausente → ofereça instalar
+  (`winget install jqlang.jq` | `sudo apt install jq`).
 - **Python 3.9+**: rode sempre por `sh <plugin>/scripts/py.sh` (`<plugin>` = dois níveis acima
   desta skill), que acha `python3`/`python`/`py` — no Windows o `python3` costuma ser o atalho
   quebrado da Microsoft Store.

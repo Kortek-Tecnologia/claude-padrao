@@ -13,8 +13,10 @@ projeto e conta:
 - sessões sem nenhuma delegação (preocupa só a sessão longa);
 - commits da sessão principal: quantos tiveram verificação desde o commit anterior
   (teste ou build rodado na sessão, `padrao:revisor`, lote pelo `padrao:executor`) e
-  quantos saíram sem nenhuma — só mede, não há hook cobrando; o projeto declara os
-  comandos de verificação dele em `env.PADRAO_VERIFICACAO` do `.claude/settings.json`;
+  quantos saíram sem nenhuma — só mede: quem roda a verificação é o hook `verificar.sh`, no
+  fim do turno; o projeto declara os
+  comandos de verificação dele em `env.PADRAO_VERIFICACAO` do `.claude/settings.json`
+  ou do `settings.local.json`, que vence;
 - commits da sessão principal: quantos tiveram a `padrao:atualizar-docs` antes e
   quantas vezes o hook da documentação precisou lembrar;
 - commits grandes (200+ linhas de código) sem revisão: quantas vezes o mesmo hook lembrou do
