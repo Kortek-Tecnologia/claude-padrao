@@ -1,4 +1,4 @@
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.3.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.5.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -12,6 +12,7 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 | decidir e o difícil — plano, arquitetura, bug sem pista; a mudança de poucas chamadas de ferramenta, em sessão ainda curta | a sessão (opus); `Plan` |
 | executar lote com ficha fechada (arquivos, mudança, aceite, verificação que roda): o de muitos passos, e todo lote quando a sessão já está longa | `padrao:executor` (sonnet) |
 | revisar diff grande ou arriscado, antes do commit | `padrao:revisor` (sonnet, só lê) |
+| olhar de fora sobre o que alguém vai ver, antes de entregar | `padrao:critico` (opus, só lê) |
 | coletar — busca, leitura, log, saída de CI | `padrao:coletor` (haiku, só lê); `Explore` |
 
 ### Decida e siga; pare só no irreversível
@@ -27,6 +28,21 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 - **No meio do trabalho, pergunte só gosto ou produto que só o usuário decide**, uma pergunta
   por vez no `AskUserQuestion`; enquanto espera, adiante o que não depende dela.
 - **No relatório final, liste as decisões tomadas sozinho** que o usuário pode querer desfazer.
+
+### O que alguém vai ver: um olhar de fora antes de entregar
+
+Tela, arte, página, gráfico ou vídeo só se entrega depois de renderizado e aberto no tamanho e no
+estado em que será visto, e passado pelo `padrao:critico`: dê a ele as imagens, para quem é e onde
+será visto, sem a sua opinião. Corrija tudo de uma vez, no máximo duas rodadas, e diga o que ficou
+fraco. Trocar uma cor ou um texto dispensa o crítico, não o olhar. Pedido vago ("capricha", "tá
+feio") é essa mesma rodada: ache os defeitos você, em vez de perguntar quais são. O que o usuário
+recusar vira regra em `docs/agente/criterio-visual.md`, que o crítico lê.
+
+### Trabalho longo não espera em silêncio
+
+Mais de 10 minutos: previsão ao começar, uma linha a cada parte nova e `PushNotification` ao
+terminar, travar ou parar numa confirmação (push, merge): sem o aviso, a sessão já ficou mais de duas
+horas parada num push. Espera de CI ou build de mais de 2 minutos vai em segundo plano.
 
 ### Ao encerrar: pergunta com opções, não pendência em aberto
 

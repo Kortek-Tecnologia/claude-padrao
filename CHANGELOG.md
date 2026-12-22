@@ -8,6 +8,20 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.5.0 — 2026-12-22
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` e o `docs/agente/padrao-modelos.md` mudaram.
+
+- **Agente novo, `padrao:critico`** (Opus, só lê): olha com olhos de fora a tela, a arte ou os quadros
+  do vídeo antes da entrega. Quem fez a peça abre a imagem e não vê o defeito; o crítico recebe só a
+  imagem, o público e onde ela será vista. O hook de modelo o trava em Opus.
+- **O bloco do `CLAUDE.md` manda usá-lo**, em no máximo duas rodadas, e trata "capricha" e "tá feio"
+  como essa rodada, em vez de devolver a pergunta.
+- **`docs/agente/criterio-visual.md`, opcional, por projeto:** o que o dono já recusou. O crítico o lê.
+- **Trabalho longo não espera em silêncio:** avisa com `PushNotification` ao terminar, travar ou parar
+  numa confirmação, e a espera de CI vai em segundo plano. Num projeto, a sessão principal ficou 12 h
+  em 12 dias presa em espera de CI, teste e confirmação de push.
+
 ## 4.4.0 — 2026-12-22
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.

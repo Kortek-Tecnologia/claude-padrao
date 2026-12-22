@@ -165,6 +165,7 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
 | decidir, planejar, o difícil | a sessão; `Plan` | Opus 5.6 (1M) |
 | executar lote com ficha fechada | `padrao:executor` | Sonnet |
 | revisar diff grande ou arriscado, antes do commit (só lê) | `padrao:revisor` | Sonnet |
+| criticar o que alguém vai ver (tela, arte, vídeo), antes de entregar (só lê) | `padrao:critico` | Opus |
 | coletar: busca, leitura, log (só leem) | `padrao:coletor`, `padrao:leitor`, `Explore` | Haiku |
 
 - Opus e Sonnet 5.6 e Haiku 5.5, com **1M de contexto** e effort **medium**; o `/effort` muda só a sessão em
@@ -182,7 +183,9 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
   aliases (`opus`, `sonnet`, `haiku`, `fable`) apontam fixo para o 5.6, o Haiku 5.5 e o Fable 5.2.
 - **Coletor e leitor** (o leitor roda sem o `CLAUDE.md`, para análise que não pode se contaminar
   pela documentação) compactam aos 100K: acima disso o Haiku paga a requisição inteira cinco
-  vezes mais caro. `maxTurns`: coletor e leitor 30, revisor 40, executor 100.
+  vezes mais caro. `maxTurns`: coletor e leitor 30, revisor 40, executor 100, crítico 25.
+- **Crítico:** recebe só as imagens, o público e onde a peça será vista, e lê o
+  `docs/agente/criterio-visual.md` do projeto, se houver: o que o dono já recusou.
 - **Workflow e agent teams.** No `agent()` de um workflow vale o `model` que o script der (o hook
   de modelo só vê a ferramenta `Agent`). [Agent teams](https://code.claude.com/docs/en/agent-teams)
   fica desligado: o subagent com nome vira teammate, que a trava de leitura não reconhece.

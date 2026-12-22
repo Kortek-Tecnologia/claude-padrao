@@ -201,6 +201,7 @@ FIXO = {
     "padrao:leitor": "haiku",
     "padrao:revisor": "sonnet",
     "padrao:executor": "sonnet",
+    "padrao:critico": "opus",
 }
 
 
