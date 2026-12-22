@@ -378,7 +378,9 @@ No Windows, o HOME falso passa de 260 caracteres e Python e o `jq` nativo não a
 Suba a `version` em `.claude-plugin/plugin.json` (semver) a cada mudança publicada: o marketplace
 pina por ela e o aviso de versão nova compara com ela. Mudou `claude-md.md` ou `agente/padrao-*.md`:
 suba o `modelo X` da 1ª linha e registre a soma em `scripts/testes/80-abertura.sh`, o carimbo que
-faz o hook de abertura avisar o projeto com o texto antigo. Toda versão tem a entrada no
+faz o hook de abertura avisar o projeto com o texto antigo. Depois, copie o modelo para o lugar
+dele neste repositório (`docs/agente/`, ou o bloco no fim do `.claude/CLAUDE.md`); o teste cobra
+as três coisas. Toda versão tem a entrada no
 `CHANGELOG.md`, para quem usa: o que muda, se fecha furo (**Segurança**) e se pede o
 `/padrao:aplicar`. A release no GitHub sai desse texto, depois do push e do CI verde, e é passo
 manual (publica para fora: quem publica decide):

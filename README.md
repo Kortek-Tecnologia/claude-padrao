@@ -347,10 +347,9 @@ claude plugin validate --strict .
 ```
 
 O CI roda o `testar.sh` no Ubuntu e no Windows e valida o plugin e os diagramas
-Mermaid. Publicar: suba a `version` em `.claude-plugin/plugin.json`, dê a entrada no
-`CHANGELOG.md` e, se mudou um modelo de `skills/aplicar/modelos/`, suba o carimbo dele. As peças,
-a decisão de cada hook e o roteiro das skills: [docs/como-funciona.md](docs/como-funciona.md).
-Para propor mudança: [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+Mermaid. As peças, a decisão de cada hook, o roteiro das skills e como publicar estão em
+[docs/como-funciona.md](docs/como-funciona.md). Para propor mudança:
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Licença
 
