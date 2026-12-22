@@ -48,7 +48,7 @@ cobre o texto das skills. Os casos moram em `scripts/testes/<tema>.sh`, carregad
 `testar.sh` no mesmo shell. Depois, `claude plugin validate --strict .`. O CI roda no Ubuntu (dash, mawk, zsh) e no Windows (Git Bash).
 Roteiro das skills, de ponta a ponta: `docs/como-funciona.md#testes`.
 
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.5.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.8.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -63,7 +63,7 @@ grava no global), peça ao usuário para rodar `/padrao:aplicar`: só ele chama 
 | executar lote com ficha fechada (arquivos, mudança, aceite, verificação que roda): o de muitos passos, e todo lote quando a sessão já está longa | `padrao:executor` (sonnet) |
 | revisar diff grande ou arriscado, antes do commit | `padrao:revisor` (sonnet, só lê) |
 | olhar de fora sobre o que alguém vai ver, antes de entregar | `padrao:critico` (opus, só lê) |
-| coletar — busca, leitura, log, saída de CI | `padrao:coletor` (haiku, só lê); `Explore` |
+| coletar o que é amplo — busca em muitos arquivos, log longo, saída de CI; a coleta de poucas chamadas, a sessão faz | `padrao:coletor` (haiku, só lê); `Explore` |
 
 ### Decida e siga; pare só no irreversível
 

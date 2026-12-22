@@ -168,7 +168,7 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
 | executar lote com ficha fechada | `padrao:executor` | Sonnet |
 | revisar diff grande ou arriscado, antes do commit (só lê) | `padrao:revisor` | Sonnet |
 | criticar o que alguém vai ver (tela, arte, vídeo), antes de entregar (só lê) | `padrao:critico` | Opus |
-| coletar: busca, leitura, log (só leem) | `padrao:coletor`, `padrao:leitor`, `Explore` | Haiku |
+| coletar o que é amplo: muitos arquivos, log longo, saída de CI (só leem) | `padrao:coletor`, `padrao:leitor`, `Explore` | Haiku |
 
 - Opus e Sonnet 5.6 e Haiku 5.5, com **1M de contexto** e effort **medium**; o `/effort` muda só a sessão em
   curso, em qualquer modelo **até `max`**, e `/effort ultracode` liga os workflows automáticos. Os papéis são fixos: o hook corrige a chamada que traga outro modelo. Subagent de tipo

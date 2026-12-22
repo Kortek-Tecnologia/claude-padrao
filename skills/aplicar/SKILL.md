@@ -153,13 +153,9 @@ listados no índice dele (sem `@`: import carrega sempre e não economiza contex
    backup e que ele guarda o `settings.json` global como era (com os valores do `env`): apagar
    depois de conferir.
 5. Diga que vale a partir da próxima sessão (confira com `/status` → "Setting sources"), que na
-   primeira sessão o Claude Code pede confiança na pasta para instalar o plugin, que o `/model`
-   grava no global — o projeto reaplica o Opus 5.6 1M ao abrir, e o hook do padrão avisa — e que
-   toda sessão abre em effort medium: o `/effort` muda a sessão (com `s` no seletor, sem gravar no
-   global), até `max`, ou liga o `ultracode`, e a próxima volta a medium. A compactação automática fica em 400K no Opus, e
-   também no Fable 5.2 e no Mythos 5.2 se a sessão trocar para eles (cada
-   requisição relê o contexto inteiro); a sessão que precisar de mais abre com
-   `claude --autocompact 1M`. Subir ao Fable 5.2 (ou ao Mythos 5.2, na organização
-   que tem acesso) é o último degrau e vale só na sessão:
-   `/model`, escolher o modelo e teclar `s`, de preferência depois de `/compact` (o cache é por
-   modelo).
+   primeira sessão o Claude Code pede confiança na pasta para instalar o plugin, e que o `/model`
+   grava no global (o projeto reaplica o modelo do padrão ao abrir, e o hook avisa). Do
+   `docs/agente/padrao-modelos.md` que você acabou de gravar, diga em poucas linhas o modelo e o
+   effort com que a sessão abre, como mudar o effort só na sessão, em quanto fica a compactação
+   automática e como passar dela, e qual é o último degrau de modelo. Leia os valores lá: aqui
+   eles ficariam velhos a cada lançamento.
