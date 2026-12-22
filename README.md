@@ -71,7 +71,9 @@ global limpo → o hook de abertura confere e fica calado. `só o plano` para an
 backup. Cada item vai para um destino:
 
 - **Descartados** (o padrão fixa): `model`, `effortLevel`, `modelSettings`, `fallbackModel`,
-  `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors`.
+  `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors`. E as sobras de modelo antigo:
+  `maxEffortLevel` solto, `alwaysThinkingEnabled` e, de `env`, `MAX_THINKING_TOKENS`,
+  `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING` e `CLAUDE_CODE_MAX_OUTPUT_TOKENS`.
 - **`.claude/settings.json`** (time, no git): `env`, `hooks`, `permissions.ask`,
   `enabledPlugins`, `extraKnownMarketplaces`. O projeto ganha o `deny` do padrão (leitura de
   `.env`, `.env.local`, `.env.*.local`, `.env.production`, com `.env.example` legível; `~/.ssh` e `~/.aws`; o git que descarta trabalho), uma regra para cada
@@ -169,17 +171,17 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
 | coletar: busca, leitura, log (só leem) | `padrao:coletor`, `padrao:leitor`, `Explore` | Haiku |
 
 - Opus e Sonnet 5.6 e Haiku 5.5, com **1M de contexto** e effort **medium**; o `/effort` muda só a sessão em
-  curso. No Opus, no Sonnet e no Haiku o teto é **high** (`maxEffortLevel`): pedido acima roda em
-  high. Os papéis são fixos: o hook corrige a chamada que traga outro modelo. Subagent de tipo
+  curso, no Opus **até `max`**. No Sonnet e no Haiku o teto é **high** (`maxEffortLevel`): pedido
+  acima roda em high. Os papéis são fixos: o hook corrige a chamada que traga outro modelo. Subagent de tipo
   livre sem `model` roda em Sonnet; subagent não abre subagent.
 - **Teto de 400K na sessão:** a compactação dispara aos 400K, não perto de 1M, porque cada
   requisição relê o contexto inteiro (vale também no Fable 5.2 e no Mythos 5.2); sessão que
   precisar de mais: `claude --autocompact 1M`. **Lote com ficha vai para o executor** quando tem
   muitos passos ou a sessão já está longa; em sessão curta, a própria sessão o faz.
 - **Tarefa que pede mais**, um degrau por vez: um teste que rode; um nível de effort (`/effort
-  high`, ou `ultrathink` por um turno); passou de high, o Fable 5.2 só na sessão (`/model`, tecla
-  `s`), em vez de xhigh ou max no Opus. Custa o dobro do Opus; troque depois de `/compact` (o
-  cache é por modelo). O Mythos 5.2 é o mesmo degrau. Em subagent os dois são recusados. Os
+  high`, ou `ultrathink` por um turno); no Opus, `/effort xhigh` ou `max` para o difícil que tem
+  verificação; por fim, o Fable 5.2 só na sessão (`/model`, tecla `s`), que custa o dobro do
+  Opus; troque depois de `/compact` (o cache é por modelo). O Mythos 5.2 é o mesmo degrau. Em subagent os dois são recusados. Os
   aliases (`opus`, `sonnet`, `haiku`, `fable`) apontam fixo para o 5.6, o Haiku 5.5 e o Fable 5.2.
 - **Coletor e leitor** (o leitor roda sem o `CLAUDE.md`, para análise que não pode se contaminar
   pela documentação) compactam aos 100K: acima disso o Haiku paga a requisição inteira cinco

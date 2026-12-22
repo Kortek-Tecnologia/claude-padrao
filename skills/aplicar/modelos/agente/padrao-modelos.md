@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.5.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.6.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo com **1M de contexto** (nativo nestes modelos), fixado no `.claude/settings.json`:
@@ -30,9 +30,11 @@ própria sessão; a próxima volta ao padrão:
    conserta abordagem errada: aí replaneje. Nestes modelos e no Fable, mudar o effort no meio
    da sessão não perde o cache (API da Anthropic ou assinatura; em Bedrock, Agent Platform ou
    gateway, perde); trocar de modelo perde sempre.
-3. **Passou de high, troque de modelo** em vez de ir a xhigh ou max (no Opus, no Sonnet e no
-   Haiku o teto é high: `modelSettings["<modelo>"].maxEffortLevel`, e o que pedir mais roda em
-   high): abra `/model`, escolha o
+3. **`/effort xhigh` e `/effort max`, só no Opus** (`modelSettings["claude-opus-5-6"].maxEffortLevel:
+   "max"`, sem teto): para o problema difícil que high não resolveu e que tem verificação. Gastam
+   bem mais tempo e tokens; `max` nunca é gravado, vale só na sessão. No Sonnet e no Haiku o teto
+   segue em high: o que pedir mais roda em high.
+4. **Trocar de modelo**, quando o Opus já não resolve: abra `/model`, escolha o
    Fable 5.2 e tecle `s` (só a sessão; Enter ou `/model fable` gravam no global, e o hook de
    abertura acusa). O Mythos 5.2 é o mesmo degrau, com o mesmo preço, para a organização que
    tem acesso a ele: o que segue vale para os dois. No Fable, medium para o trabalho interativo e high para a parte difícil ou longa sem

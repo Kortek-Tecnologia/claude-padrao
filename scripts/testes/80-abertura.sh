@@ -174,9 +174,23 @@ case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-sonnet-5-6
 # teto de effort: projeto de antes dele é acusado, modelo a modelo
 jq 'del(.modelSettings[].maxEffortLevel)' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
 saida=$(conferir | jq -r .systemMessage)
-for m in claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5; do
-  case "$saida" in *"modelSettings[\"$m\"].maxEffortLevel do projeto e '', o padrao e 'high'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto de effort ausente em $m"; FALHAS=$((FALHAS + 1)) ;; esac
+for par in claude-opus-5-6:max claude-sonnet-5-6:high claude-haiku-5-5:high; do
+  case "$saida" in *"modelSettings[\"${par%:*}\"].maxEffortLevel do projeto e '', o padrao e '${par#*:}'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto de effort ausente em ${par%:*}"; FALHAS=$((FALHAS + 1)) ;; esac
 done
+# o teto high que as versões até a 4.5.0 gravavam no Opus é acusado
+jq '.modelSettings["claude-opus-5-6"].maxEffortLevel = "high"' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"modelSettings[\"claude-opus-5-6\"].maxEffortLevel do projeto e 'high', o padrao e 'max'"*) ;; *) echo "divergiu: conferir-padrao nao acusou o teto high antigo do Opus"; FALHAS=$((FALHAS + 1)) ;; esac
+# sobras de modelo antigo: cada uma no aviso, no projeto e no local; modelo de fora da família, versão
+# maior que a do modelo, teto solto em max e variável alheia não contam
+jq '.modelSettings["claude-opus-5-5"] = {effortLevel: "medium"} | .modelSettings["claude-fable-5-1"] = {} | .maxEffortLevel = "high" | .alwaysThinkingEnabled = true | .env.MAX_THINKING_TOKENS = "1" | .env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1" | .env.OUTRA = "1"' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
+cp "$PROJ/.claude/settings.local.json" "$PROJ/l.bak"
+jq '.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS = "8000"' "$PROJ/l.bak" >"$PROJ/.claude/settings.local.json"
+saida=$(conferir | jq -r .systemMessage)
+case "$saida" in *'sobras de modelo antigo em .claude/settings.json: modelSettings["claude-opus-5-5"], maxEffortLevel, alwaysThinkingEnabled, env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING, env.MAX_THINKING_TOKENS (tire'*) ;; *) echo "divergiu: conferir-padrao nao listou as sobras do projeto: $saida"; FALHAS=$((FALHAS + 1)) ;; esac
+case "$saida" in *'sobras de modelo antigo em .claude/settings.local.json: env.CLAUDE_CODE_MAX_OUTPUT_TOKENS (tire'*) ;; *) echo "divergiu: conferir-padrao nao listou a sobra do local"; FALHAS=$((FALHAS + 1)) ;; esac
+mv "$PROJ/l.bak" "$PROJ/.claude/settings.local.json"
+jq '.modelSettings["claude-fable-5-1"] = {} | .modelSettings["claude-opus-99-0"] = {} | .maxEffortLevel = "max" | .env.OUTRA = "1"' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
+case "$(conferir | jq -r .systemMessage)" in *"sobras de modelo antigo"*) echo "divergiu: conferir-padrao acusou sobra onde nao ha"; FALHAS=$((FALHAS + 1)) ;; esac
 # permissions.deny: as regras do modelo têm de estar no projeto; as que ele tem a mais (e o
 # allow dele) não contam; faltando uma, ou a chave inteira, o aviso diz quais
 jq '.permissions.deny += ["Read(./segredos/**)"] | .permissions.allow = ["WebSearch"]' skills/aplicar/modelos/settings.json >"$PROJ/.claude/settings.json"
@@ -205,7 +219,7 @@ while read -r arq carimbo soma; do
     { echo "divergiu: modelo $arq mudou (carimbo '$tem_c', soma $tem_s): suba o 'modelo X' da 1a linha e registre os dois em scripts/testes/80-abertura.sh"; FALHAS=$((FALHAS + 1)); }
 done <<'CARIMBOS'
 claude-md.md 4.5.0 2249860219
-agente/padrao-modelos.md 4.5.0 1917801915
+agente/padrao-modelos.md 4.6.0 45368526
 agente/padrao-configuracao.md 4.2.0 1890756850
 CARIMBOS
 

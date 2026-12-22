@@ -4,9 +4,10 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
 
 - `.claude/settings.json` (time, git): mescle `modelos/settings.json`. As chaves do modelo
   vencem — `model` é sempre `claude-opus-5-6[1m]`, `effortLevel` `medium`, `modelSettings` com
-  effort `medium` e teto de effort `high` (`maxEffortLevel`: acima disso, `/effort`, seletor e
-  frontmatter rodam em high — passou de high, o degrau é trocar de modelo na sessão) para Opus 5.6,
-  Sonnet 5.6 e Haiku 5.5 e o teto de compactação automática em 400K no
+  effort `medium` para Opus 5.6, Sonnet 5.6 e Haiku 5.5, `maxEffortLevel` `max` no Opus (sem teto:
+  a sessão sobe até `max` pelo `/effort` e a próxima volta a medium; grave o `max`, não apague a
+  chave: vale o menor teto entre os escopos, e o hook acusa o `high` das versões até a 4.5.0) e
+  `high` no Sonnet e no Haiku (acima disso rodam em high) e o teto de compactação automática em 400K no
   Opus, no Fable 5.2 e no Mythos 5.2 (`modelSettings["<modelo>"].autoCompactWindow: 400000`; nos
   dois últimos só o teto, sem effort: não são do padrão, mas a sessão pode escolhê-los), os aliases
   (`env.ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` nesses três e
@@ -56,6 +57,13 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `Bash(sh *)`, `Bash(bash *)`, `Bash(npx *)` e afins) — entra no plano com a recomendação de
   tirar: libera qualquer comando sem pergunta, inclusive o `sh -c '…'` que passa por fora do
   `deny`. Some as chaves `time` vindas do global.
+- **Sobras de modelo antigo** (uma linha no plano, com a lista; tire do `settings.json` e do
+  `settings.local.json`): entradas de `modelSettings` de Opus, Sonnet ou Haiku de versão menor que a
+  do modelo (`claude-opus-5-5`…); `maxEffortLevel` fora de `modelSettings` (o menor teto vence e
+  prenderia o Opus); `alwaysThinkingEnabled`, `env.MAX_THINKING_TOKENS` e
+  `env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING` (o Opus 5.6 as ignora);
+  `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS` (o raciocínio conta nesse limite, e valor baixo corta o turno
+  longo; valor alto posto de propósito: pergunte antes de tirar). O hook de abertura acusa cada uma.
 - Verificação do projeto: se o projeto tem comando de teste, build ou validação que termina em
   poucos minutos (`npm test`, `pytest`, `scripts/validar.sh`, `make smoke`), ponha uma linha no
   plano propondo `env.PADRAO_VERIFICACAO` no `.claude/settings.json` com ele — um ou mais,

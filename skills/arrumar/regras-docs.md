@@ -19,6 +19,8 @@ Valem para o plano (fase 2) e para o executor (fase 3).
   - `IMPORTANTE`, `NUNCA`, `SEMPRE` e afins em maiúsculas → frase simples, com o porquê, que diz
     também onde a regra não vale;
   - "pense bem", "seja minucioso" → nada: é o effort que controla isso;
+  - sacrificar gramática ou escrever em estilo telegráfico → sai: o modelo atual já é conciso;
+  - mandar escrever o raciocínio na resposta → sai: o Opus 5.6 pode recusar a mensagem;
   - formato que linter ou formatador do projeto já impõe → sai;
   - correção de erro de modelo antigo, sem recorrência no histórico → sai;
   - "nunca" que uma regra de permissão segura (ler arquivo de segredo, comando que publica ou

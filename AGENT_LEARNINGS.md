@@ -176,3 +176,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: pus no `arrumar` o desfazer do lote de mover por `git stash push -- <caminhos>` (não desfaz o `git mv`) e depois por `git revert` (recusa com algo no índice); o revisor achou o segundo.
 - Evitar: escrever em skill um comando git de desfazer ou mover sem rodá-lo no estado em que a skill o usa.
 - Fazer: repositório de brinquedo no scratchpad com `git mv`, arquivo novo, alteração não staged e outra staged do "usuário"; rodar o comando e conferir `git status --short` antes de pô-lo no texto.
+
+### Peça nova feita sobre um `main` local atrasado (2026-12-22)
+- Erro: criei um agente `padrao:critico` e abri o PR da 4.5.0 sem ver que outra sessão já tinha posto no `main` remoto um agente de mesmo nome, na mesma versão e mais testado; o PR foi fechado, e as sondagens pagas se perderam.
+- Evitar: tomar o `git status` da abertura, o `main` local ou o `CHANGELOG.md` da árvore como o estado do projeto antes de criar branch ou propor peça nova.
+- Fazer: antes de começar, `git fetch` e `git log --oneline HEAD..origin/main`, mais `gh pr list --state all --limit 5`; criar o branch a partir de `origin/main`.

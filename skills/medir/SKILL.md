@@ -50,7 +50,7 @@ Leitura:
   entrada e haiku perto de zero = leitura que devia ir ao coletor.
 - `effort na chamada do subagent` (só aparece se houve): chamadas `Agent` que pediram um
   effort. O hook de modelo não olha esse campo; subagent em `xhigh` ou `max` é escalada que
-  o padrão deixa para a sessão.
+  o padrão deixa para a sessão (no Sonnet e no Haiku roda em high; no Opus, no que foi pedido).
 - Custo: estimativa a preço de lista, da data que o cabeçalho mostra; em assinatura não é cobrança, é o peso relativo de cada
   modelo (modelo sem preço na tabela fica fora da conta, listado à parte).
 - Contexto: cada requisição relê o contexto inteiro, e requisição grande na sessão principal é o

@@ -6,6 +6,7 @@ Lido pelo `SKILL.md` desta skill antes de montar o plano. Destinos:
 |---|---|
 | `model`, `effortLevel`, `modelSettings`, `fallbackModel`, `cleanupPeriodDays`, `workflowSizeGuideline`, `disableClaudeAiConnectors` (destino `padrao`) | descartados: o `modelos/settings.json` fixa Opus 5.6 1M, effort medium, subagents Sonnet 5.6 e Haiku 5.5 effort medium, transcripts por 14 dias, workflow orientado a menos de 10 agentes (`medium`), conectores do claude.ai desligados, e sem `fallbackModel` (sem a chave, indisponibilidade não troca de modelo) |
 | `autoMemoryDirectory`, `autoDreamEnabled` (destino `descartar`) | descartados: auto memory desligado |
+| `maxEffortLevel`, `alwaysThinkingEnabled`, `env.MAX_THINKING_TOKENS`, `env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`, `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS` (destino `descartar`) | descartados: sobras de modelo antigo; o teto global prenderia o Opus abaixo de `max` em todo projeto (vale o menor) |
 | `env.*` que o modelo já define (destino `padrao`) | descartados: o `modelos/settings.json` fixa |
 | chaves `time` (`env.*` comuns, `hooks`, `permissions.ask`, `enabledPlugins`, `extraKnownMarketplaces`) | `.claude/settings.json` dos projetos que usam; hook que vier com `(oculto)` no comando tem cara de segredo: não o copie do inventário, peça ao usuário para movê-lo à mão |
 | chaves `local` (`env.*` com nome de segredo — TOKEN, KEY, SECRET, PASS, AUTH, URL…; `permissions.additionalDirectories`; `language`, `tui`, `theme`, `switchModelsOnFlag`…) | `.claude/settings.local.json` (fora do git) |
@@ -34,6 +35,25 @@ pasta não importa (`@AGENTS.md` fora de crase), uma linha no plano, com o taman
 raiz, `@AGENTS.md` na primeira linha do `CLAUDE.md`; em subpasta, um `<pasta>/CLAUDE.md` só com
 `@AGENTS.md` (ou a linha no que já existir), que carrega quando o Claude lê arquivo de lá. O
 import soma à carga fixa: o que o usuário não quiser importar fica de fora e vai para o resumo.
+
+**Instrução escrita para modelo antigo entra no plano.** Procure, fora do bloco do padrão, no que o
+projeto dá ao Claude (o que não existir, o `grep` ignora):
+
+    grep -rnEi 'sacrifi.{0,20}(gram|concis)|(ignore|dispense|abra m.{1,2}o d|sem se preocupar com).{0,12}gram.{1,2}tica|telegr.{1,2}fic|think (step|hard)|pense (passo a passo|bem)|passo a passo antes de responder|(show|write|mostre|escreva|explique).{0,15}(your|seu) (reasoning|thinking|racioc.{1,2}nio)|(opus|sonnet|haiku)[ -](4|5[.-]?[0-5])([^0-9]|$)|claude-3|budget_tokens' CLAUDE.md CLAUDE.local.md AGENTS.md .claude/CLAUDE.md .claude/rules .claude/skills .claude/agents .claude/commands 2>/dev/null
+
+Leia cada linha achada: o `Haiku 5.5` é o do padrão, e citação de histórico fica. Uma linha no plano
+por achado de verdade, com o texto novo:
+
+| Achado | O que fazer | Por quê |
+|---|---|---|
+| sacrificar gramática, texto telegráfico | tirar | o Opus 5.6 já é conciso; com a regra, escreve pior |
+| "pense passo a passo", "pense bem" | tirar | quem controla é o effort |
+| mandar escrever o raciocínio na resposta | tirar, ou pedir só a conclusão com o motivo | o Opus 5.6 pode recusar a mensagem |
+| modelo antigo pelo nome ou ID | trocar pelo alias (`opus`, `sonnet`, `haiku`) | o ID preso não acompanha a troca de modelo |
+
+Sem achado, uma frase no resumo. `IMPORTANTE`, `NUNCA` e afins e o que mais envelheceu no texto são
+do `/padrao:arrumar`. O `/doctor prompt-audit` do Claude Code faz auditoria mais larga e só relata:
+cite-o no resumo final quando houver achado.
 
 **Code intelligence (LSP) é oferta, não padrão.** O plugin oficial da linguagem dá ao Claude o
 erro de tipo logo depois de cada `Edit`/`Write` e a navegação por símbolo (ferramenta `LSP`). Só
