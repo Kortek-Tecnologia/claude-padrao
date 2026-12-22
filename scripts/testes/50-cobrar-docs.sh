@@ -191,7 +191,7 @@ espera "DOCS nao e docs" deny "$(PADRAO_DESLIGAR=DOCS docs "$(cmd_de y2 'git com
 espera "virgulas sobrando" PASSA "$(PADRAO_DESLIGAR=" ,,docs, " docs "$(cmd_de y3 'git commit -m x')")"
 espera "docs,pendencias desligados" PASSA "$(PADRAO_DESLIGAR="docs,pendencias" docs "$(cmd_de x5 'git commit -m x')")"
 espera "valor vazio" deny "$(PADRAO_DESLIGAR= docs "$(cmd_de x6 'git commit -m x')")"
-# separador tab ou quebra de linha entre as pecas (scripts/desligada.sh, o mesmo nos cinco hooks)
+# separador tab ou quebra de linha entre as pecas (scripts/desligada.sh, o mesmo em todos os hooks que a usam)
 espera "docs<TAB>revisao desligados" PASSA "$(PADRAO_DESLIGAR=$'docs\trevisao' docs "$(cmd_de tb1 'git commit -m x')")"
 espera "docs<NL>revisao desligados" PASSA "$(PADRAO_DESLIGAR=$'docs\nrevisao' docs "$(cmd_de tb2 'git commit -m x')")"
 espera "so pendencias<TAB>modelo desligados" deny "$(PADRAO_DESLIGAR=$'pendencias\tmodelo' docs "$(cmd_de tb3 'git commit -m x')")"
