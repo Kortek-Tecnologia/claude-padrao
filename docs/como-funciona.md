@@ -25,7 +25,7 @@ flowchart LR
 | `hooks/hooks.json` | os sete hooks, todos `shell: bash`, timeout de 10 s (abertura, base da verificação e trava de leitura, 30 s; a verificação, 600 s). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes, na verificação e na compactação (falhou, o commit, o fim do turno ou a compactação segue); a abertura não leva a chave. Nos outros ela vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
 | `skills/aplicar/modelos/` | **fonte única** do padrão: o `aplicar` grava a partir dela e o hook de abertura compara com ela |
 | `scripts/py.sh` | acha `python3`, `python` ou `py` 3.9+ e roda com `-I`; o atalho da Store (`WindowsApps`) fica por último, porque abre o dobro de devagar |
-| `agents/*.md` | os que só leem têm `tools` fechado; coletor e leitor, `autoCompactWindow: 100000`; `maxTurns` (coletor e leitor 30, revisor 40, executor 100): ao chegar nele o agente para e devolve o que tem |
+| `agents/*.md` | os que só leem têm `tools` fechado; coletor e leitor, `autoCompactWindow: 100000`; `maxTurns` (coletor e leitor 30, revisor 40, executor 100, crítico 25): ao chegar nele o agente para e devolve o que tem |
 | `statusline/` | `statusline.py` é de terceiro (Jhonatan de Souza); nossas linhas ficam entre `padrao: início` e `padrao: fim` ou marcadas `# padrao` |
 
 O que tem hora certa vai em hook: instrução no `CLAUDE.md` depende de o modelo lembrar (a
@@ -86,11 +86,22 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
   comando a ~32 KB e um settings grande fazia a conferência se calar. A variável do laço do
   `read` não pode ser `_` (nunca fica vazia: o laço não termina).
 
+## O crítico — `agents/critico.md`
+
+Entrou porque quem faz a peça a abre, acha boa e entrega: em 12 dias de dois projetos, mais de
+20 queixas visuais do dono vieram minutos depois de a sessão ter aberto a imagem. A lista de defeitos do
+agente saiu desses casos. Prova com 8 telas e artes recusadas, sem contar a recusa ao agente, no
+Opus 5.6 medium (~20 s e ~US$ 0,11 cada): achou sozinho espaço vazio, miniatura pequena e arte
+apagada; deixou passar barra e fundo do mesmo tom nas 3 telas em que era essa a queixa. Com o
+`docs/agente/criterio-visual.md` do projeto, passou a apontá-lo em 5 de 6 rodadas (o critério saiu
+das mesmas recusas: mostra que o arquivo é lido, não que prevê gosto novo). O Sonnet 5.6 custou
+metade e não apontou a arte apagada. Só tem Read, Grep e Glob: não passa pela trava de leitura.
+
 ## Hook de modelo — `travar-modelo-subagent.sh`
 
 | Papel fixo | Modelo |
 |---|---|
-| `Plan` | opus |
+| `Plan`, `padrao:critico` | opus |
 | `Explore`, `padrao:coletor`, `padrao:leitor` | haiku |
 | `padrao:executor`, `padrao:revisor` | sonnet |
 

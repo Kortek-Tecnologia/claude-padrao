@@ -14,9 +14,11 @@ for a in coletor leitor; do
 done
 # O `model:` de cada agente e o padrao do papel no travar-modelo-subagent.sh: o hook deixa passar
 # `padrao:*` sem `model` contando com o frontmatter.
-for par in coletor:haiku leitor:haiku revisor:sonnet executor:sonnet; do
+for par in coletor:haiku leitor:haiku revisor:sonnet executor:sonnet critico:opus; do
   grep -q "^model: ${par#*:}\$" "agents/${par%%:*}.md" || { echo "divergiu: agents/${par%%:*}.md sem model: ${par#*:}"; FALHAS=$((FALHAS + 1)); }
 done
+# O crítico fica fora da trava-leitura.sh porque não tem Bash: se ganhar, a trava precisa cobri-lo.
+grep -q '^tools: Read, Grep, Glob$' agents/critico.md || { echo "divergiu: agents/critico.md com ferramenta além de Read, Grep e Glob"; FALHAS=$((FALHAS + 1)); }
 grep -q '^context: fork$' skills/atualizar-docs/SKILL.md && grep -q '^model: sonnet$' skills/atualizar-docs/SKILL.md ||
   { echo "divergiu: skills/atualizar-docs/SKILL.md sem context: fork e model: sonnet"; FALHAS=$((FALHAS + 1)); }
 [ -z "$SEMJQ" ] || rm -rf "$SEMJQ"

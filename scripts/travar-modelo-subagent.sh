@@ -1,6 +1,6 @@
 #!/bin/sh
 # PreToolUse de Agent: trava o modelo do subagent (Opus decide, Sonnet executa e revisa,
-# Haiku coleta). Papéis fixos: Plan opus; Explore, padrao:coletor e padrao:leitor haiku;
+# Haiku coleta). Papéis fixos: Plan e padrao:critico opus; Explore, padrao:coletor e padrao:leitor haiku;
 # padrao:revisor e padrao:executor sonnet.
 # - papel fixo com outro `model`: devolve a chamada reescrita (updatedInput); o `model` da
 #   chamada vence o frontmatter, por isso o padrao:* sem `model` passa e o Explore/Plan não;
@@ -27,7 +27,8 @@ if command -v jq >/dev/null 2>&1; then
     def negar(r): {hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
       permissionDecisionReason: (r | gsub("[\"\\\\]"; ""))}};
     {Plan: "opus", Explore: "haiku", "padrao:coletor": "haiku", "padrao:leitor": "haiku",
-     "padrao:revisor": "sonnet", "padrao:executor": "sonnet"} as $papeis
+     "padrao:revisor": "sonnet", "padrao:executor": "sonnet",
+     "padrao:critico": "opus"} as $papeis
     | (.tool_input.subagent_type // "" | tostring) as $t
     | (.tool_input.model // "" | tostring) as $m
     | $papeis[$t] as $x

@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.4.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.5.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo com **1M de contexto** (nativo nestes modelos), fixado no `.claude/settings.json`:
@@ -15,8 +15,8 @@ Os aliases apontam para `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-
 `claude-fable-5-2` (`env.ANTHROPIC_DEFAULT_*_MODEL`), então `model: haiku` é Haiku 5.5 1M — e não
 muda sozinho quando sair versão nova. Subagent sem `model` roda em sonnet
 (`CLAUDE_CODE_SUBAGENT_MODEL`), não no Opus da sessão; agente com `model:` no frontmatter usa o
-dele; o `fork` roda no da sessão. Coleta pede `haiku` explícito. O hook corrige `Plan` para opus,
-`Explore`, coletor e leitor para haiku, revisor e executor para sonnet, e recusa `model` fora de
+dele; o `fork` roda no da sessão. Coleta pede `haiku` explícito. O hook corrige `Plan` e crítico para
+opus, `Explore`, coletor e leitor para haiku, revisor e executor para sonnet, e recusa `model` fora de
 `haiku|sonnet|opus`.
 
 ## Quando a tarefa pede mais
@@ -51,9 +51,10 @@ própria sessão; a próxima volta ao padrão:
 | decidir e o difícil — plano, arquitetura, revisão de invariante, bug sem pista; a mudança de poucas chamadas de ferramenta, em sessão ainda curta | `opus` | a sessão; `Plan` |
 | executar lote com ficha fechada (arquivos, mudança, critério de aceite, verificação que roda): o de muitos passos, e todo lote quando a sessão já está longa | `sonnet` | `padrao:executor` |
 | revisar diff grande ou arriscado contra plano e critério de aceite | `sonnet` | `padrao:revisor` (só lê) |
+| criticar, com olhar de fora, o que alguém vai ver: tela, arte, vídeo em quadros, página | `opus` | `padrao:critico` (só lê) |
 | coletar — busca, leitura, resumo de log, saída de CI | `haiku` | `padrao:coletor` (só lê); `Explore` |
 
-Travados no hook: `Plan` em opus; `Explore`, coletor e leitor em haiku; revisor e executor
+Travados no hook: `Plan` e crítico em opus; `Explore`, coletor e leitor em haiku; revisor e executor
 em sonnet. Coletor, leitor, revisor e `Explore` só leem: o Bash deles só aceita comando de
 leitura de uma lista curta (`cat`, `head`, `tail`, `wc`, `ls`, `grep`, `jq`, `git` de leitura),
 numa linha só, sem variável, substituição de comando nem redirecionamento para arquivo — busca
@@ -87,6 +88,8 @@ nasce do branch padrão do remoto, não do seu HEAD: só serve a trabalho já pu
   entradas de `AGENT_LEARNINGS.md` que valem para a tarefa (subagent não lê esse arquivo
   sozinho). Faltando, o sonnet decide — e decidir é do Opus.
 - **Coletor coleta, não conclui:** peça fatos com `arquivo:linha`; o Opus confere a linha antes de agir.
+- **O crítico não recebe a conversa:** só os caminhos das imagens, para quem é e onde será visto. O
+  que você mudou ou acha dela o faria ver a peça com os seus olhos, e é isso que se quer evitar.
 - **Achado do revisor é insumo, não ordem:** o Opus decide o que entra; o diff não cresce só para
   a revisão passar, e problema que já existia antes do diff não segura o commit. Três rodadas
   achando a mesma família de bug: o problema está no desenho.
