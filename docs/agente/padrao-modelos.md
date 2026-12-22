@@ -1,8 +1,9 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 3.0.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.4.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
-Tudo na família **5.5, com 1M de contexto** (nativo nela), fixado no `.claude/settings.json`:
-a sessão principal é Opus 5.5 1M effort medium; subagents Sonnet 5.5 e Haiku 5.5 effort medium.
+Tudo com **1M de contexto** (nativo nestes modelos), fixado no `.claude/settings.json`:
+a sessão principal é Opus 5.6 1M effort medium; subagents Sonnet 5.6 e Haiku 5.5 (o Haiku não tem
+5.6) effort medium.
 A compactação automática da sessão acontece aos 400K, não perto de 1M: cada requisição relê o
 contexto inteiro. O teto vale no Opus e também no Fable 5.2 e no Mythos 5.2, o degrau de
 escalada da sessão (`modelSettings["<modelo>"].autoCompactWindow`).
@@ -10,7 +11,7 @@ Sessão que precisar de mais abre com `claude --autocompact 1M`.
 Sem a chave `fallbackModel`, indisponibilidade não troca de modelo; a única troca automática é a
 de segurança: mensagem sinalizada (cibersegurança, biologia) é refeita num modelo anterior, com
 aviso no transcript (`switchModelsOnFlag: false` no `settings.local.json` faz perguntar antes).
-Os aliases apontam para `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5` e
+Os aliases apontam para `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` e
 `claude-fable-5-2` (`env.ANTHROPIC_DEFAULT_*_MODEL`), então `model: haiku` é Haiku 5.5 1M — e não
 muda sozinho quando sair versão nova. Subagent sem `model` roda em sonnet
 (`CLAUDE_CODE_SUBAGENT_MODEL`), não no Opus da sessão; agente com `model:` no frontmatter usa o
@@ -26,7 +27,7 @@ própria sessão; a próxima volta ao padrão:
 1. **Verificação que roda** (teste, build, script). Sem ela, mais effort só gasta mais.
 2. **Um nível de effort:** `/effort high` (com `s` no seletor nem grava no global) para bug em
    código antigo ou caso de borda; `ultrathink` no prompt sobe só aquele turno. Mais effort não
-   conserta abordagem errada: aí replaneje. Na família 5.5 e no Fable, mudar o effort no meio
+   conserta abordagem errada: aí replaneje. Nestes modelos e no Fable, mudar o effort no meio
    da sessão não perde o cache (API da Anthropic ou assinatura; em Bedrock, Agent Platform ou
    gateway, perde); trocar de modelo perde sempre.
 3. **Passou de high, troque de modelo** em vez de ir a xhigh ou max (no Opus, no Sonnet e no
@@ -40,7 +41,8 @@ própria sessão; a próxima volta ao padrão:
    dobro do Opus em entrada e saída (o cache lido custa o mesmo) e, conforme o plano, consome
    créditos de uso (o seletor avisa). Troque numa pausa, depois de `/compact` ou em sessão nova
    com o plano: o cache é por modelo, e a primeira resposta no Fable relê a conversa inteira sem
-   cache. Em subagent o Fable e o Mythos seguem recusados.
+   cache (e sem o raciocínio do Opus 5.6, que nenhum outro modelo lê). Em subagent o Fable e o
+   Mythos seguem recusados.
 
 ## Quem faz o quê
 

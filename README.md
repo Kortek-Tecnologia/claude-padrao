@@ -4,8 +4,8 @@
 
 Plugin de [Claude Code](https://code.claude.com) que deixa todo projeto no mesmo padrão e o
 mantém assim com hooks, não com disciplina: configuração **no projeto** e global limpo, agentes
-que só leem **travados em leitura**, documentação **curta e verdadeira**, e modelos da
-**família 5.5** com papéis fixos — Opus decide, Sonnet executa lote com ficha, Haiku coleta.
+que só leem **travados em leitura**, documentação **curta e verdadeira**, e modelos com
+**papéis fixos** (Opus 5.6 decide, Sonnet 5.6 executa lote com ficha, Haiku 5.5 coleta).
 Funciona no Windows (Git Bash) e no Linux.
 
 [O que ele resolve](#o-que-ele-resolve) · [Comece em cinco minutos](#comece-em-cinco-minutos) ·
@@ -151,23 +151,23 @@ o commit anterior (só mede; o hook de verificação do fim do turno é à parte
 
 Parte delas se desliga por projeto, menos a trava de leitura ([Configurar](#configurar)).
 ```
-Opus 5.5 · loja · main · medium
+Opus 5.6 · loja · main · medium
 ctx █░░░░░░░░░ 12% 120k/1M  │  5h ███░░░░░░░ 31% (resets 2h10m)  │  cache 4:12 of 5m
 ```
 
-Modelo em vermelho fora do Opus 5.5 1M; em amarelo o que é ajuste só da sessão (effort fora de
+Modelo em vermelho fora do Opus 5.6 1M; em amarelo o que é ajuste só da sessão (effort fora de
 medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md](docs/como-funciona.md).
 
 ## Modelos e delegação
 
 | Papel | Agente | Modelo |
 |---|---|---|
-| decidir, planejar, o difícil | a sessão; `Plan` | Opus 5.5 (1M) |
+| decidir, planejar, o difícil | a sessão; `Plan` | Opus 5.6 (1M) |
 | executar lote com ficha fechada | `padrao:executor` | Sonnet |
 | revisar diff grande ou arriscado, antes do commit (só lê) | `padrao:revisor` | Sonnet |
 | coletar: busca, leitura, log (só leem) | `padrao:coletor`, `padrao:leitor`, `Explore` | Haiku |
 
-- Tudo na **família 5.5 com 1M de contexto**, effort **medium**; o `/effort` muda só a sessão em
+- Opus e Sonnet 5.6 e Haiku 5.5, com **1M de contexto** e effort **medium**; o `/effort` muda só a sessão em
   curso. No Opus, no Sonnet e no Haiku o teto é **high** (`maxEffortLevel`): pedido acima roda em
   high. Os papéis são fixos: o hook corrige a chamada que traga outro modelo. Subagent de tipo
   livre sem `model` roda em Sonnet; subagent não abre subagent.
@@ -179,7 +179,7 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
   high`, ou `ultrathink` por um turno); passou de high, o Fable 5.2 só na sessão (`/model`, tecla
   `s`), em vez de xhigh ou max no Opus. Custa o dobro do Opus; troque depois de `/compact` (o
   cache é por modelo). O Mythos 5.2 é o mesmo degrau. Em subagent os dois são recusados. Os
-  aliases (`opus`, `sonnet`, `haiku`, `fable`) apontam fixo para a 5.5 e o Fable 5.2.
+  aliases (`opus`, `sonnet`, `haiku`, `fable`) apontam fixo para o 5.6, o Haiku 5.5 e o Fable 5.2.
 - **Coletor e leitor** (o leitor roda sem o `CLAUDE.md`, para análise que não pode se contaminar
   pela documentação) compactam aos 100K: acima disso o Haiku paga a requisição inteira cinco
   vezes mais caro. `maxTurns`: coletor e leitor 30, revisor 40, executor 100.
@@ -228,8 +228,8 @@ A trava de leitura não tem chave: sem ela o agente que só lê deixaria de ser 
 
 ## Instalar
 
-- Claude Code **v2.1.317+** (o mínimo do manifesto: antes, o subagent herda o effort da sessão).
-  O Fable 5.2 pede a v2.1.321.
+- Claude Code **v2.1.354+** (o mínimo do manifesto: o Opus e o Sonnet 5.6 pedem essa versão).
+  No plano Enterprise, um admin tem de liberar os dois antes.
 - Windows: **Git Bash** (os hooks rodam em `bash`). Um `awk` qualquer (gawk, mawk) para a
   trava de leitura; o Git Bash e as distribuições já trazem.
 - **jq** — `winget install jqlang.jq` | `sudo apt install jq`. **Obrigatório**: sem ele (ou com

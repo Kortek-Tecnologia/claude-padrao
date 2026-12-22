@@ -153,7 +153,7 @@ listados no índice dele (sem `@`: import carrega sempre e não economiza contex
    depois de conferir.
 5. Diga que vale a partir da próxima sessão (confira com `/status` → "Setting sources"), que na
    primeira sessão o Claude Code pede confiança na pasta para instalar o plugin, que o `/model`
-   grava no global — o projeto reaplica o Opus 5.5 1M ao abrir, e o hook do padrão avisa — e que
+   grava no global — o projeto reaplica o Opus 5.6 1M ao abrir, e o hook do padrão avisa — e que
    toda sessão abre em effort medium: o `/effort` muda a sessão (com `s` no seletor, sem gravar no
    global) e a próxima volta a medium. A compactação automática fica em 400K no Opus, e
    também no Fable 5.2 e no Mythos 5.2 se a sessão trocar para eles (cada

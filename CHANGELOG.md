@@ -8,6 +8,19 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.4.0 — 2026-12-22
+
+**Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.
+
+- **Opus e Sonnet passam para o 5.6**; o Haiku segue no 5.5, que não tem sucessor. Mesmo preço, mesma
+  janela de 1M, effort medium. O teto de compactação em 400K e o de effort em high vão junto: o
+  Claude Code não os leva do 5.5 para o 5.6 sozinho, e sessão no 5.6 em projeto do padrão antigo
+  roda sem os dois.
+- **Pede o Claude Code 2.1.354 ou mais novo** (`claude update`). No plano Enterprise um admin tem
+  de liberar o 5.6, e organização com retenção zero de dados confere antes se pode usar o Opus 5.6.
+- **`/padrao:medir`** conhece o preço do 5.6 (sem isso, sairia como "sem preço na tabela"), e a
+  status line deixa de pintar o Opus 5.6 de vermelho.
+
 ## 4.3.0 — 2026-12-18
 
 **Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` mudou.

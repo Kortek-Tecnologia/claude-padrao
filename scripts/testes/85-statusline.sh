@@ -15,10 +15,10 @@ confere_sl() {  # confere_sl DESCRICAO SAIDA PADRAO_ESPERADO(s/n)
   echo "divergiu: statusline: $1"; FALHAS=$((FALHAS + 1))
 }
 VERM=$(printf '\033[31m'); AMAR=$(printf '\033[33m')
-confere_sl "no padrao, nada vermelho" "$(linha1 claude-opus-5-5 1000000 medium "$PADRAO_DIR")" "$VERM" n
-confere_sl "no padrao, sem marca" "$(linha1 claude-opus-5-5 1000000 medium "$PADRAO_DIR")" "sem padrão" n
-confere_sl "sonnet na principal = vermelho" "$(linha1 claude-sonnet-5-5 1000000 medium "$PADRAO_DIR")" "${VERM}M" s
-confere_sl "janela 200k = vermelho" "$(linha1 claude-opus-5-5 200000 medium "$PADRAO_DIR")" "${VERM}M" s
+confere_sl "no padrao, nada vermelho" "$(linha1 claude-opus-5-6 1000000 medium "$PADRAO_DIR")" "$VERM" n
+confere_sl "no padrao, sem marca" "$(linha1 claude-opus-5-6 1000000 medium "$PADRAO_DIR")" "sem padrão" n
+confere_sl "sonnet na principal = vermelho" "$(linha1 claude-sonnet-5-6 1000000 medium "$PADRAO_DIR")" "${VERM}M" s
+confere_sl "janela 200k = vermelho" "$(linha1 claude-opus-5-6 200000 medium "$PADRAO_DIR")" "${VERM}M" s
 # o Fable 5.2 é degrau de escalada da sessão: amarelo, como o effort fora de medium
 confere_sl "fable na principal = amarelo" "$(linha1 claude-fable-5-2 1000000 medium "$PADRAO_DIR")" "${AMAR}M" s
 confere_sl "fable 5.1 = vermelho" "$(linha1 claude-fable-5-1 1000000 medium "$PADRAO_DIR")" "${VERM}M" s
@@ -26,9 +26,9 @@ confere_sl "fable 5.1 = vermelho" "$(linha1 claude-fable-5-1 1000000 medium "$PA
 confere_sl "mythos na principal = amarelo" "$(linha1 claude-mythos-5-2 1000000 medium "$PADRAO_DIR")" "${AMAR}M" s
 confere_sl "mythos 5.1 = vermelho" "$(linha1 claude-mythos-5-1 1000000 medium "$PADRAO_DIR")" "${VERM}M" s
 # effort fora de medium é ajuste da sessão (a próxima abre em medium): amarelo
-confere_sl "effort high = amarelo" "$(linha1 claude-opus-5-5 1000000 high "$PADRAO_DIR")" "${AMAR}high" s
-confere_sl "effort high nao e vermelho" "$(linha1 claude-opus-5-5 1000000 high "$PADRAO_DIR")" "$VERM" n
-confere_sl "pasta solta = sem padrao" "$(linha1 claude-opus-5-5 1000000 medium "$SOLTA")" "sem padrão" s
+confere_sl "effort high = amarelo" "$(linha1 claude-opus-5-6 1000000 high "$PADRAO_DIR")" "${AMAR}high" s
+confere_sl "effort high nao e vermelho" "$(linha1 claude-opus-5-6 1000000 high "$PADRAO_DIR")" "$VERM" n
+confere_sl "pasta solta = sem padrao" "$(linha1 claude-opus-5-6 1000000 medium "$SOLTA")" "sem padrão" s
 rm -rf "$PADRAO_DIR" "$SOLTA"
 jq -e '.statusLine.refreshInterval >= 1' skills/aplicar/modelos/global.json >/dev/null ||
   { echo "divergiu: global.json sem statusLine.refreshInterval"; FALHAS=$((FALHAS + 1)); }
