@@ -181,3 +181,8 @@ suposição errada, um hook recusou, algo foi refeito. Deslize que não mudou na
 - Erro: criei um agente `padrao:critico` e abri o PR da 4.5.0 sem ver que outra sessão já tinha posto no `main` remoto um agente de mesmo nome, na mesma versão e mais testado; o PR foi fechado, e as sondagens pagas se perderam.
 - Evitar: tomar o `git status` da abertura, o `main` local ou o `CHANGELOG.md` da árvore como o estado do projeto antes de criar branch ou propor peça nova.
 - Fazer: antes de começar, `git fetch` e `git log --oneline HEAD..origin/main`, mais `gh pr list --state all --limit 5`; criar o branch a partir de `origin/main`.
+
+### Relatório de agente sondado com `--agent` sai trocado (2026-12-25)
+- Erro: comparei relatórios do executor com `claude -p --agent padrao:executor`; ali ele é a sessão principal, o hook das pendências recusou o fim do turno e o `result` trouxe só a lista de perguntas, não o relatório. A rodada paga se perdeu.
+- Evitar: tomar `--agent` por igual ao subagent quando o que se mede é a mensagem final (o hook de `Stop` não roda no subagent).
+- Fazer: rodar com `PADRAO_DESLIGAR=pendencias,docs,revisao,abertura` no ambiente, e uma rodada piloto antes da série.

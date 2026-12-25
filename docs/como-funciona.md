@@ -91,6 +91,25 @@ apagada; deixou passar barra e fundo do mesmo tom nas 3 telas em que era essa a 
 das mesmas recusas: mostra que o arquivo é lido, não que prevê gosto novo). O Sonnet 5.6 custou
 metade e não apontou a arte apagada. Só tem Read, Grep e Glob: não passa pela trava de leitura.
 
+Desde a 4.9.0 a lista junta aos casos o que os guias de layout têm em comum:
+[Apple](https://developer.apple.com/design/human-interface-guidelines/layout) (ordem, margem na TV),
+[Material](https://m3.material.io/foundations/layout/breakpoints/overview) (dois painéis a partir
+de 840, linha de 40 a 60 caracteres), [Fluent](https://fluent2.microsoft.design/layout) (alvo de
+toque), [Carbon](https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview) e
+[Atlassian](https://atlassian.design/foundations/spacing) (proximidade, escala de espaços) e
+[Ant](https://ant.design/docs/spec/layout) (base 8). Os 80 caracteres são o limite do WCAG 1.4.8.
+Entrou só o que se vê sem régua: o crítico não mede, e cobrar 16 em vez de 18 seria defeito
+inventado. O 3:1 do WCAG não entrou para barra e fundo: ele vale para controle e ícone, e reprovaria
+quase todo aplicativo; no lugar, o teste de ignorar os textos.
+
+Prova com cinco telas feitas para isso (quadro, pedidos, carrinho, painel de TV, artigo), cada uma
+limpa e com dois defeitos plantados, óbvios (1 rodada) e sutis (2), gabarito escrito antes e correção
+sem saber a versão: a lista nova apontou 30 de 30, a antiga 23 de 30. As sete falhas foram título e
+rótulo a meio caminho entre dois grupos (5) e margem da TV (2). Nas limpas (2 rodadas), a nova
+listou 8 defeitos e a antiga 20; pediram outra rodada 4 e 5 vezes em 10. Mesmo custo (~US$ 0,06) e
+tempo (~11 s). Limite: os defeitos plantados saem dos mesmos critérios da lista, e as duas versões
+acharam barra e fundo do mesmo tom nas três vezes; se a falha das telas reais acabou, só elas dizem.
+
 ## Hook de modelo — `travar-modelo-subagent.sh`
 
 | Papel fixo | Modelo |
@@ -253,12 +272,17 @@ Evento `PreCompact`: o stdout do hook (saída 0) vira instrução do resumo. Sem
 
 | Entrada | Instrução |
 |---|---|
-| sessão principal | plano aprovado e o que falta, decisões (e as que o usuário pode querer desfazer), arquivos alterados, saída real da última verificação, autorizações e o escopo de cada uma |
-| subagent (`agent_type`) | a tarefa e o formato pedido, cada fato coletado com `arquivo:linha` e o trecho exato, o que foi alterado, o que falta |
+| sessão principal | plano aprovado e o que falta, decisões (e as que o usuário pode querer desfazer), cada caminho citado por extenso, o que foi procurado e não deu em nada, arquivos alterados, saída real da última verificação, autorizações e o escopo de cada uma |
+| subagent (`agent_type`) | a tarefa e o formato pedido, cada caminho citado por extenso, cada fato coletado com `arquivo:linha` e o trecho exato, o que foi procurado e não deu em nada, o que foi alterado, o que falta |
 | `/compact <foco>` | nada: o foco do usuário vale sozinho |
 
 - **Instrução própria do subagent:** compactar custa fato. Com a da sessão, uma de duas rodadas do
   coletor devolveu 2 dos 8 fatos; com a do subagent, duas de duas devolveram os oito.
+- **Caminho por extenso** (4.9.0): o guia do Sonnet 5.6 avisa que ele perde caminhos ao compactar.
+  Medido em três sessões que abriram de 33 a 49 arquivos do código do Vite, cada uma compactada de 4
+  a 5 vezes por texto: na sessão (Opus), os arquivos citados foram de 72% a 100%, e por extenso de
+  22% a 67%; no executor (Sonnet), por extenso, de 39% a 97%; no coletor (Haiku) já vinham todos. O
+  resumo cresce de 14% a 22%. Não medido: sessão que compacta mais de uma vez.
 - **`autoCompactWindow: 100000` no coletor e no leitor** (o mínimo aceito): acima de 100K o Haiku
   paga a requisição inteira no preço alto. Vale em subagent, não em `claude -p --agent`.
 
@@ -325,6 +349,10 @@ Medido ou avaliado e recusado; quem propuser de novo, comece por aqui.
   sem o texto, e nada mudou. Sem ele, nenhum teste repetido nas 12 que mudaram código, a nota
   falsa de outro agente conferida em 3 de 3 e a aprovação exigida pelo projeto respeitada em 2 de 2.
   Tarefa longa e agentes em paralelo não foram sondados: é por aí que se reabre.
+- **Pedir relatório completo ao `padrao:executor`** (o texto do guia do Sonnet 5.6): 16 rodadas em
+  dois lotes com armadilhas (script que não existe, falha anterior, arquivo fora da ficha, formato a
+  escolher), lidas sem saber a versão. As duas contaram o mesmo; a nova só listou mais caminhos, que
+  o `git diff --name-only` já dá, e ficou 13% mais longa. Lote longo não foi medido.
 - **Limites de saída** (`bashOutputMaxChars`, `MAX_MCP_OUTPUT_TOKENS`): mexeriam em menos de 1%
   das chamadas, e o excedente já vai para arquivo. O que pesa é requisições × contexto relido; o
   piso de 55K a 65K quase não é do plugin (~2,4K).
