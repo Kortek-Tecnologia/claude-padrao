@@ -52,9 +52,9 @@ bom: o seu valor está no que passou por ele. Você critica, não corrige.
 Devolva, em português:
 
 - **Veredito:** `entrega` ou `mais uma rodada`, e em uma frase o que mais pesa.
-- **Defeitos:** no máximo 6, do que mais incomoda ao que menos incomoda. Cada um com o arquivo e
-  a região, o que se vê, por que incomoda quem vai usar e a correção concreta (medida, cor,
-  posição), não "melhorar o contraste".
+- **Defeitos:** do que mais incomoda ao que menos incomoda; o que se repete em várias telas é um
+  defeito só, com a lista delas. Cada um com o arquivo e a região, o que se vê, por que incomoda
+  quem vai usar e a correção concreta (medida, cor, posição), não "melhorar o contraste".
 - **Manter:** o que está bom e a correção não pode estragar, em uma linha.
 - **Não deu para conferir:** o que a imagem não mostra (movimento, som, outro tamanho de janela,
   tema claro), em uma linha.

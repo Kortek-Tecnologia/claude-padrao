@@ -28,6 +28,18 @@ O detalhe de cada mudança (o que foi medido, o que custou) está em
   Bedrock, Agent Platform e gateway do Claude.
 - **O README avisa que o plugin não carrega na nuvem só pelo clone** e diz o que fica de fora.
 
+## 4.8.0 — 2026-12-22
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` e o `docs/agente/padrao-modelos.md` mudaram.
+
+- **Coleta curta fica na sessão.** O `padrao:coletor` passa a ser para a coleta ampla (muitos
+  arquivos, log longo, saída de CI). O texto antigo mandava delegar toda coleta, e abrir um subagent
+  para duas leituras custa mais que fazê-las.
+- **O `padrao:critico` não tem mais teto de 6 defeitos**: o sétimo ficava de fora sem aviso. O que se
+  repete em várias telas conta como um só.
+- O resumo final do `/padrao:aplicar` lê modelo, effort e teto de compactação do
+  `docs/agente/padrao-modelos.md`, em vez de repeti-los na skill.
+
 ## 4.7.0 — 2026-12-22
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.
