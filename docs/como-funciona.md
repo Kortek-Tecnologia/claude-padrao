@@ -91,6 +91,25 @@ apagada; deixou passar barra e fundo do mesmo tom nas 3 telas em que era essa a 
 das mesmas recusas: mostra que o arquivo é lido, não que prevê gosto novo). O Sonnet 5.6 custou
 metade e não apontou a arte apagada. Só tem Read, Grep e Glob: não passa pela trava de leitura.
 
+Desde a 4.9.0 a lista junta aos casos o que os guias de layout têm em comum:
+[Apple](https://developer.apple.com/design/human-interface-guidelines/layout) (ordem, margem na TV),
+[Material](https://m3.material.io/foundations/layout/breakpoints/overview) (dois painéis a partir
+de 840, linha de 40 a 60 caracteres), [Fluent](https://fluent2.microsoft.design/layout) (alvo de
+toque), [Carbon](https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview) e
+[Atlassian](https://atlassian.design/foundations/spacing) (proximidade, escala de espaços) e
+[Ant](https://ant.design/docs/spec/layout) (base 8). Os 80 caracteres são o limite do WCAG 1.4.8.
+Entrou só o que se vê sem régua: o crítico não mede, e cobrar 16 em vez de 18 seria defeito
+inventado. O 3:1 do WCAG não entrou para barra e fundo: ele vale para controle e ícone, e reprovaria
+quase todo aplicativo; no lugar, o teste de ignorar os textos.
+
+Prova com cinco telas feitas para isso (quadro, pedidos, carrinho, painel de TV, artigo), cada uma
+limpa e com dois defeitos plantados, óbvios (1 rodada) e sutis (2), gabarito escrito antes e correção
+sem saber a versão: a lista nova apontou 30 de 30, a antiga 23 de 30. As sete falhas foram título e
+rótulo a meio caminho entre dois grupos (5) e margem da TV (2). Nas limpas (2 rodadas), a nova
+listou 8 defeitos e a antiga 20; pediram outra rodada 4 e 5 vezes em 10. Mesmo custo (~US$ 0,06) e
+tempo (~11 s). Limite: os defeitos plantados saem dos mesmos critérios da lista, e as duas versões
+acharam barra e fundo do mesmo tom nas três vezes; se a falha das telas reais acabou, só elas dizem.
+
 ## Hook de modelo — `travar-modelo-subagent.sh`
 
 | Papel fixo | Modelo |

@@ -8,6 +8,16 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.9.0 — 2026-12-25
+
+- **O `padrao:critico` avalia layout com critérios que se veem na imagem**, tirados dos guias da
+  Apple, Material, Fluent, Carbon, Atlassian e Ant: título e rótulo colados no que nomeiam, um só
+  botão principal, dois painéis em janela larga, linha de texto confortável, tamanho do que se toca,
+  margem na TV e superfícies que se distinguem sem ler o texto. Em telas de teste, apontou 30 de 30
+  defeitos plantados (antes, 23) e listou menos da metade dos defeitos nas telas limpas.
+- **Não cobra pixel:** diferença que só uma régua acharia não é defeito; a medida entra na correção.
+- O `docs/agente/criterio-visual.md` do projeto continua valendo mais que a lista.
+
 ## 4.7.0 — 2026-12-22
 
 **Rode o `/padrao:aplicar`**: o `.claude/settings.json` e o `docs/agente/padrao-modelos.md` mudaram.

@@ -185,7 +185,8 @@ medium, Fable 5.2 ou Mythos 5.2). Como cada hook decide: [docs/como-funciona.md]
 - **Coletor e leitor** (o leitor roda sem o `CLAUDE.md`, para análise que não pode se contaminar
   pela documentação) compactam aos 100K: acima disso o Haiku paga a requisição inteira cinco
   vezes mais caro. `maxTurns`: coletor e leitor 30, revisor 40, executor 100, crítico 25.
-- **Crítico:** recebe só as imagens, o público e onde a peça será vista, e lê o
+- **Crítico:** recebe só as imagens, o público e onde a peça será vista, passa por uma lista tirada
+  de defeitos reais e dos guias de layout (Apple, Material, Fluent, Carbon, Atlassian, Ant), e lê o
   `docs/agente/criterio-visual.md` do projeto, se houver: o que o dono já recusou.
 - **Workflow e agent teams.** No `agent()` de um workflow vale o `model` que o script der (o hook
   de modelo só vê a ferramenta `Agent`). [Agent teams](https://code.claude.com/docs/en/agent-teams)
