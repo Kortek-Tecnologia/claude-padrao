@@ -253,6 +253,14 @@ Depois, numa sessão: `/padrao:aplicar`. Quem clona um projeto que já tem o pad
 plugin ao abrir, depois de aceitar o diálogo de confiança da pasta (em `claude -p` esse diálogo
 não aparece: use os dois comandos).
 
+**Na nuvem (claude.ai/code) o plugin não vem com o clone:** a sessão lê o `CLAUDE.md` e o
+`.claude/settings.json`, mas não adiciona o marketplace declarado nele. Ficam de fora os hooks (trava
+de leitura, modelo do subagent, lembretes, verificação), os agentes `padrao:*` e as skills. A
+documentação manda adicionar o plugin à conta em
+[claude.ai/customize/plugins](https://claude.ai/customize/plugins) e abrir sessão nova (não testado
+aqui). Sessão com mais de um repositório e thread de um Project também não aplicam `permissions`, hooks
+nem `env` do `.claude/settings.json`: ali quem segura é o CI e a proteção da branch.
+
 ## Atualizar
 
 O `.claude/settings.json` do padrão liga `autoUpdate` no marketplace `claude-padrao`. O Claude

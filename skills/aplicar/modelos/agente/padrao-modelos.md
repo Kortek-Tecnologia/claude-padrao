@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.7.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.9.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo com **1M de contexto** (nativo nestes modelos), fixado no `.claude/settings.json`:
@@ -8,9 +8,11 @@ A compactação automática da sessão acontece aos 400K, não perto de 1M: cada
 contexto inteiro. O teto vale no Opus e também no Fable 5.2 e no Mythos 5.2, o degrau de
 escalada da sessão (`modelSettings["<modelo>"].autoCompactWindow`).
 Sessão que precisar de mais abre com `claude --autocompact 1M`.
-Sem a chave `fallbackModel`, indisponibilidade não troca de modelo; a única troca automática é a
-de segurança: mensagem sinalizada (cibersegurança, biologia) é refeita num modelo anterior, com
-aviso no transcript (`switchModelsOnFlag: false` no `settings.local.json` faz perguntar antes).
+Sem a chave `fallbackModel`, sobrecarga ou queda não troca de modelo. O Claude Code só troca sozinho
+quando a conta não tem acesso ao modelo ou quando a segurança sinaliza a mensagem (cibersegurança,
+biologia, criptoanálise, pesquisa de LLM): ela é refeita num modelo anterior, com aviso no
+transcript, e a sessão segue nele até você voltar pelo `/model` (com `s`). `switchModelsOnFlag: false`
+no `settings.local.json` faz perguntar antes, mas aí o subagent sinalizado falha em vez de trocar.
 Os aliases apontam para `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` e
 `claude-fable-5-2` (`env.ANTHROPIC_DEFAULT_*_MODEL`), então `model: haiku` é Haiku 5.5 1M — e não
 muda sozinho quando sair versão nova. Subagent sem `model` roda em sonnet
@@ -28,8 +30,8 @@ própria sessão; a próxima volta ao padrão:
 2. **Um nível de effort:** `/effort high` (com `s` no seletor nem grava no global) para bug em
    código antigo ou caso de borda; `ultrathink` no prompt sobe só aquele turno. Mais effort não
    conserta abordagem errada: aí replaneje. Nestes modelos e no Fable, mudar o effort no meio
-   da sessão não perde o cache (API da Anthropic ou assinatura; em Bedrock, Agent Platform ou
-   gateway, perde); trocar de modelo perde sempre.
+   da sessão não perde o cache (perde com `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` ou em
+   organização com HIPAA); trocar de modelo perde sempre.
 3. **`/effort xhigh` e `/effort max`**, em qualquer modelo (`maxEffortLevel: "max"`, sem teto): para
    o problema difícil que high não resolveu e que tem verificação. Gastam bem mais tempo e tokens;
    `max` nunca é gravado, vale só na sessão. É escolha do usuário na sessão: não peça xhigh nem max
