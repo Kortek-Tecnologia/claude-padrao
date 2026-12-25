@@ -1,6 +1,6 @@
 ---
 name: coletor
-description: Coleta fatos sem concluir — busca no código, leitura de arquivos, resumo de log, saída de teste ou de CI. Devolve cada fato com arquivo:linha. Só lê. Use para toda coleta que não exige julgamento.
+description: Coleta fatos sem concluir — busca no código, leitura de arquivos, resumo de log, saída de teste ou de CI. Devolve cada fato com arquivo:linha. Só lê. Use para a coleta ampla (muitos arquivos, log longo, saída de CI) que não exige julgamento; a de poucas chamadas, a sessão faz.
 model: haiku
 effort: medium
 maxTurns: 30

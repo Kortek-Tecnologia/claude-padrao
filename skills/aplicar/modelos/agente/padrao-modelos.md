@@ -1,4 +1,4 @@
-<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.7.0; edite no plugin, não aqui -->
+<!-- gerado pelo plugin padrao (/padrao:aplicar), modelo 4.8.0; edite no plugin, não aqui -->
 # Modelos e delegação
 
 Tudo com **1M de contexto** (nativo nestes modelos), fixado no `.claude/settings.json`:
@@ -57,7 +57,7 @@ própria sessão; a próxima volta ao padrão:
 | executar lote com ficha fechada (arquivos, mudança, critério de aceite, verificação que roda): o de muitos passos, e todo lote quando a sessão já está longa | `sonnet` | `padrao:executor` |
 | revisar diff grande ou arriscado contra plano e critério de aceite | `sonnet` | `padrao:revisor` (só lê) |
 | criticar, com olhar de fora, o que alguém vai ver: tela, arte, vídeo em quadros, página | `opus` | `padrao:critico` (só lê) |
-| coletar — busca, leitura, resumo de log, saída de CI | `haiku` | `padrao:coletor` (só lê); `Explore` |
+| coletar o que é amplo — busca em muitos arquivos, resumo de log longo, saída de CI; a coleta de poucas chamadas, a sessão faz | `haiku` | `padrao:coletor` (só lê); `Explore` |
 
 Travados no hook: `Plan` e crítico em opus; `Explore`, coletor e leitor em haiku; revisor e executor
 em sonnet. Coletor, leitor, revisor e `Explore` só leem: o Bash deles só aceita comando de
@@ -110,4 +110,4 @@ nasce do branch padrão do remoto, não do seu HEAD: só serve a trabalho já pu
   ele, subagent chamado com `name` vira teammate — uma sessão inteira a mais cada um — e a trava
   de leitura não o reconhece (o hook recebe o nome, não o tipo). O hook de abertura acusa a
   variável.
-- **Medir:** `/padrao:medir` (haiku em zero = coleta não delegada).
+- **Medir:** `/padrao:medir` (haiku em zero em sessão longa = coleta ampla não delegada).
