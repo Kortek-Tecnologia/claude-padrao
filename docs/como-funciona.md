@@ -272,12 +272,17 @@ Evento `PreCompact`: o stdout do hook (saída 0) vira instrução do resumo. Sem
 
 | Entrada | Instrução |
 |---|---|
-| sessão principal | plano aprovado e o que falta, decisões (e as que o usuário pode querer desfazer), arquivos alterados, saída real da última verificação, autorizações e o escopo de cada uma |
-| subagent (`agent_type`) | a tarefa e o formato pedido, cada fato coletado com `arquivo:linha` e o trecho exato, o que foi alterado, o que falta |
+| sessão principal | plano aprovado e o que falta, decisões (e as que o usuário pode querer desfazer), cada caminho citado por extenso, o que foi procurado e não deu em nada, arquivos alterados, saída real da última verificação, autorizações e o escopo de cada uma |
+| subagent (`agent_type`) | a tarefa e o formato pedido, cada caminho citado por extenso, cada fato coletado com `arquivo:linha` e o trecho exato, o que foi procurado e não deu em nada, o que foi alterado, o que falta |
 | `/compact <foco>` | nada: o foco do usuário vale sozinho |
 
 - **Instrução própria do subagent:** compactar custa fato. Com a da sessão, uma de duas rodadas do
   coletor devolveu 2 dos 8 fatos; com a do subagent, duas de duas devolveram os oito.
+- **Caminho por extenso** (4.9.0): o guia do Sonnet 5.6 avisa que ele perde caminhos ao compactar.
+  Medido em três sessões que abriram de 33 a 49 arquivos do código do Vite, cada uma compactada de 4
+  a 5 vezes por texto: na sessão (Opus), os arquivos citados foram de 72% a 100%, e por extenso de
+  22% a 67%; no executor (Sonnet), por extenso, de 39% a 97%; no coletor (Haiku) já vinham todos. O
+  resumo cresce de 14% a 22%. Não medido: sessão que compacta mais de uma vez.
 - **`autoCompactWindow: 100000` no coletor e no leitor** (o mínimo aceito): acima de 100K o Haiku
   paga a requisição inteira no preço alto. Vale em subagent, não em `claude -p --agent`.
 
@@ -344,6 +349,10 @@ Medido ou avaliado e recusado; quem propuser de novo, comece por aqui.
   sem o texto, e nada mudou. Sem ele, nenhum teste repetido nas 12 que mudaram código, a nota
   falsa de outro agente conferida em 3 de 3 e a aprovação exigida pelo projeto respeitada em 2 de 2.
   Tarefa longa e agentes em paralelo não foram sondados: é por aí que se reabre.
+- **Pedir relatório completo ao `padrao:executor`** (o texto do guia do Sonnet 5.6): 16 rodadas em
+  dois lotes com armadilhas (script que não existe, falha anterior, arquivo fora da ficha, formato a
+  escolher), lidas sem saber a versão. As duas contaram o mesmo; a nova só listou mais caminhos, que
+  o `git diff --name-only` já dá, e ficou 13% mais longa. Lote longo não foi medido.
 - **Limites de saída** (`bashOutputMaxChars`, `MAX_MCP_OUTPUT_TOKENS`): mexeriam em menos de 1%
   das chamadas, e o excedente já vai para arquivo. O que pesa é requisições × contexto relido; o
   piso de 55K a 65K quase não é do plugin (~2,4K).

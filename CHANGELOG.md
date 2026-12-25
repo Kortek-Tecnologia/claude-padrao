@@ -19,6 +19,9 @@ O detalhe de cada mudança (o que foi medido, o que custou) está em
   defeitos plantados (antes, 23) e listou menos da metade dos defeitos nas telas limpas.
 - **Não cobra pixel:** diferença que só uma régua acharia não é defeito; a medida entra na correção.
 - O `docs/agente/criterio-visual.md` do projeto continua valendo mais que a lista.
+- **A compactação guarda o caminho de cada arquivo aberto** e o que foi procurado sem achar. Na
+  sessão Opus medida, o resumo citava 72% dos arquivos abertos e passou a citar todos; ele fica até
+  22% mais longo.
 - **O `padrao-modelos.md` segue a documentação atual do Claude Code**: a troca automática de modelo
   também cobre criptoanálise, pesquisa de LLM e conta sem acesso ao modelo; com
   `switchModelsOnFlag: false` o subagent sinalizado falha; e mudar o effort não perde mais o cache em

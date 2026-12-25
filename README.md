@@ -146,7 +146,7 @@ o commit anterior (só mede; o hook de verificação do fim do turno é à parte
 | Trava de leitura | Bash, MCP e ferramentas que gravam, nos agentes que só leem | `Explore`, coletor, leitor e revisor só leem: o que grava, redireciona ou executa é recusado, com o motivo ([Segurança e limites](#segurança-e-limites)) |
 | `atualizar-docs` e lembrete | antes de cada `git commit` | corrige só a doc que o diff deixou falsa (num subagent em Sonnet); se não rodou desde o commit anterior, o commit é recusado uma vez e a repetição passa; mudança só de documentação passa sem lembrete |
 | Lembrete da revisão | `git commit` da sessão principal com 200+ linhas de código | se não houve revisão na sessão, recusa uma vez e manda chamar o `padrao:revisor` |
-| Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar (plano, decisões, arquivos alterados, última verificação, autorizações; no subagent, a tarefa e os fatos coletados); `/compact <foco>` vale sozinho |
+| Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar (plano, decisões, cada caminho de arquivo por extenso, última verificação, autorizações; no subagent, a tarefa e os fatos coletados); `/compact <foco>` vale sozinho |
 | Lembrete das pendências | fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto, recusa uma vez e manda só perguntar, com opções |
 | Verificação do projeto | fim de turno da sessão principal que mudou a árvore | roda o `env.PADRAO_VERIFICACAO`; falhou, devolve o turno ao Claude com a saída, até a 3ª falha seguida da sessão |
 | Status line | sempre | modelo, effort, contexto, limites e cache |

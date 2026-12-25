@@ -12,6 +12,10 @@ case "$(comp '{"agent_id":"a1","agent_type":"padrao:coletor","hook_event_name":"
   *"tarefa recebida"*"fato ja coletado"*"arquivo:linha"*"falta ler"*) ;;
   *) echo "divergiu: instruir-compactacao sem a instrucao do subagent"; FALHAS=$((FALHAS + 1)) ;;
 esac
+# os dois textos pedem cada caminho por extenso e o que nao deu em nada
+for e in '' '{"agent_type":"padrao:executor","trigger":"auto","custom_instructions":null}'; do
+  case "$(comp "$e")" in *"cada caminho de arquivo"*completo*"nao deu em nada"*) ;; *) echo "divergiu: instruir-compactacao sem os caminhos por extenso em: $e"; FALHAS=$((FALHAS + 1)) ;; esac
+done
 # PADRAO_DESLIGAR=compactacao: nada impresso; com outra peca desligada, a lista de sempre
 [ -z "$(PADRAO_DESLIGAR=compactacao comp '{"trigger":"auto","custom_instructions":null}')" ] ||
   { echo "divergiu: instruir-compactacao falou com PADRAO_DESLIGAR=compactacao"; FALHAS=$((FALHAS + 1)); }
