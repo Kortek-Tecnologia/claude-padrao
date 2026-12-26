@@ -8,6 +8,14 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.10.0 — 2026-12-26
+
+- **O projeto pode trocar a regra `git push *` por um hook próprio.** Com um hook `PreToolUse`
+  chamado `confirmar-push` ligado no `.claude/settings.json` ou no `.claude/settings.local.json`, a
+  abertura não acusa mais a falta da regra, e o `/padrao:aplicar` não a põe de volta. Serve a quem
+  quer push de ramo sem parar e pergunta só no da `main`, de tag ou forçado. As regras de merge
+  seguem cobradas.
+
 ## 4.9.0 — 2026-12-25
 
 **Rode o `/padrao:aplicar`**: o `docs/agente/padrao-modelos.md` mudou.

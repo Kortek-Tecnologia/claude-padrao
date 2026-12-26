@@ -77,7 +77,9 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
 - `.claude/settings.local.json` (pessoal, fora do git): mescle `modelos/settings.local.json`
   (`syncClaudeAiPlugins` e o `permissions.ask` de `git push`, `gh pr merge` e `gh api *merge*`, unido ao que o
   arquivo já tiver: pergunta antes, mesmo em bypass ou auto; não pega `git -C pasta push` nem
-  `sh -c 'git push'`). Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
+  `sh -c 'git push'`). Projeto com um hook `PreToolUse` `confirmar-push` ligado: não acrescente as
+  de `git push` da ferramenta que o `matcher` dele pega, porque a regra perguntaria em todo push, e
+  o hook existe para olhar o destino. Tire `autoMemoryEnabled` e `autoMemoryDirectory`, se houver:
   memória é desligada no `settings.json`. Some as chaves `local`.
   Sem `statusLine` aqui: ela vem do global (passo 8). O `syncClaudeAiPlugins: false` do modelo
   corta os plugins `@synced` da conta claude.ai (os do app); ele só vale daqui ou do global — o
