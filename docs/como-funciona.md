@@ -60,7 +60,7 @@ Sem `jq`, fica calado (aviso que falha não pode travar a sessão).
 |---|---|
 | `model`, `effortLevel`, `modelSettings` (campo ou modelo só do projeto não conta), `env`, `outputStyle` (o do `settings.local.json` é pessoal) | `modelos/settings.json` |
 | `permissions.deny` e `permissions.ask` do projeto | cada regra do modelo tem de estar lá; as a mais, e o `allow`, não contam |
-| `permissions.ask` do `settings.local.json` | cada regra de `modelos/settings.local.json` (push, merge) lá ou no do projeto: no pessoal, a sessão na nuvem não a leva e não para esperando a resposta |
+| `permissions.ask` do `settings.local.json` | cada regra de `modelos/settings.local.json` (push, merge) lá ou no do projeto: no pessoal, a sessão na nuvem não a leva e não para esperando a resposta. A de `git push` passa também com um hook `PreToolUse` cujo comando cita `confirmar-push`, por ferramenta do `matcher` |
 | as mesmas chaves no `settings.local.json` | o local vence o projeto: outro valor é acusado |
 | sobras de modelo antigo no `settings.json` e no `settings.local.json`: `modelSettings` de Opus, Sonnet ou Haiku de versão menor que a do modelo (maior é de um colega com o plugin mais novo), `maxEffortLevel` solto abaixo de `max`, `alwaysThinkingEnabled`, `env.MAX_THINKING_TOKENS`, `env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`, `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS` | ausentes: o teto solto prende todos os modelos (vale o menor), o limite de saída corta o turno longo (o raciocínio conta nele) e o resto o Opus 5.6 ignora |
 | `fallbackModel`; `disableClaudeAiConnectors`; `syncClaudeAiPlugins` | ausente; `true`; `false` (só vale no local) |

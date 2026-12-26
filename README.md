@@ -331,7 +331,9 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   `~/.claude/settings.json`, `~/.claude/CLAUDE.md` e `~/.claude.json` pelo do projeto, e também a
   de `.claude/settings.json`, `.claude/settings.local.json` e `.claude/hooks/` (onde moram o `deny`
   e o `PADRAO_VERIFICACAO`: afrouxar a verificação não passa calado). Não pega
-  `git -C pasta push` nem `sh -c 'git push'`. O padrão fixa também
+  `git -C pasta push` nem `sh -c 'git push'`. Projeto que prefere perguntar conforme o destino do
+  push troca a regra por um hook `PreToolUse` próprio chamado `confirmar-push`: o plugin confere
+  que ele está ligado, não o que ele decide. O padrão fixa também
   `outputStyle: "Concise"`; outro estilo vai no `.claude/settings.local.json`.
 - **Lembrete das pendências, aberto por padrão.** Reconhece a pendência por frases ("quer que
   eu…?", "não fiz commit"), em português e inglês, e erra para os dois lados; por isso recusa uma

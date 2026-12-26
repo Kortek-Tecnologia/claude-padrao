@@ -106,6 +106,28 @@ jq '.permissions.ask = "x"' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local
 case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), "*) ;; *) echo "divergiu: ask que nao e lista no local calou o hook: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
 jq '.permissions = "x"' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
 case "$(conferir | jq -r .systemMessage)" in *"permissions.ask do .claude/settings.local.json sem Bash(git push *), "*) ;; *) echo "divergiu: permissions que nao e objeto no local calou o hook: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+# hook confirmar-push no lugar da regra de push: cala só a de push e só da ferramenta que o matcher pega
+sem_push() { jq --arg m "$1" --arg c "$2" '.permissions.ask -= ["Bash(git push *)", "PowerShell(git push *)"]
+  | .hooks.PreToolUse = [{matcher: $m, hooks: [{type: "command", command: $c}]}]' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"; }
+for m in 'Bash|PowerShell' '*' ''; do
+  sem_push "$m" 'node .claude/hooks/confirmar-push.js'
+  [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o push com o hook confirmar-push (matcher '$m'): $(conferir)"; FALHAS=$((FALHAS + 1)); }
+done
+sem_push Bash 'node .claude/hooks/confirmar-push.js'
+case "$(conferir | jq -r .systemMessage)" in *"settings.local.json sem PowerShell(git push *) (o padrao"*) ;; *) echo "divergiu: confirmar-push so no Bash calou o PowerShell: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+for m in Edit '('; do
+  sem_push "$m" 'node .claude/hooks/confirmar-push.js'
+  case "$(conferir | jq -r .systemMessage)" in *"settings.local.json sem Bash(git push *), PowerShell(git push *) (o padrao"*) ;; *) echo "divergiu: confirmar-push com matcher '$m' calou o push: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+done
+sem_push Bash 'node .claude/hooks/outro.js'
+case "$(conferir | jq -r .systemMessage)" in *"settings.local.json sem Bash(git push *), PowerShell(git push *) (o padrao"*) ;; *) echo "divergiu: outro hook calou o push: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+sem_push 'Bash|PowerShell' 'node .claude/hooks/confirmar-push.js'
+jq 'del(.permissions)' "$PROJ/.claude/settings.local.json" >"$PROJ/s" && mv "$PROJ/s" "$PROJ/.claude/settings.local.json"
+case "$(conferir | jq -r .systemMessage)" in *"settings.local.json sem Bash(gh pr merge *), Bash(gh api *merge*), PowerShell(gh pr merge *), PowerShell(gh api *merge*) (o padrao"*) ;; *) echo "divergiu: confirmar-push calou o merge: $(conferir)"; FALHAS=$((FALHAS + 1)) ;; esac
+# o hook no settings.json do projeto vale igual
+jq '.permissions.ask -= ["Bash(git push *)", "PowerShell(git push *)"]' "$PROJ/ask-local.bak" >"$PROJ/.claude/settings.local.json"
+jq '.hooks.PreToolUse = [{matcher: "Bash|PowerShell", hooks: [{type: "command", command: "node .claude/hooks/confirmar-push.js"}]}]' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
+[ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou o push com o hook no projeto: $(conferir)"; FALHAS=$((FALHAS + 1)); }
 cp "$PROJ/ask-local.bak" "$PROJ/.claude/settings.local.json"
 jq '.permissions.ask += ["Bash(rm *)"]' "$PROJ/ask.bak" >"$PROJ/.claude/settings.json"
 [ -z "$(conferir)" ] || { echo "divergiu: conferir-padrao acusou ask a mais no projeto: $(conferir)"; FALHAS=$((FALHAS + 1)); }

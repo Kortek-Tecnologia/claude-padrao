@@ -18,7 +18,9 @@
 #    modelo (o projeto pode ter mais) e o `outputStyle` igual ao do modelo; o `outputStyle` do
 #    settings.local.json é preferência pessoal e não é conferido. As regras de `permissions.ask`
 #    de modelos/settings.local.json (push e merge) no settings.local.json ou no do projeto: no
-#    pessoal elas não seguem para a sessão na nuvem, que travaria esperando a resposta.
+#    pessoal elas não seguem para a sessão na nuvem, que travaria esperando a resposta. A de
+#    `git push` também passa com um hook PreToolUse `confirmar-push` na mesma ferramenta: ele
+#    olha o destino, o que a regra não faz, e pergunta só no push que importa.
 # 2. Global limpo: ~/.claude/settings.json só com permissions.defaultMode,
 #    skipDangerousModePermissionPrompt, autoMode (o que o usuário decidiu manter: só
 #    vale no global), permissions.deny e sandbox (o que o usuário nega ou isola em toda
@@ -132,6 +134,11 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
     and ([.[] | if type == "object" then keys[] else "?" end] - ["effortLevel"] | length) == 0;
   # números do ID do modelo: claude-opus-5-6 -> [5,6]
   def versao: [scan("[0-9]+") | tonumber];
+  # regras de push que um hook PreToolUse `confirmar-push` destes settings cobre, por ferramenta
+  def push_no_hook: . as $s | ["Bash", "PowerShell"] | map(. as $f
+    | select(try ([$s.hooks.PreToolUse[] | select([.hooks[].command | strings | contains("confirmar-push")] | any)
+        | (.matcher // "") as $m | $m == "" or $m == "*" or ($f | test("^(" + $m + ")$"))] | any) catch false)
+    | "\(.)(git push *)");
   # `env` do global: fora a variável do Code Mode, cada nome é chave fora do padrão
   def env_fora: if type == "object"
     then keys - ["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"] | map("env." + .) else ["env"] end;
@@ -204,7 +211,8 @@ saida=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -Rrn --arg raiz "$raiz" '
   (if $ML then
     (($ML.permissions.ask // [])
       - (try ($L.permissions.ask | if type == "array" then . else [] end) catch [])
-      - (try ($P.permissions.ask | if type == "array" then . else [] end) catch []))
+      - (try ($P.permissions.ask | if type == "array" then . else [] end) catch [])
+      - ($L | push_no_hook) - ($P | push_no_hook))
     | select(length > 0)
     | "permissions.ask do .claude/settings.local.json sem \(join(", ")) (o padrao pergunta antes de push e merge)"
   else empty end),
