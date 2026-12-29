@@ -1,7 +1,9 @@
 # carregado pelo scripts/testar.sh (mesmo shell): verificar.sh: verificação do projeto no fim do turno
 # Sem PADRAO_VERIFICACAO, desligado ou fora do git, sai calado; árvore igual à da abertura ou à
 # do último verde, não roda; mudou e falhou, exit 2 com a saída no stderr, até a 3ª falha da
-# sessão, que solta com systemMessage; sessão nova recomeça a contagem.
+# sessão, que solta com systemMessage; sessão nova recomeça a contagem. Documentação e commit do
+# que já foi verificado não contam como mudança; a mesma árvore não roda duas vezes (falhou ou
+# não terminou); verde que levou mais de 60 s avisa.
 VR=$(mktemp -d)
 VM=$(mktemp -d)
 VH="$PWD/$D/verificar.sh"
@@ -59,15 +61,22 @@ printf 'c\n' >>"$VR/a.txt"
 zera; vfy s1 "$ruim ; $ok"
 { [ "$vc" = 2 ] && [ "$(grep -c ruim "$VM/rodou")" = 1 ] && [ "$(grep -c ok "$VM/rodou")" = 0 ]; } || diverge "falha nao parou no primeiro comando"
 case "$ve" in *"falhou em \`echo quebrou"*"tentativa 1 de 3"*quebrou*) ;; *) diverge "stderr sem o motivo e a saida" ;; esac
+# a mesma árvore que falhou não roda de novo: o turno fecha calado e a conta não sobe
+zera; vfy s1 "$ruim"
+{ [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ] && [ "$(cat "$VR/.git/padrao-verificacao/tentativas.s1")" = 1 ]; } || diverge "arvore que ja falhou rodou de novo"
+printf 'c2\n' >>"$VR/a.txt"
 zera; vfy s1 "$ruim"
 [ "$vc" = 2 ] || diverge "segunda falha nao devolveu o turno"
+printf 'c3\n' >>"$VR/a.txt"
 zera; vfy s1 "$ruim"
 { [ "$vc" = 0 ] && case "$vo" in *systemMessage*"3 vezes"*) true ;; *) false ;; esac && printf '%s' "$vo" | jq -e . >/dev/null; } || diverge "terceira falha nao soltou com systemMessage valido"
+printf 'c4\n' >>"$VR/a.txt"
 zera; vfy s1 "$ruim"
 { [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ]; } || diverge "depois de desistir rodou de novo"
 # sessão nova recomeça; o verde zera as tentativas
 zera; vfy s2 "$ruim"
 [ "$vc" = 2 ] || diverge "sessao nova nao recomecou a contagem"
+printf 'c5\n' >>"$VR/a.txt"
 zera; vfy s2 "$ok"
 { [ "$vc" = 0 ] && rodou && [ ! -f "$VR/.git/padrao-verificacao/tentativas.s2" ]; } || diverge "verde nao zerou as tentativas"
 # a base é da sessão: outra sessão que abre depois não esconde a mudança desta
@@ -91,12 +100,102 @@ sp() { vo=$(printf '%s\n' "$1" | CLAUDE_PROJECT_DIR="$VR" PADRAO_VERIFICACAO="$r
 printf 'h\n' >>"$VR/a.txt"
 sp '{"session_id": "s6", "hook_event_name": "Stop"}'
 { [ "$vc" = 2 ] && [ -f "$VR/.git/padrao-verificacao/tentativas.s6" ]; } || diverge "session_id com espaco nao foi lido"
-for i in 1 2 3 4; do sp '{"hook_event_name":"Stop"}'; done
+for i in 1 2 3 4; do printf '%s\n' "$i" >>"$VR/a.txt"; sp '{"hook_event_name":"Stop"}'; done
 [ "$vc" = 0 ] || diverge "sem session_id o teto de 3 nao valeu"
+# documentação não é mudança: .md alterado e .md novo não rodam; código junto, roda
+zera; vfy d1 "$ok" inicio
+printf 'doc\n' >"$VR/LEIA.md"
+mkdir -p "$VR/docs"
+printf 'doc\n' >"$VR/docs/Guia.MD"
+printf 'doc\n' >"$VR/docs/a.mdx"
+printf 'doc\n' >"$VR/docs/b.rst"
+printf 'doc\n' >"$VR/docs/c.adoc"
+zera; vfy d1 "$ok"
+{ [ "$vc" = 0 ] && ! rodou; } || diverge "mudanca so de documentacao rodou"
+printf 'i\n' >>"$VR/a.txt"
+zera; vfy d1 "$ok"; rodou || diverge "codigo junto da documentacao nao rodou"
+# commit do que já foi verificado (arquivo alterado, novo e apagado) não roda de novo
+printf 'x\n' >"$VR/outro.txt"
+git -C "$VR" add -A 2>/dev/null
+git -C "$VR" commit -q -m meio
+zera; vfy c1 "$ok" inicio
+printf 'j\n' >>"$VR/a.txt"
+printf 'n\n' >"$VR/criado.txt"
+rm -f "$VR/outro.txt"
+zera; vfy c1 "$ok"; rodou || diverge "alterado, novo e apagado nao rodou"
+git -C "$VR" add -A 2>/dev/null
+git -C "$VR" commit -q -m trabalho
+zera; vfy c1 "$ok"
+{ [ "$vc" = 0 ] && ! rodou; } || diverge "commit do que ja foi verificado rodou de novo"
+# arquivo apagado conta como mudança
+rm -f "$VR/criado.txt"
+zera; vfy c1 "$ok"; rodou || diverge "arquivo apagado nao rodou"
+# renome verificado e depois commitado não roda de novo (o git não pode esconder o nome antigo)
+mv "$VR/novo.txt" "$VR/renomeado.txt"
+zera; vfy c1 "$ok"; rodou || diverge "renome nao rodou"
+git -C "$VR" add -A 2>/dev/null
+git -C "$VR" commit -q -m renome
+zera; vfy c1 "$ok"
+{ [ "$vc" = 0 ] && ! rodou; } || diverge "commit do renome ja verificado rodou de novo"
+# sessão sem base (a chave entrou com ela aberta): o turno que edita e commita roda, e o
+# seguinte que edita e commita também
+printf 'r\n' >>"$VR/a.txt"
+git -C "$VR" commit -q -a -m semb1
+zera; vfy b1 "$ok"; rodou || diverge "sem base, o primeiro turno com commit nao rodou"
+printf 'r2\n' >>"$VR/a.txt"
+git -C "$VR" commit -q -a -m semb2
+zera; vfy b1 "$ok"; rodou || diverge "sem base, o segundo turno com commit nao rodou"
+zera; vfy b1 "$ok"
+! rodou || diverge "sem base, a arvore igual rodou de novo"
+# sessão na subpasta do repositório vê a mudança de fora dela
+mkdir -p "$VR/sub"
+printf 's\n' >"$VR/sub/s.txt"
+VRAIZ=$VR
+VR="$VRAIZ/sub"; zera; vfy p1 "$ok" inicio
+printf 'k\n' >>"$VRAIZ/a.txt"
+zera; vfy p1 "$ok"; rodou || diverge "da subpasta, a mudanca na raiz nao rodou"
+zera; vfy p1 "$ok"
+! rodou || diverge "da subpasta, a arvore igual rodou de novo"
+printf 'k2\n' >>"$VRAIZ/a.txt"
+zera; vfy p1 "$ok"; rodou || diverge "da subpasta, a segunda mudanca no mesmo arquivo da raiz nao rodou"
+printf 'n\n' >"$VRAIZ/na-raiz.txt"
+zera; vfy p1 "$ok"; rodou || diverge "da subpasta, o arquivo novo na raiz nao rodou"
+VR=$VRAIZ
+# verificação que não termina (o hook morre no meio, como no limite de 10 min): a mesma árvore
+# não roda de novo, avisa uma vez e conta como tentativa
+printf 'l\n' >>"$VR/a.txt"
+morre="echo m >>'$VM/rodou' && kill -9 \$PPID"
+zera; vfy m1 "$morre"
+{ rodou && [ "$(sed -n 2p "$VR/.git/padrao-verificacao/tentada.m1")" = rodando ]; } || diverge "hook morto no meio nao deixou a tentativa anotada"
+zera; vfy m1 "$ok"
+{ [ "$vc" = 0 ] && ! rodou && case "$vo" in *systemMessage*"nao terminou"*) true ;; *) false ;; esac && printf '%s' "$vo" | jq -e . >/dev/null; } || diverge "verificacao que nao terminou rodou de novo ou nao avisou"
+{ [ "$(cat "$VR/.git/padrao-verificacao/tentativas.m1")" = 1 ]; } || diverge "verificacao que nao terminou nao contou como tentativa"
+zera; vfy m1 "$ok"
+{ [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ]; } || diverge "verificacao que nao terminou avisou duas vezes"
+# a que não terminou e deixou arquivo na árvore também não roda no turno seguinte
+printf 'l1\n' >>"$VR/a.txt"
+zera; vfy m2 "echo sobra >'$VR/sobra.tmp' && $morre"
+zera; vfy m2 "$ok"
+{ [ "$vc" = 0 ] && ! rodou && case "$vo" in *"nao terminou"*) true ;; *) false ;; esac; } || diverge "a que nao terminou e deixou arquivo rodou de novo"
+zera; vfy m2 "$ok"
+{ [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ]; } || diverge "a que deixou arquivo avisou duas vezes"
+printf 'l2\n' >>"$VR/a.txt"
+zera; vfy m1 "$ok"
+{ [ "$vc" = 0 ] && rodou && [ ! -f "$VR/.git/padrao-verificacao/tentada.m1" ]; } || diverge "depois de mudar o codigo, a que nao terminou nao rodou"
+# verde lento (mais de 60 s pelo relógio: um `date` falso na frente do PATH) avisa; rápido, calado
+mkdir -p "$VM/bin"
+printf '#!/bin/sh\nif [ -f "%s/t" ]; then echo 1100; else : >"%s/t"; echo 1000; fi\n' "$VM" "$VM" >"$VM/bin/date"
+chmod +x "$VM/bin/date"
+printf 'o\n' >>"$VR/a.txt"
+zera; PATH="$VM/bin:$PATH" vfy m1 "$ok"
+{ [ "$vc" = 0 ] && rodou && case "$vo" in *systemMessage*"levou 100 s"*) true ;; *) false ;; esac && printf '%s' "$vo" | jq -e . >/dev/null; } || diverge "verde lento nao avisou"
+printf 'q\n' >>"$VR/a.txt"
+zera; vfy m1 "$ok"
+{ [ "$vc" = 0 ] && rodou && [ -z "$vo" ]; } || diverge "verde rapido avisou"
 # o hooks.json: Stop com 600 s e continue; a base no SessionStart, com o clear
 jq -e '[.hooks.Stop[].hooks[] | select(.command | test("verificar.sh\"$")) | select(.timeout == 600 and .onFailure == "continue")] | length == 1' hooks/hooks.json >/dev/null ||
   diverge "hooks.json sem o Stop da verificacao (600 s, continue)"
 jq -e '[.hooks.SessionStart[] | select(.matcher | test("clear")) | .hooks[] | select(.command | test("verificar.sh\" inicio$"))] | length == 1' hooks/hooks.json >/dev/null ||
   diverge "hooks.json sem a base da verificacao no SessionStart"
 rm -rf "$VR" "$VM" "$VN"
-unset VR VM VN VH VD vo vc ve ok ruim gera
+unset VR VM VN VH VD vo vc ve ok ruim gera morre VRAIZ

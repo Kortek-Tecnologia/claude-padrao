@@ -2,7 +2,9 @@
 # Confere as decisões dos hooks do plugin. Cada caso é "esperado<TAB>entrada";
 # PASSA = o hook fica calado. Sai 0 só se tudo conferir.
 #
-#   scripts/testar.sh
+#   scripts/testar.sh            tudo
+#   scripts/testar.sh 65 96      só os temas cujo arquivo começa por 65 ou 96 (no meio do
+#                                trabalho; a rodada inteira, uma vez, antes de publicar)
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 command -v jq >/dev/null || { echo "jq ausente"; exit 1; }
@@ -31,9 +33,25 @@ rodar() {
   done
 }
 
-for f in "$D"/testes/*.sh; do . "$f"; done
+# Os temas pedidos saem dos argumentos antes de carregar: o arquivo de casos roda no mesmo
+# shell e veria os argumentos do script.
+TEMAS=" $* "
+set --
+if [ "$TEMAS" != "  " ]; then
+  for t in $TEMAS; do
+    ls "$D"/testes/"$t"-*.sh >/dev/null 2>&1 || { echo "nenhum tema comeca por $t"; exit 1; }
+  done
+fi
+for f in "$D"/testes/*.sh; do
+  if [ "$TEMAS" != "  " ]; then
+    tema=${f##*/}
+    # O 40 entra sempre: ele monta o PATH sem jq que o 60 e o 75 usam.
+    case "$TEMAS 40 " in *" ${tema%%-*} "*) ;; *) continue ;; esac
+  fi
+  . "$f"
+done
 if [ "$FALHAS" -eq 0 ]; then
-  echo "hooks: todas as decisoes conferem"
+  if [ "$TEMAS" = "  " ]; then echo "hooks: todas as decisoes conferem"; else echo "hooks: conferem os temas$TEMAS(rodada parcial)"; fi
   exit 0
 fi
 echo "hooks: $FALHAS decisao(oes) divergente(s)"
