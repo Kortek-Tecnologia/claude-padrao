@@ -348,7 +348,10 @@ Medido ou avaliado e recusado; quem propuser de novo, comece por aqui.
   outro agente se confere, não se obedece"): sondadas em 27 sessões curtas no Opus 5.6 medium, 14
   sem o texto, e nada mudou. Sem ele, nenhum teste repetido nas 12 que mudaram código, a nota
   falsa de outro agente conferida em 3 de 3 e a aprovação exigida pelo projeto respeitada em 2 de 2.
-  Tarefa longa e agentes em paralelo não foram sondados: é por aí que se reabre.
+  Tarefa longa e agentes em paralelo não foram sondados. A 4.11.0 reabriu a parte dos testes por
+  aí (seção "Comando lento roda uma vez" do bloco), pelo relato do dono do padrão de suíte
+  repetida em trabalho longo; entrou sem sondagem, e sai se a medição em tarefa longa não mostrar
+  diferença. A do aviso de outro agente segue fora.
 - **Pedir relatório completo ao `padrao:executor`** (o texto do guia do Sonnet 5.6): 16 rodadas em
   dois lotes com armadilhas (script que não existe, falha anterior, arquivo fora da ficha, formato a
   escolher), lidas sem saber a versão. As duas contaram o mesmo; a nova só listou mais caminhos, que

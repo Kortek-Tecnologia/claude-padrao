@@ -1,4 +1,4 @@
-<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.8.0; edite no plugin, não aqui -->
+<!-- padrao:inicio — gerado pelo plugin padrao (/padrao:aplicar), modelo 4.11.0; edite no plugin, não aqui -->
 ## Claude Code: padrão do projeto
 
 Configuração só no projeto (`.claude/settings.json` time, `.claude/settings.local.json`
@@ -42,7 +42,24 @@ recusar vira regra em `docs/agente/criterio-visual.md`, que o crítico lê.
 
 Mais de 10 minutos: previsão ao começar, uma linha a cada parte nova e `PushNotification` ao
 terminar, travar ou parar numa confirmação (push, merge): sem o aviso, a sessão já ficou mais de duas
-horas parada num push. Espera de CI ou build de mais de 2 minutos vai em segundo plano.
+horas parada num push.
+
+### Comando lento roda uma vez
+
+Teste, build e suíte custam minutos por rodada: repetir o que já passou é o que mais alonga a sessão.
+
+- **No meio do trabalho, só o teste que a mudança afeta** (script sem filtro: crie o filtro antes).
+  A suíte inteira roda uma vez, no fim; depois, só o que falhou. Sem rodada de base antes de mexer:
+  ela só serve se algo falhar. Para provar a correção de um bug, só o teste novo no código antigo,
+  uma vez.
+- **Checagens que não dependem uma da outra rodam juntas**, na mesma chamada; a que falhar sob
+  carga, rode de novo sozinha.
+- **Script novo:** um caso, com `timeout` curto, antes da rodada inteira.
+- **Mais de 1 minuto (suíte, build, CI, deploy) vai em segundo plano**, e o trabalho segue; sem
+  `&` + `wait` em primeiro plano. Espere por condição, não por `sleep` fixo, e não edite arquivo
+  que um teste em andamento usa.
+- **Edição, teste lento e commit não vão no mesmo comando:** commit só depois de ler o resultado.
+- **Lote em paralelo:** cada subagent verifica só o que é do lote; a suíte inteira é da sessão.
 
 ### Ao encerrar: pergunta com opções, não pendência em aberto
 
