@@ -39,7 +39,8 @@
             "type": "command",
             "shell": "bash",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/verificar.sh\"",
-            "timeout": 600,
+            "timeout": 1800,
+            "asyncRewake": true,
             "statusMessage": "Verificação do projeto",
             "onFailure": "continue"
           }

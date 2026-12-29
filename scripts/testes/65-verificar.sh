@@ -1,9 +1,9 @@
 # carregado pelo scripts/testar.sh (mesmo shell): verificar.sh: verificação do projeto no fim do turno
 # Sem PADRAO_VERIFICACAO, desligado ou fora do git, sai calado; árvore igual à da abertura ou à
 # do último verde, não roda; mudou e falhou, exit 2 com a saída no stderr, até a 3ª falha da
-# sessão, que solta com systemMessage; sessão nova recomeça a contagem. Documentação e commit do
+# sessão, que manda avisar o usuário e desiste; sessão nova recomeça a contagem. Documentação e commit do
 # que já foi verificado não contam como mudança; a mesma árvore não roda duas vezes (falhou ou
-# não terminou); verde que levou mais de 60 s avisa.
+# não terminou); com outra verificação da sessão viva, não roda.
 VR=$(mktemp -d)
 VM=$(mktemp -d)
 VH="$PWD/$D/verificar.sh"
@@ -69,7 +69,7 @@ zera; vfy s1 "$ruim"
 [ "$vc" = 2 ] || diverge "segunda falha nao devolveu o turno"
 printf 'c3\n' >>"$VR/a.txt"
 zera; vfy s1 "$ruim"
-{ [ "$vc" = 0 ] && case "$vo" in *systemMessage*"3 vezes"*) true ;; *) false ;; esac && printf '%s' "$vo" | jq -e . >/dev/null; } || diverge "terceira falha nao soltou com systemMessage valido"
+{ [ "$vc" = 2 ] && case "$ve" in *"3 vezes"*"Avise o usuario"*) true ;; *) false ;; esac; } || diverge "terceira falha nao acordou o Claude com a desistencia"
 printf 'c4\n' >>"$VR/a.txt"
 zera; vfy s1 "$ruim"
 { [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ]; } || diverge "depois de desistir rodou de novo"
@@ -85,12 +85,14 @@ printf 'd\n' >>"$VR/a.txt"
 zera; vfy s4 "$ok" inicio
 zera; vfy s3 "$ok"
 rodou || diverge "a base de outra sessao escondeu a mudanca"
-# o que a verificação gera fora do .gitignore não a faz rodar de novo
+# o verde vale para a árvore de antes: o que muda enquanto a verificação roda (aqui, um arquivo
+# que ela gera) roda mais uma vez, e só uma
 printf 'e\n' >>"$VR/a.txt"
 gera="echo g >'$VR/gerado.txt' && echo ok >>'$VM/rodou'"
 zera; vfy s3 "$gera"; rodou || diverge "verificacao que gera arquivo nao rodou"
+zera; vfy s3 "$gera"; rodou || diverge "o que mudou enquanto a verificacao rodava saiu como verificado"
 zera; vfy s3 "$gera"
-! rodou || diverge "o arquivo que a verificacao gerou a fez rodar de novo"
+! rodou || diverge "o arquivo que a verificacao gerou a fez rodar pela terceira vez"
 # comando que o sh não acha: falha como qualquer outra
 printf 'f\n' >>"$VR/a.txt"
 zera; vfy s5 "./nao-existe.ps1"
@@ -168,7 +170,7 @@ morre="echo m >>'$VM/rodou' && kill -9 \$PPID"
 zera; vfy m1 "$morre"
 { rodou && [ "$(sed -n 2p "$VR/.git/padrao-verificacao/tentada.m1")" = rodando ]; } || diverge "hook morto no meio nao deixou a tentativa anotada"
 zera; vfy m1 "$ok"
-{ [ "$vc" = 0 ] && ! rodou && case "$vo" in *systemMessage*"nao terminou"*) true ;; *) false ;; esac && printf '%s' "$vo" | jq -e . >/dev/null; } || diverge "verificacao que nao terminou rodou de novo ou nao avisou"
+{ [ "$vc" = 2 ] && ! rodou && case "$ve" in *"nao terminou"*"Avise o usuario"*) true ;; *) false ;; esac; } || diverge "verificacao que nao terminou rodou de novo ou nao avisou"
 { [ "$(cat "$VR/.git/padrao-verificacao/tentativas.m1")" = 1 ]; } || diverge "verificacao que nao terminou nao contou como tentativa"
 zera; vfy m1 "$ok"
 { [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ]; } || diverge "verificacao que nao terminou avisou duas vezes"
@@ -176,25 +178,48 @@ zera; vfy m1 "$ok"
 printf 'l1\n' >>"$VR/a.txt"
 zera; vfy m2 "echo sobra >'$VR/sobra.tmp' && $morre"
 zera; vfy m2 "$ok"
-{ [ "$vc" = 0 ] && ! rodou && case "$vo" in *"nao terminou"*) true ;; *) false ;; esac; } || diverge "a que nao terminou e deixou arquivo rodou de novo"
+{ [ "$vc" = 2 ] && ! rodou && case "$ve" in *"nao terminou"*) true ;; *) false ;; esac; } || diverge "a que nao terminou e deixou arquivo rodou de novo"
 zera; vfy m2 "$ok"
 { [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ]; } || diverge "a que deixou arquivo avisou duas vezes"
 printf 'l2\n' >>"$VR/a.txt"
 zera; vfy m1 "$ok"
 { [ "$vc" = 0 ] && rodou && [ ! -f "$VR/.git/padrao-verificacao/tentada.m1" ]; } || diverge "depois de mudar o codigo, a que nao terminou nao rodou"
-# verde lento (mais de 60 s pelo relógio: um `date` falso na frente do PATH) avisa; rápido, calado
-mkdir -p "$VM/bin"
-printf '#!/bin/sh\nif [ -f "%s/t" ]; then echo 1100; else : >"%s/t"; echo 1000; fi\n' "$VM" "$VM" >"$VM/bin/date"
-chmod +x "$VM/bin/date"
+# outra verificação da sessão ainda rodando (processo vivo, começou agora): não roda, não conta
+# e deixa a marca; processo vivo de número reaproveitado (começou há mais que o timeout): não terminou
 printf 'o\n' >>"$VR/a.txt"
-zera; PATH="$VM/bin:$PATH" vfy m1 "$ok"
-{ [ "$vc" = 0 ] && rodou && case "$vo" in *systemMessage*"levou 100 s"*) true ;; *) false ;; esac && printf '%s' "$vo" | jq -e . >/dev/null; } || diverge "verde lento nao avisou"
+printf 'x\nrodando\n%s\n%s\n' "$$" "$(date +%s)" >"$VR/.git/padrao-verificacao/tentada.v1"
+zera; vfy v1 "$ok"
+{ [ "$vc" = 0 ] && ! rodou && [ -z "$vo" ] && [ -e "$VR/.git/padrao-verificacao/outra.v1" ] && [ ! -e "$VR/.git/padrao-verificacao/tentativas.v1" ]; } || diverge "com outra verificacao viva, rodou ou contou"
+printf 'x\nrodando\n%s\n1\n' "$$" >"$VR/.git/padrao-verificacao/tentada.v1"
+zera; vfy v1 "$ok"
+{ [ "$vc" = 2 ] && ! rodou && case "$ve" in *"nao terminou"*) true ;; *) false ;; esac; } || diverge "processo vivo mais velho que o timeout nao contou como nao terminou"
+rm -f "$VR/.git/padrao-verificacao/tentada.v1" "$VR/.git/padrao-verificacao/outra.v1" "$VR/.git/padrao-verificacao/tentativas.v1"
+# de verdade: o hook chamado de dentro da verificação (outro fim de turno da mesma sessão) não
+# roda a segunda, e o número de processo anotado é o do hook que está rodando
+printf '{"session_id":"v2"}\n' >"$VM/entrada"
+printf 'echo fora >>"%s/rodou"\nCLAUDE_PROJECT_DIR="%s" PADRAO_VERIFICACAO="echo dentro >>%s/rodou" sh "%s" <"%s/entrada"\n' "$VM" "$VR" "$VM" "$VH" "$VM" >"$VM/dentro.sh"
+zera; vfy v2 "sh '$VM/dentro.sh'"
+{ [ "$vc" = 0 ] && [ "$(grep -c fora "$VM/rodou")" = 1 ] && [ "$(grep -c dentro "$VM/rodou")" = 0 ]; } || diverge "duas verificacoes da mesma sessao rodaram ao mesmo tempo"
+# outro turno fechou enquanto ela rodava (a marca) e mudou o código: roda de novo no mesmo
+# processo, e o fim de turno seguinte não roda
+printf 'p\n' >>"$VR/a.txt"
+printf '[ -e "%s/ja" ] || { : >"%s/ja"; echo meio >>"%s/a.txt"; : >"%s/.git/padrao-verificacao/outra.v3"; }\necho ok >>"%s/rodou"\n' "$VM" "$VM" "$VR" "$VR" "$VM" >"$VM/meio.sh"
+zera; vfy v3 "sh '$VM/meio.sh'"
+{ [ "$vc" = 0 ] && [ "$(grep -c ok "$VM/rodou")" = 2 ] && [ ! -e "$VR/.git/padrao-verificacao/outra.v3" ]; } || diverge "o que mudou com outro turno no meio nao rodou de novo no mesmo processo"
+zera; vfy v3 "$ok"
+! rodou || diverge "depois da segunda rodada no mesmo processo, rodou de novo"
+# o código muda enquanto ela roda, sem outro fim de turno (sem a marca): o verde é o de antes, e
+# o fim de turno seguinte roda
 printf 'q\n' >>"$VR/a.txt"
-zera; vfy m1 "$ok"
-{ [ "$vc" = 0 ] && rodou && [ -z "$vo" ]; } || diverge "verde rapido avisou"
-# o hooks.json: Stop com 600 s e continue; a base no SessionStart, com o clear
-jq -e '[.hooks.Stop[].hooks[] | select(.command | test("verificar.sh\"$")) | select(.timeout == 600 and .onFailure == "continue")] | length == 1' hooks/hooks.json >/dev/null ||
-  diverge "hooks.json sem o Stop da verificacao (600 s, continue)"
+zera; vfy v3 "echo sem-marca >>'$VR/a.txt' && echo ok >>'$VM/rodou'"
+zera; vfy v3 "$ok"; rodou || diverge "edicao durante a verificacao, sem a marca, saiu como verificada"
+# falha com a marca: acorda o Claude e não fica marca para a rodada seguinte
+printf 'q2\n' >>"$VR/a.txt"
+zera; vfy v3 ": >'$VR/.git/padrao-verificacao/outra.v3' && $ruim"
+[ "$vc" = 2 ] || diverge "falha com a marca de outro turno nao acordou o Claude"
+# o hooks.json: Stop com 1800 s, continue e em segundo plano; a base no SessionStart, com o clear
+jq -e '[.hooks.Stop[].hooks[] | select(.command | test("verificar.sh\"$")) | select(.timeout == 1800 and .onFailure == "continue" and .asyncRewake == true)] | length == 1' hooks/hooks.json >/dev/null ||
+  diverge "hooks.json sem o Stop da verificacao (1800 s, continue, asyncRewake)"
 jq -e '[.hooks.SessionStart[] | select(.matcher | test("clear")) | .hooks[] | select(.command | test("verificar.sh\" inicio$"))] | length == 1' hooks/hooks.json >/dev/null ||
   diverge "hooks.json sem a base da verificacao no SessionStart"
 rm -rf "$VR" "$VM" "$VN"

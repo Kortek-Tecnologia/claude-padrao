@@ -8,6 +8,19 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.13.0 — 2026-12-29
+
+- **A verificação do fim do turno roda em segundo plano.** O turno fecha na hora, sem esperar o
+  `PADRAO_VERIFICACAO`; se ela falhar, o Claude é acordado com a saída e volta ao trabalho. Antes
+  a sessão ficava parada até a verificação terminar (num projeto, 200 minutos em 14 dias).
+- **Turno fechado não quer dizer verificação verde:** o resultado chega depois. Se ela falhar três
+  vezes seguidas, ou não terminar, o Claude é acordado para avisar que o código ficou sem verde.
+- Se outro turno fechar enquanto ela ainda roda, não começa uma segunda: a que está rodando
+  confere de novo, ao terminar, o que mudou no meio. O verde vale só para o código de quando ela
+  começou. O limite do hook passa de 10 para 30 minutos.
+- Sai o aviso de verificação lenta da 4.12.0: sem a espera, ele perdeu o motivo. Em `claude -p` a
+  verificação é cancelada quando a sessão encerra: lá, rode-a no próprio roteiro.
+
 ## 4.12.0 — 2026-12-29
 
 - **A verificação do fim do turno deixa de repetir.** Num projeto com `PADRAO_VERIFICACAO` de 6 a

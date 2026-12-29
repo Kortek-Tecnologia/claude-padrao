@@ -67,11 +67,11 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
 - Verificação do projeto: se o projeto tem comando de lint, tipos, teste ou validação que termina
   em menos de 1 minuto (`tsc --noEmit`, `ruff check`, `pytest tests/unit`, `make smoke`), ponha uma linha no
   plano propondo `env.PADRAO_VERIFICACAO` no `.claude/settings.json` com ele — um ou mais,
-  separados por `;`, sem aspas. O hook do plugin o roda no fim do turno que mudou código e
-  devolve o turno ao Claude se falhar; o `/padrao:medir` o conta como verificação antes do
-  commit. Ele roda a cada turno que muda código: a suíte inteira, ou o que leva mais de 1 minuto,
-  fica fora (vai para o CI; num projeto, a suíte de 6 a 10 min ali custou 200 min de espera em 14
-  dias). Sem a chave, nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
+  separados por `;`, sem aspas. O hook do plugin o roda em segundo plano no fim do turno que mudou
+  código e acorda o Claude se falhar; o `/padrao:medir` o conta como verificação antes do
+  commit. Ele roda a cada turno que muda código, e o resultado chega depois de o turno fechar: a
+  suíte inteira, ou o que leva mais de 1 minuto, fica fora (vai para o CI; ela disputa a máquina
+  com o turno seguinte). Sem a chave, nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
   `Makefile`). Projeto de marketplace antigo: tire
   `enabledPlugins["padrao@padrao"]`, `enabledPlugins["padrao@kortek-tools"]`,
   `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum
