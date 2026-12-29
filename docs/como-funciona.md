@@ -22,7 +22,7 @@ flowchart LR
 
 | Caminho | Papel |
 |---|---|
-| `hooks/hooks.json` | os sete hooks, todos `shell: bash`, timeout de 10 s (abertura, base da verificação e trava de leitura, 30 s; a verificação, 600 s). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes, na verificação e na compactação (falhou, o commit, o fim do turno ou a compactação segue); a abertura não leva a chave. Nos outros ela vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
+| `hooks/hooks.json` | os sete hooks, todos `shell: bash`, timeout de 10 s (abertura, base da verificação e trava de leitura, 30 s; a verificação, 1800 s, em segundo plano com `asyncRewake`). `onFailure: "block"` nas duas travas (falhou, bloqueia); `"continue"` nos lembretes, na verificação e na compactação (falhou, o commit, o fim do turno ou a compactação segue); a abertura não leva a chave. Nos outros ela vai escrita porque no Code Mode o hook que falha sem ela recusa a chamada |
 | `skills/aplicar/modelos/` | **fonte única** do padrão: o `aplicar` grava a partir dela e o hook de abertura compara com ela |
 | `scripts/py.sh` | acha `python3`, `python` ou `py` 3.9+ e roda com `-I`; o atalho da Store (`WindowsApps`) fica por último, porque abre o dobro de devagar |
 | `agents/*.md` | os que só leem têm `tools` fechado; coletor e leitor, `autoCompactWindow: 100000`; `maxTurns` (coletor e leitor 30, revisor 40, executor 100, crítico 25): ao chegar nele o agente para e devolve o que tem |
@@ -260,29 +260,44 @@ sessão principal fecha.
 - **A mesma árvore não roda duas vezes:** a impressão da tentativa é gravada antes de rodar
   (`tentada.<sessão>`, estado `rodando`). Falhou e o Claude não mudou o código (a falha já
   existia), o turno fecha. `rodando` que sobra no turno seguinte é verificação que não terminou
-  (o Claude Code abandona o hook aos 10 min, ou o usuário interrompeu): conta como falha, avisa
-  uma vez por `systemMessage`, não roda naquele turno (mesmo com a árvore mudada: a verificação
-  morta costuma deixar arquivo para trás) e só roda de novo com código novo depois dele. Antes ela rodava a cada turno, e
-  o turno só de conversa esperava os 10 min.
-- **Verde lento avisa:** mais de 60 s entre o começo e o fim, `systemMessage` mandando deixar no
-  `PADRAO_VERIFICACAO` o que fecha em menos de 1 min. Não corta: o projeto decide. Não visto pelo
-  hook: o teste que o Claude já rodou no meio do turno roda de novo no fim.
+  (o Claude Code abandona o hook no timeout, ou a sessão fechou; o processo anotado em
+  `tentada` já não existe): conta como falha, acorda o Claude uma vez para avisar, não roda naquele
+  turno (mesmo com a árvore mudada: a verificação morta costuma deixar arquivo para trás) e só
+  roda de novo com código novo depois dele. Antes ela rodava a cada turno.
+- **Em segundo plano** (4.13.0, `asyncRewake` no `hooks.json`): o turno fecha sem esperar o hook,
+  e a saída 2 acorda o Claude com o stderr. Esperando, a suíte de 6 a 10 min custou os 200 min
+  acima; a 4.12.0 só cortava as repetições. Sondado com `claude -p --input-format stream-json`
+  (a sessão segue aberta enquanto a entrada não fecha), no Haiku: num plugin de brinquedo, o
+  resultado do turno saiu antes de o hook terminar e a saída 2 acordou a sessão; com este
+  plugin, o turno fechou em 1 s, a verificação de 8 s falhou e o Claude voltou 3 s depois com a
+  saída. Não sondado: a interface interativa. A documentação diz que o `timeout` vale no
+  `asyncRewake` e que `systemMessage` de hook em segundo plano vai ao Claude no turno seguinte,
+  não ao usuário: por isso saiu o aviso de verde lento da 4.12.0.
+- **Uma por vez:** o segundo `Stop` da sessão abre outro processo do hook enquanto o primeiro
+  roda (sondado). O que acha `rodando` com o processo vivo (`kill -0` no número anotado, visto de
+  outra árvore de processos no Git Bash; começou há menos que o timeout, contra número
+  reaproveitado) sai e deixa a marca `outra.<sessão>`; a verificação que termina verde com a marca
+  e a árvore mudada roda de novo no mesmo processo, até 3 rodadas.
+- **O verde é da árvore de antes de rodar:** a impressão de depois incluiria o que o turno
+  seguinte editou enquanto ela rodava (com o turno bloqueado isso não acontecia), e código não
+  verificado sairia como visto. O preço: a verificação que gera arquivo fora do `.gitignore` roda
+  uma vez a mais. Não visto pelo hook: o teste que o Claude já rodou no meio do
+  turno roda de novo no fim; e o código que o turno seguinte muda enquanto ela roda pode fazê-la
+  falhar pelo meio do caminho (o texto da falha avisa).
+- **Em `claude -p`** o Claude Code cancela o hook em segundo plano quando a sessão encerra: a
+  verificação não termina, e fica para o roteiro de quem chama.
 - **Falhou → exit 2**, com as últimas 80 linhas (até 8000 bytes) no stderr: o Claude Code
-  devolve o turno ao Claude (exit 1 só avisaria e encerraria). O texto manda não afrouxar teste
+  acorda o Claude com ele (exit 1 só avisaria). O texto manda não afrouxar teste
   e, se a falha já existia, dizer isso ao usuário. `stop_hook_active` não o cala: voltar ao
   trabalho é o propósito.
-- **Desiste na 3ª falha seguida da sessão**, com `systemMessage`, e não confere mais nela:
+- **Desiste na 3ª falha seguida da sessão**, acordando o Claude uma última vez para avisar o
+  usuário (como na que não terminou), e não confere mais nela:
   checagem que nunca passa (ou que já falhava antes) não prende a sessão. O verde zera a conta.
 - O estado mora em `.git/padrao-verificacao/` (base, tentativas e última tentativa por sessão; as
   de mais de 14 dias saem na abertura). Escrita de estado que falha solta o turno: sem gravar a contagem não
   há teto. Roda fora de sandbox, como todo hook (o artigo da Anthropic de 2026-12-16 o liga só
-  na nuvem por isso; no Windows nativo não há sandbox). Passou de 10 min, o Claude Code
-  abandona o hook e o turno fecha (no Windows o processo filho pode sobrar): verificação lenta
-  vai para o CI.
-- **Sondado** com `claude -p --plugin-dir .` num repositório de brinquedo: o turno que mudou a
-  árvore e quebrou a verificação voltou ao Claude, que corrigiu e fechou verde; o turno só de
-  pergunta não a rodou. O exit 2 devolveu o turno com o `onFailure: "continue"` do
-  `hooks.json`.
+  na nuvem por isso; no Windows nativo não há sandbox). Passou de 30 min, o Claude Code
+  abandona o hook (no Windows o processo filho pode sobrar): verificação lenta vai para o CI.
 
 ## Instrução da compactação — `instruir-compactacao.sh`
 

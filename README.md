@@ -148,7 +148,7 @@ o commit anterior (só mede; o hook de verificação do fim do turno é à parte
 | Lembrete da revisão | `git commit` da sessão principal com 200+ linhas de código | se não houve revisão na sessão, recusa uma vez e manda chamar o `padrao:revisor` |
 | Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar (plano, decisões, cada caminho de arquivo por extenso, última verificação, autorizações; no subagent, a tarefa e os fatos coletados); `/compact <foco>` vale sozinho |
 | Lembrete das pendências | fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto, recusa uma vez e manda só perguntar, com opções |
-| Verificação do projeto | fim de turno da sessão principal que mudou código (documentação e commit do que já foi verificado não contam) | roda o `env.PADRAO_VERIFICACAO`; falhou, devolve o turno ao Claude com a saída, até a 3ª falha seguida da sessão; a mesma árvore não roda duas vezes, e o verde que leva mais de 60 s avisa |
+| Verificação do projeto | fim de turno da sessão principal que mudou código (documentação e commit do que já foi verificado não contam) | roda o `env.PADRAO_VERIFICACAO` em segundo plano (o turno fecha sem esperar); falhou, acorda o Claude com a saída, até a 3ª falha seguida da sessão; a mesma árvore não roda duas vezes |
 | Status line | sempre | modelo, effort, contexto, limites e cache |
 
 Parte delas se desliga por projeto, menos a trava de leitura ([Configurar](#configurar)).
@@ -344,11 +344,13 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   valores do `env` (fora do git): vale apagá-lo depois de conferir a migração.
 - **Verificação no fim do turno, só com `PADRAO_VERIFICACAO`.** Roda o comando declarado com `sh -c`,
   fora de sandbox, só quando o código mudou desde a abertura ou desde o último verde
-  (documentação e commit do que já foi verificado não contam). Ela roda a cada turno assim:
-  declare o que fecha em menos de 1 min (lint, tipos, o teste rápido) e deixe a suíte inteira no
-  CI; verde que passou de 60 s avisa, e aos 10 min o Claude Code o abandona. Falhou, o Claude volta
-  ao trabalho; na 3ª falha seguida o hook desiste naquela sessão. A mesma árvore não roda duas
-  vezes, tenha falhado ou não terminado. Se o hook falhar, o turno fecha.
+  (documentação e commit do que já foi verificado não contam). Roda em segundo plano: o turno
+  fecha na hora e, se ela falhar, o Claude é acordado com a saída e volta ao trabalho; na 3ª falha
+  seguida o hook desiste naquela sessão e o Claude avisa. Turno fechado não quer dizer verificação
+  verde: o resultado chega depois, e o commit feito antes dele sai sem ela. Enquanto uma roda, não
+  começa outra, e a mesma árvore não roda duas vezes, tenha falhado ou não terminado. Ela disputa a máquina com o turno seguinte:
+  prefira o que fecha em menos de 1 min (lint, tipos, o teste rápido) e deixe a suíte inteira no
+  CI; aos 30 min o Claude Code a abandona. Em `claude -p` ela é cancelada quando a sessão encerra.
 - **Repositório de terceiros:** o `env` do `.claude/settings.json` pode desligar peças, inclusive
   o aviso de abertura, e o `PADRAO_VERIFICACAO` é comando que o hook roda; leia-o antes de abrir a sessão. **Achou um furo?** Relate em privado, como
   diz o [SECURITY.md](.github/SECURITY.md); não abra issue pública com o comando que passa pela trava.
