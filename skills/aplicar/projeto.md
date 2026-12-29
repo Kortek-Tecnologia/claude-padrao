@@ -64,12 +64,14 @@ Lido pelo `SKILL.md` desta skill antes de gravar no projeto.
   `env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING` (o Opus 5.6 as ignora);
   `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS` (o raciocínio conta nesse limite, e valor baixo corta o turno
   longo; valor alto posto de propósito: pergunte antes de tirar). O hook de abertura acusa cada uma.
-- Verificação do projeto: se o projeto tem comando de teste, build ou validação que termina em
-  poucos minutos (`npm test`, `pytest`, `scripts/validar.sh`, `make smoke`), ponha uma linha no
+- Verificação do projeto: se o projeto tem comando de lint, tipos, teste ou validação que termina
+  em menos de 1 minuto (`tsc --noEmit`, `ruff check`, `pytest tests/unit`, `make smoke`), ponha uma linha no
   plano propondo `env.PADRAO_VERIFICACAO` no `.claude/settings.json` com ele — um ou mais,
-  separados por `;`, sem aspas. O hook do plugin o roda no fim do turno que mudou a árvore e
+  separados por `;`, sem aspas. O hook do plugin o roda no fim do turno que mudou código e
   devolve o turno ao Claude se falhar; o `/padrao:medir` o conta como verificação antes do
-  commit. O que leva mais de alguns minutos fica fora (vai para o CI); sem a chave, nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
+  commit. Ele roda a cada turno que muda código: a suíte inteira, ou o que leva mais de 1 minuto,
+  fica fora (vai para o CI; num projeto, a suíte de 6 a 10 min ali custou 200 min de espera em 14
+  dias). Sem a chave, nada muda. Não invente comando: só o que o projeto já tem (README, CI, `package.json`,
   `Makefile`). Projeto de marketplace antigo: tire
   `enabledPlugins["padrao@padrao"]`, `enabledPlugins["padrao@kortek-tools"]`,
   `extraKnownMarketplaces.padrao` e `extraKnownMarketplaces.kortek-tools` (este só se nenhum

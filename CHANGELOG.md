@@ -8,6 +8,19 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.12.0 — 2026-12-29
+
+- **A verificação do fim do turno deixa de repetir.** Num projeto com `PADRAO_VERIFICACAO` de 6 a
+  10 minutos ela rodou 27 vezes em 14 dias (200 minutos de espera). Agora não roda quando o turno
+  só mexeu em documentação (`.md`, `.mdx`, `.rst`, `.adoc`), nem quando só commitou o que ela já
+  tinha visto, nem duas vezes na mesma árvore: a que falhou e o Claude não corrigiu fecha o turno,
+  e a que não terminou (limite de 10 minutos, ou interrompida) avisa uma vez e conta como falha.
+- **Verificação lenta avisa.** Verde que levou mais de 60 segundos sai com um aviso: ela roda a
+  cada turno que muda código, então o `PADRAO_VERIFICACAO` leva o que fecha em menos de 1 minuto
+  (lint, tipos, o teste rápido) e a suíte inteira vai para o CI. O `/padrao:aplicar` passa a
+  propor só comando desse tamanho. **Se o seu projeto declara a suíte inteira, troque.**
+- Para quem mexe no plugin: `bash scripts/testar.sh 65 96` roda só os temas pedidos.
+
 ## 4.11.0 — 2026-12-29
 
 **Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` mudou.

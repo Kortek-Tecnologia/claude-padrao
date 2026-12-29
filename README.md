@@ -148,7 +148,7 @@ o commit anterior (só mede; o hook de verificação do fim do turno é à parte
 | Lembrete da revisão | `git commit` da sessão principal com 200+ linhas de código | se não houve revisão na sessão, recusa uma vez e manda chamar o `padrao:revisor` |
 | Instrução da compactação | toda compactação, da sessão e dos subagents | diz ao resumo o que preservar (plano, decisões, cada caminho de arquivo por extenso, última verificação, autorizações; no subagent, a tarefa e os fatos coletados); `/compact <foco>` vale sozinho |
 | Lembrete das pendências | fim de turno da sessão principal | se a resposta termina com oferta ou pendência em aberto, recusa uma vez e manda só perguntar, com opções |
-| Verificação do projeto | fim de turno da sessão principal que mudou a árvore | roda o `env.PADRAO_VERIFICACAO`; falhou, devolve o turno ao Claude com a saída, até a 3ª falha seguida da sessão |
+| Verificação do projeto | fim de turno da sessão principal que mudou código (documentação e commit do que já foi verificado não contam) | roda o `env.PADRAO_VERIFICACAO`; falhou, devolve o turno ao Claude com a saída, até a 3ª falha seguida da sessão; a mesma árvore não roda duas vezes, e o verde que leva mais de 60 s avisa |
 | Status line | sempre | modelo, effort, contexto, limites e cache |
 
 Parte delas se desliga por projeto, menos a trava de leitura ([Configurar](#configurar)).
@@ -343,9 +343,12 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
   trecho com cara de segredo (sai `(oculto)`). O backup guarda o `settings.json` global com os
   valores do `env` (fora do git): vale apagá-lo depois de conferir a migração.
 - **Verificação no fim do turno, só com `PADRAO_VERIFICACAO`.** Roda o comando declarado com `sh -c`,
-  fora de sandbox, só quando a árvore mudou desde a abertura ou desde o último verde; até 10 min
-  (o mais lento vai para o CI). Falhou, o Claude volta ao trabalho; na 3ª falha seguida o hook
-  desiste naquela sessão. Se o hook falhar, o turno fecha.
+  fora de sandbox, só quando o código mudou desde a abertura ou desde o último verde
+  (documentação e commit do que já foi verificado não contam). Ela roda a cada turno assim:
+  declare o que fecha em menos de 1 min (lint, tipos, o teste rápido) e deixe a suíte inteira no
+  CI; verde que passou de 60 s avisa, e aos 10 min o Claude Code o abandona. Falhou, o Claude volta
+  ao trabalho; na 3ª falha seguida o hook desiste naquela sessão. A mesma árvore não roda duas
+  vezes, tenha falhado ou não terminado. Se o hook falhar, o turno fecha.
 - **Repositório de terceiros:** o `env` do `.claude/settings.json` pode desligar peças, inclusive
   o aviso de abertura, e o `PADRAO_VERIFICACAO` é comando que o hook roda; leia-o antes de abrir a sessão. **Achou um furo?** Relate em privado, como
   diz o [SECURITY.md](.github/SECURITY.md); não abra issue pública com o comando que passa pela trava.
@@ -356,6 +359,9 @@ Só instalou e não rodou o `/padrao:aplicar`: basta o passo 4.
 bash scripts/testar.sh
 claude plugin validate --strict .
 ```
+
+No meio do trabalho, só o tema que a mudança afeta: `bash scripts/testar.sh 65` (o número do
+arquivo em `scripts/testes/`). A rodada inteira leva de 4 a 8 minutos no Windows.
 
 O CI roda o `testar.sh` no Ubuntu e no Windows e valida o plugin e os diagramas
 Mermaid. As peças, a decisão de cada hook, o roteiro das skills e como publicar estão em

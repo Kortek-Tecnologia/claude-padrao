@@ -243,20 +243,38 @@ sessão principal fecha.
 
 - **Só com `PADRAO_VERIFICACAO`**, num repositório git: sem a chave sai sem abrir processo. É o
   comando que o projeto declarou, rodado com `sh -c` da raiz, um por vez (separados por `;`).
-- **Só quando o turno mudou algo:** a impressão da árvore (HEAD, `git diff HEAD` e os arquivos
-  novos com o conteúdo, fora o `.gitignore`) é gravada na abertura da sessão (`verificar.sh
-  inicio`, no `SessionStart` de `startup`, `resume` e `clear`) e a cada verde; igual a uma das
-  duas, não roda. Turno de conversa não paga. A base é por sessão: outra que abra no mesmo
-  checkout não esconde a mudança desta. O custo é o `cksum` dos arquivos novos: `node_modules`
-  fora do `.gitignore` o paga a cada turno.
+- **Só quando o turno mudou código:** a impressão da árvore (os nomes dos arquivos que diferem do
+  commit da abertura da sessão e os novos, fora o `.gitignore`, com o `cksum` de cada um) é
+  gravada na abertura (`verificar.sh inicio`, no `SessionStart` de `startup`, `resume` e `clear`)
+  e a cada verde; igual a uma das duas, não roda. Turno de conversa não paga. A base é por sessão:
+  outra que abra no mesmo checkout não esconde a mudança desta. O custo é o `cksum` dos arquivos
+  mudados: `node_modules` fora do `.gitignore` o paga a cada turno.
+- **O que não conta como mudança** (4.12.0): documentação (`.md`, `.mdx`, `.rst`, `.adoc`, fora
+  da impressão) e o commit do que já foi verificado (a impressão é contra o commit da abertura, não
+  contra o HEAD: commitar não muda o que está na árvore). Medido nos transcripts de um projeto com
+  `PADRAO_VERIFICACAO` de 6 a 10 min: 27 rodadas em 14 dias, 200 min, 9 seguidas numa sessão. Onde
+  o teste lê documentação (este repositório), a mudança só de `.md` fica para o CI. O `git diff`
+  vai com `--no-renames` (com o renome no índice ele esconderia o nome antigo, e o commit mudaria a
+  impressão); a sessão sem base (a chave entrou com ela aberta) adota o commit daquele fim de
+  turno. Submódulo entra só pelo nome: a segunda troca de ponteiro na mesma sessão não é vista.
+- **A mesma árvore não roda duas vezes:** a impressão da tentativa é gravada antes de rodar
+  (`tentada.<sessão>`, estado `rodando`). Falhou e o Claude não mudou o código (a falha já
+  existia), o turno fecha. `rodando` que sobra no turno seguinte é verificação que não terminou
+  (o Claude Code abandona o hook aos 10 min, ou o usuário interrompeu): conta como falha, avisa
+  uma vez por `systemMessage`, não roda naquele turno (mesmo com a árvore mudada: a verificação
+  morta costuma deixar arquivo para trás) e só roda de novo com código novo depois dele. Antes ela rodava a cada turno, e
+  o turno só de conversa esperava os 10 min.
+- **Verde lento avisa:** mais de 60 s entre o começo e o fim, `systemMessage` mandando deixar no
+  `PADRAO_VERIFICACAO` o que fecha em menos de 1 min. Não corta: o projeto decide. Não visto pelo
+  hook: o teste que o Claude já rodou no meio do turno roda de novo no fim.
 - **Falhou → exit 2**, com as últimas 80 linhas (até 8000 bytes) no stderr: o Claude Code
   devolve o turno ao Claude (exit 1 só avisaria e encerraria). O texto manda não afrouxar teste
   e, se a falha já existia, dizer isso ao usuário. `stop_hook_active` não o cala: voltar ao
   trabalho é o propósito.
 - **Desiste na 3ª falha seguida da sessão**, com `systemMessage`, e não confere mais nela:
   checagem que nunca passa (ou que já falhava antes) não prende a sessão. O verde zera a conta.
-- O estado mora em `.git/padrao-verificacao/` (base e tentativas por sessão; as de mais de 14
-  dias saem na abertura). Escrita de estado que falha solta o turno: sem gravar a contagem não
+- O estado mora em `.git/padrao-verificacao/` (base, tentativas e última tentativa por sessão; as
+  de mais de 14 dias saem na abertura). Escrita de estado que falha solta o turno: sem gravar a contagem não
   há teto. Roda fora de sandbox, como todo hook (o artigo da Anthropic de 2026-12-16 o liga só
   na nuvem por isso; no Windows nativo não há sandbox). Passou de 10 min, o Claude Code
   abandona o hook e o turno fecha (no Windows o processo filho pode sobrar): verificação lenta
@@ -375,7 +393,9 @@ Medido ou avaliado e recusado; quem propuser de novo, comece por aqui.
 ## Testes
 
 `bash scripts/testar.sh` (o CI roda no Ubuntu com dash, mawk e zsh, e no Windows com Git Bash). Os casos moram em `scripts/testes/<tema>.sh`, carregados em ordem
-de nome no mesmo shell. Cobre as decisões dos sete hooks (inclusive sem `jq`, o matcher do
+de nome no mesmo shell. `bash scripts/testar.sh 50 65` roda só os temas pedidos, pelo número do
+arquivo (mais o 40, que monta o PATH sem `jq` de que o 60 e o 75 dependem): a rodada inteira leva de 4 a 8 min no Windows (quase metade no `50-cobrar-docs.sh`), e
+no meio do trabalho basta o tema da mudança. Cobre as decisões dos sete hooks (inclusive sem `jq`, o matcher do
 `hooks.json` e a trava rodando de verdade no bash e no zsh), a abertura com HOME e projeto falsos,
 os carimbos (modelo de `skills/aplicar/modelos/` não muda sem subir o carimbo, e as cópias do
 padrão neste repositório seguem iguais), o inventário, o `medir`, o `py.sh`, as checagens do
