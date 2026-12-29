@@ -8,6 +8,20 @@ O que cada versão muda para quem usa o plugin, da mais nova para a mais antiga.
 O detalhe de cada mudança (o que foi medido, o que custou) está em
 [docs/como-funciona.md](docs/como-funciona.md) e na mensagem do commit da versão.
 
+## 4.11.0 — 2026-12-29
+
+**Rode o `/padrao:aplicar`**: o bloco do `CLAUDE.md` mudou.
+
+- **Comando lento roda uma vez.** Seção nova no bloco: no meio do trabalho, só o teste que a
+  mudança afeta; a suíte inteira uma vez, no fim, e depois só o que falhou; sem rodada de base
+  antes de mexer; checagens independentes juntas na mesma chamada; script novo em um caso antes da
+  rodada inteira; edição, teste lento e commit em
+  comandos separados; em lote paralelo, a suíte é da sessão, não de cada subagent.
+- **Segundo plano a partir de 1 minuto** (eram 2, e só para CI e build): vale para suíte, build,
+  CI e deploy, esperando por condição em vez de `sleep` fixo.
+- Entrou pelo relato de suíte repetida em trabalho longo, sem sondagem: em sessão curta a regra já
+  tinha sido medida sem efeito.
+
 ## 4.10.0 — 2026-12-26
 
 - **O projeto pode trocar a regra `git push *` por um hook próprio.** Com um hook `PreToolUse`
